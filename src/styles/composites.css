@@ -370,8 +370,26 @@
 .msg-user { border: 1px solid var(--rule); padding: 8px 12px; margin-left: auto; max-width: 85%; border-left: 2px solid var(--orange); }
 .msg-asst { border: 1px solid var(--rule); padding: 12px; }
 .msg-eyebrow { font: 500 var(--fs-micro)/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
-.msg-asst-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.msg-asst-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .msg-asst-mark { display: inline-flex; color: var(--ink-2); }
+/* Read-aloud toggle (useReadAloud.ts) — sits at the right end of the answer
+   header in the same mono micro caps as .msg-eyebrow. The ▸/▪ glyph is CSS
+   content with empty alt text, so assistive tech announces only the label.
+   The label never wraps; on a narrow panel the header wraps and the button
+   drops to its own line instead. */
+.msg-read {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  min-height: 24px; padding: 2px 8px; white-space: nowrap;
+  background: none; border: 1px solid var(--rule); cursor: pointer;
+  font: 500 var(--fs-micro)/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ink-1);
+}
+.msg-read::before { content: "\25B8" / ""; }
+.msg-read[data-speaking]::before { content: "\25AA" / ""; }
+.msg-read:hover { color: var(--ink-0); border-color: var(--ink-0); }
+.msg-read:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+.msg-read[data-speaking] { color: var(--orange-ink); border-color: currentColor; }
 .msg-user .msg-body { margin-top: 4px; }
 /* .msg-body's font/line-height/color match .t-body exactly (see typography.css)
    — components add the `t-body` class instead of redeclaring the same values here. */
