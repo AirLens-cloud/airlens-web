@@ -1,6 +1,7 @@
 import type { ChatMessage } from '../../types/chat'
 import CitationCard from './CitationCard'
 import { LiveIcon } from '../icons'
+import { useReadAloud } from './useReadAloud'
 
 /**
  * ChatMessageBubble — ported from AirLens-platform apps/web/src/components/chat/ChatMessageBubble.tsx
@@ -29,6 +30,8 @@ export default function ChatMessageBubble({ message, streaming }: ChatMessageBub
   const isUser = message.role === 'user'
   const hasCitations =
     !isUser && Array.isArray(message.citations) && message.citations.length > 0
+  const readAloud = useReadAloud(message.content)
+  const canReadAloud = !isUser && !streaming && readAloud.supported && message.content.trim() !== ''
 
   if (isUser) {
     return (
@@ -46,6 +49,20 @@ export default function ChatMessageBubble({ message, streaming }: ChatMessageBub
           <LiveIcon size={16} />
         </span>
         <span className="msg-eyebrow">Field Assistant</span>
+        {canReadAloud && (
+          // The visible text leads the accessible name, so what a sighted user
+          // reads and what assistive tech announces match. "Stop" stays short
+          // so the button keeps its place on a 390px-wide panel.
+          <button
+            type="button"
+            className="msg-read"
+            data-speaking={readAloud.speaking ? '' : undefined}
+            aria-label={readAloud.speaking ? 'Stop reading' : undefined}
+            onClick={readAloud.toggle}
+          >
+            {readAloud.speaking ? 'Stop' : 'Read aloud'}
+          </button>
+        )}
       </header>
 
       <div className="msg-body t-body">
