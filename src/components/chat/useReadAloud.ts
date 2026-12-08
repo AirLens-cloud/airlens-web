@@ -14,24 +14,30 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** Hangul anywhere in the answer → Korean voice; otherwise English. */
 export function speechLang(text: string): 'ko-KR' | 'en-US' {
-  return /[ᄀ-ᇿ㄰-㆏가-힯]/.test(text) ? 'ko-KR' : 'en-US'
+  // Jamo, compatibility Jamo, syllables — escaped so the ranges stay readable.
+  return /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(text) ? 'ko-KR' : 'en-US'
 }
 
 function getSynth(): SpeechSynthesis | null {
   if (typeof window === 'undefined') return null
-  if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return null
-  return window.speechSynthesis
+  const synth = window.speechSynthesis as SpeechSynthesis | undefined
+  if (!synth || typeof synth.speak !== 'function') return null
+  if (typeof window.SpeechSynthesisUtterance !== 'function') return null
+  return synth
 }
 
 /** An on-device voice for `lang`: exact match (en-US) first, then the same
- *  language in another region (en-GB) — never a network voice. */
+ *  language in another region (en-GB). With none, this returns undefined and
+ *  the browser uses its default voice for the language, which may be a
+ *  network voice. */
 function onDeviceVoice(synth: SpeechSynthesis, lang: string): SpeechSynthesisVoice | undefined {
   const local = synth.getVoices().filter((v) => v.localService)
-  const wanted = lang.toLowerCase()
-  const prefix = wanted.slice(0, 2)
+  const norm = (l: string) => l.toLowerCase().replace('_', '-')
+  const wanted = norm(lang)
+  const primary = wanted.split('-')[0]
   return (
-    local.find((v) => v.lang.toLowerCase().replace('_', '-') === wanted) ??
-    local.find((v) => v.lang.toLowerCase().startsWith(prefix))
+    local.find((v) => norm(v.lang) === wanted) ??
+    local.find((v) => norm(v.lang) === primary || norm(v.lang).startsWith(`${primary}-`))
   )
 }
 

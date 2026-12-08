@@ -177,6 +177,40 @@ describe('ChatMessageBubble — read aloud', () => {
     expect(spoken[0].voice).toBe(us)
   })
 
+  it('keeps a hyphenated English answer in en-US', () => {
+    // Arrange
+    const { spoken } = installSpeech()
+    const { getByRole } = render(
+      <ChatMessageBubble message={assistant({ content: 'An on-device voice reads this.' })} />,
+    )
+    // Act
+    fireEvent.click(getByRole('button', { name: 'Read aloud' }))
+    // Assert
+    expect(spoken[0].lang).toBe('en-US')
+  })
+
+  it('does not take a voice whose language only shares the first letters (kok-IN for ko-KR)', () => {
+    // Arrange
+    const { spoken } = installSpeech([{ lang: 'kok-IN', localService: true, name: 'Konkani' }])
+    const { getByRole } = render(
+      <ChatMessageBubble message={assistant({ content: '오늘은 맑아요.' })} />,
+    )
+    // Act
+    fireEvent.click(getByRole('button', { name: 'Read aloud' }))
+    // Assert
+    expect(spoken[0].voice).toBeNull()
+  })
+
+  it('shows no button when speechSynthesis exists as a property but is undefined', () => {
+    // Arrange
+    installSpeech()
+    vi.stubGlobal('speechSynthesis', undefined)
+    // Act
+    const { queryByRole } = render(<ChatMessageBubble message={assistant()} />)
+    // Assert
+    expect(queryByRole('button', { name: /read aloud/i })).toBeNull()
+  })
+
   it('asks for the voice list on mount so the first press can find an on-device voice', () => {
     // Arrange
     const { synth } = installSpeech()
