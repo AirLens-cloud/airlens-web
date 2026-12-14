@@ -1,0 +1,36 @@
+name: Data problem
+description: A value, location or time shown on airlens.cloud looks wrong or is missing.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every value on airlens.cloud should state its source and valid time. Tell us which one looks wrong and why.
+        If the problem is in a collector or a dataset file itself, you can also report it in airlens-data.
+  - type: input
+    id: where
+    attributes:
+      label: Page and place
+      description: The page address and the city, station or map position.
+      placeholder: https://airlens.cloud/... , Seoul
+    validations:
+      required: true
+  - type: input
+    id: variable
+    attributes:
+      label: Which value
+      placeholder: PM2.5 estimate, p10–p90 interval, DQSS grade, forecast, wind, ...
+    validations:
+      required: true
+  - type: textarea
+    id: shown-vs-expected
+    attributes:
+      label: Shown and expected
+      description: The value and time the app shows, and what you expected. Link the reference you compared against (an official monitoring station, for example).
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When you saw it
+      description: Date and time, with your time zone.
+      placeholder: 2026-12-15 09:00 KST
