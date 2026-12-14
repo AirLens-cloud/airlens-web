@@ -8,15 +8,32 @@ The web app behind **[airlens.cloud](https://airlens.cloud)**: free, no-account 
 
 ## Use the data
 
-The air-quality grids, forecasts and PM2.5 estimates in the app come from open JSON snapshots that anyone can read without an account or a key. They live in the Hugging Face dataset [`Robeedau/airlens-live`](https://huggingface.co/datasets/Robeedau/airlens-live) and are refreshed by the [`airlens-data`](https://github.com/AirLens-cloud/airlens-data) collectors.
+The air-quality grids, forecasts and PM2.5 estimates in the app are open to anyone, read-only, with no account or key.
+
+**REST API** at `https://api.airlens.cloud/v1` ([OpenAPI 3.1 spec](https://api.airlens.cloud/v1/openapi.json)):
 
 ```bash
-# City-level PM2.5 estimates, each with a p10–p90 interval
+# City-level PM2.5 estimates from the AirLens model, each with a p10–p90 interval
+curl -s https://api.airlens.cloud/v1/predictions/cities \
+  | jq '.cities[0] | {name, lat, lon, as_of, pm25, confidence_grade}'
+```
+
+The other endpoints are `/v1/grid/latest?variable=pm25` (the NOAA GEFS-Aerosols forecast grid; also `pm10`, `o3`, `no2` and `co`), `/v1/stations` (ground stations with their DQSS data-quality scores) and `/v1/ontology/summary` (the data catalog). Each dataset response states its provenance (observed, model forecast or inferred) and its source. The limit is about 120 requests per minute per IP address.
+
+**MCP server** at `https://api.airlens.cloud/mcp` (streamable HTTP), with the tools `get_city_predictions`, `get_city_prediction`, `get_pollutant_at`, `get_stations` and `get_catalog`. To add it to Claude Code:
+
+```bash
+claude mcp add --transport http airlens https://api.airlens.cloud/mcp
+```
+
+**Raw snapshots.** The API reshapes JSON files in the Hugging Face dataset [`Robeedau/airlens-live`](https://huggingface.co/datasets/Robeedau/airlens-live), which the [`airlens-data`](https://github.com/AirLens-cloud/airlens-data) collectors refresh. You can read them directly:
+
+```bash
 curl -sL https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/predictions/grid_latest.json \
   | jq '.predictions[0] | {name, lat, lon, predicted_p10, predicted_p50, predicted_p90}'
 ```
 
-The dataset card lists every file and how often it changes. A versioned REST API and an MCP server over the same snapshots are in [`workers/public-api/`](workers/public-api/README.md). Values shown in the app are meant to follow the [Evidence Contract](https://github.com/AirLens-cloud/airlens-data/blob/main/contracts/EVIDENCE_CONTRACT.md): each one should state its unit, its nature (observed, forecast or inferred, for example), its valid time and its source.
+The dataset card lists every file and how often it changes. The API's implementation and rate-limit details are in [`workers/public-api/`](workers/public-api/README.md). Values shown in the app are meant to follow the [Evidence Contract](https://github.com/AirLens-cloud/airlens-data/blob/main/contracts/EVIDENCE_CONTRACT.md): each one should state its unit, its nature (observed, forecast or inferred, for example), its valid time and its source.
 
 ## Project status
 
