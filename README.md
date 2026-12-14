@@ -4,12 +4,35 @@ The web app behind **[airlens.cloud](https://airlens.cloud)**: free, no-account 
 
 [![Live](https://img.shields.io/badge/Live-airlens.cloud-blue?style=flat-square)](https://airlens.cloud)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square)](LICENSE)
+[![CI](https://github.com/AirLens-cloud/airlens-web/actions/workflows/ci.yml/badge.svg)](https://github.com/AirLens-cloud/airlens-web/actions/workflows/ci.yml)
+
+## Use the data
+
+The air-quality grids, forecasts and PM2.5 estimates in the app come from open JSON snapshots that anyone can read without an account or a key. They live in the Hugging Face dataset [`Robeedau/airlens-live`](https://huggingface.co/datasets/Robeedau/airlens-live) and are refreshed by the [`airlens-data`](https://github.com/AirLens-cloud/airlens-data) collectors.
+
+```bash
+# City-level PM2.5 estimates, each with a p10–p90 interval
+curl -sL https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/predictions/grid_latest.json \
+  | jq '.predictions[0] | {name, lat, lon, predicted_p10, predicted_p50, predicted_p90}'
+```
+
+The dataset card lists every file and how often it changes. A versioned REST API and an MCP server over the same snapshots are in [`workers/public-api/`](workers/public-api/README.md). Values shown in the app are meant to follow the [Evidence Contract](https://github.com/AirLens-cloud/airlens-data/blob/main/contracts/EVIDENCE_CONTRACT.md): each one should state its unit, its nature (observed, forecast or inferred, for example), its valid time and its source.
+
+## Project status
+
+As of 2026-12-15:
+
+- The app is live at [airlens.cloud](https://airlens.cloud). This repository was split out of the original monorepo on 2026-08-26.
+- 118 pull requests have been merged here since the split: 112 from the maintainer and 6 Dependabot updates. Every pull request runs type-checking, lint, design lint, unit tests, a production build, the type-checks and tests of the `api` and `public-api` Workers, and a gitleaks secret scan ([`ci.yml`](.github/workflows/ci.yml)).
+- The collectors refresh the data on schedules from hourly to weekly. See the [`airlens-data` workflow table](https://github.com/AirLens-cloud/airlens-data#워크플로).
+- Hugging Face reports 32,059 downloads of the dataset in the last 30 days and 234,872 in total. The app and the public API read the dataset directly, so these numbers include AirLens's own traffic. They are not a count of independent users.
+- One primary maintainer ([@joymin5655](https://github.com/joymin5655)). Outside contributions are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md) and the issues labeled [`good first issue`](https://github.com/AirLens-cloud/airlens-web/labels/good%20first%20issue).
 
 ## What is in this repo
 
 | Path | What it is | Deploys to |
 |---|---|---|
-| `src/` | React 19 + Vite 7 + TypeScript single-page app, including the Three.js globe | Cloudflare Pages project `airlens` |
+| `src/` | React 19 + Vite 8 + TypeScript single-page app, including the Three.js globe | Cloudflare Pages project `airlens` |
 | `functions/` | Pages Functions: `today`, `insights`, `dispatch`, `blog/`, `news/`, `country/`, `data/`, dynamic sitemap, edge middleware | Same Pages project |
 | `workers/assistant/` | The air-quality interpretation assistant (`airlens-assistant`): Workers AI with Vectorize retrieval, guardrails, KV quota, rate limiting, chat logs to R2. See [`workers/assistant/README.md`](workers/assistant/README.md) | Cloudflare Worker (manual, see [Deploy](#deploy)) |
 | `workers/api/` | The application API (Worker `airlens-api`, D1 and KV), served at `airlens.cloud/api/*`. See [`workers/api/README.md`](workers/api/README.md) | Cloudflare Worker (CI on push to `main`, see [Deploy](#deploy)) |
@@ -61,6 +84,8 @@ The private ML pipeline produces the versioned scholarly-claim contract. This ap
 
 ## Docs
 
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to set up, run the checks and open a pull request
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately
 - [`DESIGN.md`](DESIGN.md): the web design norms
 - [`workers/assistant/README.md`](workers/assistant/README.md): the assistant Worker, including how chat turns are stored
 - [`docs/DATA-SNAPSHOT.md`](docs/DATA-SNAPSHOT.md): the baked fallback data snapshot

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/AirLens-cloud/airlens-web/security/advisories/new
+    about: Report it privately. Please don't open a public issue.
+  - name: Collector or dataset problem
+    url: https://github.com/AirLens-cloud/airlens-data/issues
+    about: Problems in the data pipeline or the Hugging Face dataset belong in airlens-data.
