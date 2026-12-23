@@ -1,20 +1,22 @@
 /**
- * What this browser remembers between visits. Storage can be blocked; a choice
- * then lasts until the page is left.
+ * What this browser remembers between visits, or this tab until it is closed.
+ * Storage can be blocked; a choice then lasts until the page is left.
  */
-export function recall(key: string): string | null {
+type Store = 'localStorage' | 'sessionStorage'
+
+export function recall(key: string, store: Store = 'localStorage'): string | null {
   try {
-    return window.localStorage.getItem(key)
+    return window[store].getItem(key)
   } catch {
     return null
   }
 }
 
 /** `null` forgets it. */
-export function remember(key: string, value: string | null): void {
+export function remember(key: string, value: string | null, store: Store = 'localStorage'): void {
   try {
-    if (value === null) window.localStorage.removeItem(key)
-    else window.localStorage.setItem(key, value)
+    if (value === null) window[store].removeItem(key)
+    else window[store].setItem(key, value)
   } catch {
     // Blocked: see above.
   }

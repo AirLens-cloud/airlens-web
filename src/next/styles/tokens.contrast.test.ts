@@ -5,7 +5,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const css = fs.readFileSync(path.join(path.resolve(__dirname), 'tokens.css'), 'utf8')
+const styles = (file: string) => fs.readFileSync(path.join(path.resolve(__dirname), file), 'utf8')
+const css = styles('tokens.css')
 
 /** Of a colour with channels from 0 to 255. */
 function luminanceOf(colour: number[]): number {
@@ -27,6 +28,14 @@ function contrast(a: string, b: string): number {
   return (high + 0.05) / (low + 0.05)
 }
 
+/** The shade over a scene that is all white: no scene is harder to read on. */
+function shaded(share: number): number[] {
+  const shade = /--nx-shade: (\d+) (\d+) (\d+);/.exec(css)!.slice(1).map(Number)
+  return shade.map((channel) => channel * share + 255 * (1 - share))
+}
+
+const above = (ground: number[], light: number) => (light + 0.05) / (luminanceOf(ground) + 0.05)
+
 describe('colours of the redesigned screens', () => {
   it.each([
     ['--nx-ink', '--nx-paper'],
@@ -38,17 +47,29 @@ describe('colours of the redesigned screens', () => {
     ['--nx-ink', '--nx-card'],
     ['--nx-ink-soft', '--nx-card'],
     ['--nx-ink', '--nx-air'],
+    ['--nx-on-shade', '--nx-ink'],
+    ['--nx-on-ink-soft', '--nx-ink'],
+    ['--nx-on-ink-soft', '--nx-ink-deep'],
+    ['--nx-paper', '--nx-ink-deep'],
+    ['--nx-ink', '--nx-gold'],
+    ['--nx-ink', '--nx-gold-hover'],
   ])('%s on %s reads as small text', (text, ground) => {
     expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('shades a scene enough for text on it, were the scene all white', () => {
-    const shade = /--nx-shade: (\d+) (\d+) (\d+);/.exec(css)!.slice(1).map(Number)
-    const day = fs.readFileSync(path.join(path.resolve(__dirname), '../home/day.css'), 'utf8')
+  it.each(['day.css', 'below.css'])('shades a scene enough for the text on it (%s)', (file) => {
     // Where the shade has come in, the text begins.
-    const thick = Number(/--nx-shade\) \/ ([\d.]+)\) var\(--fade\)/.exec(day)![1])
-    const ground = luminanceOf(shade.map((channel) => channel * thick + 255 * (1 - thick)))
-    expect((luminance('--nx-on-shade') + 0.05) / (ground + 0.05)).toBeGreaterThanOrEqual(4.5)
+    const share = Number(/--nx-shade\) \/ ([\d.]+)\) var\(--fade\)/.exec(styles(`../home/${file}`))![1])
+    expect(above(shaded(share), luminance('--nx-on-shade'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('keeps the bars of the day ahead apart from what they stand on', () => {
+    // A little less than the shade there, which grows from 0.6 to 0.82 on the way down.
+    const ground = shaded(0.7)
+    const white = Number(/--nx-bar: rgb\(255 255 255 \/ ([\d.]+)\)/.exec(css)![1])
+    const bar = ground.map((channel) => channel * (1 - white) + 255 * white)
+    expect(above(ground, luminanceOf(bar))).toBeGreaterThanOrEqual(3)
+    expect(above(ground, luminance('--nx-gold'))).toBeGreaterThanOrEqual(3)
   })
 
   it('draws a focus ring that shows on paper and on ink', () => {

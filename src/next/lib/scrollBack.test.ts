@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { scrollBack } from './scrollBack'
+
+const watching = new Set<() => void>()
+/** How far down the page can be scrolled for now. */
+let room: number
+
+function scrollTo(y: number) {
+  vi.stubGlobal('scrollY', Math.min(y, room))
+}
+
+/** The page gets taller. */
+function growTo(y: number) {
+  room = y
+  watching.forEach((grown) => grown())
+}
+
+function leave() {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+/** Loads the page: short at first, and at its top. */
+function load(visit?: NavigationTimingType) {
+  watching.clear()
+  room = 0
+  scrollTo(0)
+  scrollBack(visit)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  window.history.replaceState(null, '', '/next')
+  const kept = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  })
+  // Any other way there is a slow glide: base.css asks for one.
+  vi.stubGlobal('scrollTo', ({ top, behavior }: ScrollToOptions) => {
+    if (behavior === 'instant') scrollTo(top!)
+  })
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      grown: () => void
+      constructor(grown: () => void) {
+        this.grown = grown
+      }
+      observe() {
+        watching.add(this.grown)
+      }
+      disconnect() {
+        watching.delete(this.grown)
+      }
+    },
+  )
+  // A first visit, left 6000 px down the page.
+  load('navigate')
+  growTo(9000)
+  scrollTo(6000)
+  leave()
+})
+
+afterEach(() => {
+  watching.clear()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('a page that is loaded again', () => {
+  it.each(['reload', 'back_forward'] as const)('goes back to the place after a %s', (visit) => {
+    load(visit)
+    growTo(800)
+    expect(window.scrollY).toBe(800)
+    vi.advanceTimersByTime(19_000)
+    growTo(6200)
+    expect(window.scrollY).toBe(6000)
+  })
+
+  it('gives up once the page has stopped growing short of it', () => {
+    load('reload')
+    growTo(800)
+    vi.advanceTimersByTime(20_000)
+    growTo(6200)
+    expect(window.scrollY).toBe(800)
+  })
+
+  it('still knows the place when it is left on the way there', () => {
+    load('reload')
+    growTo(800)
+    leave()
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(6000)
+  })
+
+  it.each([
+    ['is back', () => vi.advanceTimersByTime(2000)],
+    ['has moved', () => window.dispatchEvent(new Event('wheel'))],
+  ])('remembers the new place of a reader who %s and reads on', (_what, letGo) => {
+    load('reload')
+    growTo(6200)
+    letGo()
+    scrollTo(1500)
+    leave()
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(1500)
+  })
+
+  it('holds that place while the page settles, and then leaves it alone', () => {
+    load('reload')
+    growTo(6200)
+    for (const wait of [1900, 1900]) {
+      vi.advanceTimersByTime(wait)
+      // The browser itself moves along when something above the screen grows.
+      scrollTo(6050)
+      growTo(room + 50)
+      expect(window.scrollY).toBe(6000)
+    }
+    vi.advanceTimersByTime(2000)
+    scrollTo(6050)
+    growTo(room + 50)
+    expect(window.scrollY).toBe(6050)
+  })
+
+  it.each(['wheel', 'touchstart', 'mousedown', 'keydown'])('lets go at the first %s', (move) => {
+    load('reload')
+    growTo(800)
+    window.dispatchEvent(new Event(move))
+    growTo(6200)
+    expect(window.scrollY).toBe(800)
+  })
+
+  it.each(['navigate', undefined] as const)('stays at the top on a first visit (%s)', (visit) => {
+    load(visit)
+    growTo(6200)
+    expect(window.scrollY).toBe(0)
+  })
+
+  it('does not take the place of another page', () => {
+    window.history.replaceState(null, '', '/next/trust')
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(0)
+  })
+
+  it('does without it where storage is blocked', () => {
+    const blocked = () => {
+      throw new Error('blocked')
+    }
+    vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked })
+    leave()
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(0)
+  })
+})

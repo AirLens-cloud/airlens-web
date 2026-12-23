@@ -43,6 +43,11 @@ export default function Footer({ inert }: { inert: boolean }) {
                 'NOAA GEFS-Aerosols·GFS, 코페르니쿠스 CAMS(Open-Meteo 경유), OpenAQ, WashU ACAG, NASA FIRMS·Blue Marble.',
               )}
             </p>
+            {/* The forecast's licence asks for this very sentence (ATTRIBUTION.md). */}
+            <p lang="en">
+              Generated using Copernicus Atmosphere Monitoring Service information{' '}
+              {new Date().getFullYear()}.
+            </p>
           </div>
         </div>
         <div className="nx-foot-small">

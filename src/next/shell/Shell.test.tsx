@@ -71,6 +71,14 @@ describe('Shell', () => {
     }
   })
 
+  it.each(['en', 'ko'] as const)('has the sentence the forecast’s licence asks for (%s)', (lang) => {
+    useLang.setState({ lang })
+    render(<Shell screen="today">x</Shell>)
+    expect(screen.getByRole('contentinfo').textContent).toContain(
+      `Generated using Copernicus Atmosphere Monitoring Service information ${new Date().getFullYear()}.`,
+    )
+  })
+
   it('switches every label, the page language and the address', () => {
     render(<Shell screen="today">x</Shell>)
     fireEvent.click(screen.getByRole('button', { name: '한국어' }))

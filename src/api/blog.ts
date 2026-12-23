@@ -28,6 +28,9 @@ const BLOG_FEED_URL = `${HF_LIVE_BASE}/blog-data/posts.json`
 interface RawBlogRow {
   slug?: unknown
   title?: unknown
+  title_en?: unknown
+  dek_ko?: unknown
+  dek_en?: unknown
   body_ko?: unknown
   body_en?: unknown
   topic?: unknown
@@ -161,7 +164,10 @@ function mapPost(row: RawBlogRow): BlogPost | null {
   return {
     slug,
     title,
+    titleEn: str(row.title_en),
     dek: deriveExcerpt(dekSource),
+    dekKo: str(row.dek_ko),
+    dekEn: str(row.dek_en),
     topic: coerceTopic(row.topic),
     publishedAt: str(row.published_at),
     readingMin: deriveReadingMinutes(dekSource),

@@ -54,6 +54,10 @@ export interface BlogVideo {
 export interface BlogPostSummary {
   slug: string
   title: string
+  /** The writer's own English title and one-line summaries. Posts before September 2026 have none. */
+  titleEn?: string | null
+  dekKo?: string | null
+  dekEn?: string | null
   dek: string | null
   topic: BlogTopic
   publishedAt: string | null
