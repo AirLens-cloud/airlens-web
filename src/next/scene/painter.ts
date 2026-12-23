@@ -17,9 +17,16 @@ void main() {
   gl_Position = vec4(corner * 2. - 1., 0, 1);
 }`
 
-/** `null` where there is no WebGL2, or the graphics driver refuses the shader. */
+/**
+ * `null` where there is no WebGL2, where the processor would have to stand in for
+ * the graphics chip, or where the driver refuses the shader.
+ */
 export function createPainter(canvas: HTMLCanvasElement, fragment: string): Painter | null {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
+  const gl = canvas.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    failIfMajorPerformanceCaveat: true,
+  })
   if (!gl) return null
 
   // Browsers allow only a few of these at a time and are slow to collect them.

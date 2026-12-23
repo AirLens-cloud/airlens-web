@@ -39,6 +39,15 @@ describe('SkyState', () => {
     expect(values(sky)).toEqual({ haze: 40, cover: 0, ink: 1 })
   })
 
+  it('opens on clear air too when the value comes after the picture', () => {
+    const sky = new SkyState()
+    sky.view = { ...SEOUL, pm25: null }
+    sky.step(Infinity, LOADED) // the first picture is there at once
+    const frames = run(sky, SEOUL)
+    expect(frames.filter((frame) => frame.cover > 0.3).every((frame) => frame.haze === 2)).toBe(true)
+    expect(values(sky)).toEqual({ haze: 40, cover: 0, ink: 1 })
+  })
+
   it('changes the picture under the cover, and the name once the old one has faded', () => {
     const sky = new SkyState()
     run(sky, SEOUL)

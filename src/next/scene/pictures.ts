@@ -25,7 +25,7 @@ export const PICTURES: Record<PictureName, Picture> = {
 }
 
 /** Cities with mountains on their skyline, by the name the forecast uses. */
-const HILLY = new Set([
+export const HILLY: ReadonlySet<string> = new Set([
   'Andong',
   'Andorra la Vella',
   'Auckland',

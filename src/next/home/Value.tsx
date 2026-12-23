@@ -5,21 +5,21 @@ import type {
   PrimaryReadingReady,
 } from '../../lib/reading/resolvePrimaryReading'
 import { LEVEL_NAMES, writeAge, writeValue } from '../lib/air'
-import { useLang, useT } from '../lib/lang'
-import { cityName, cityOf, type Both } from '../lib/place'
+import { useLang, useT, type Both } from '../lib/lang'
+import { cityName, cityOf } from '../lib/place'
 
-/** Which model the number comes from, and what it is for. */
+/** Which model the number comes from, how old it is, and what it is for. */
 function useSource({ source, place, ageMs }: PrimaryReadingReady, city: Both | null): string {
   const t = useT()
   const lang = useLang((s) => s.lang)
-  if (source === 'analysis') {
-    const age = ageMs === null ? '' : `, ${writeAge(ageMs, lang)}`
-    return t('Model analysis', '모델 분석') + age
-  }
-  if (place.label === city?.[0]) return t('City forecast', '도시 예보')
+  const age = ageMs === null ? '' : writeAge(ageMs, lang)
+  if (source === 'analysis') return t('Model analysis', '모델 분석') + (age && `, ${age}`)
+  // Its number is for now: the age is that of the forecast.
+  const made = age && t(`, made ${age}`, `, ${age}에 계산`)
+  if (place.label === city?.[0]) return t('City forecast', '도시 예보') + made
   const [en, ko] = cityName(place.label)
   const km = Math.round(place.distanceKm ?? 0)
-  return t(`City forecast for ${en}, ${km} km away`, `${km}km 떨어진 ${ko}의 도시 예보`)
+  return t(`City forecast for ${en}, ${km} km away`, `${km}km 떨어진 ${ko}의 도시 예보`) + made
 }
 
 /** The source, and what the reader should know before trusting the number. */
@@ -54,6 +54,25 @@ function About({ reading, city }: { reading: PrimaryReadingReady; city: Both | n
   )
 }
 
+/** Whose place this is, when the reader has not chosen one. */
+function PlaceNote({ location }: { location: ResolvedLocation | null }) {
+  const t = useT()
+  if (location?.source === 'default') {
+    return (
+      <p>
+        {t(
+          'Showing Seoul by default, not your location.',
+          '기본으로 서울을 보여 줍니다. 내 위치가 아닙니다.',
+        )}
+      </p>
+    )
+  }
+  if (location?.source === 'approx') {
+    return <p>{t('Placed roughly, from your connection.', '접속한 곳으로 어림한 위치입니다.')}</p>
+  }
+  return null
+}
+
 interface ValueProps {
   reading: PrimaryReading
   location: ResolvedLocation | null
@@ -74,12 +93,15 @@ export default function Value({ reading, location }: ValueProps) {
               ? t(`We could not load the air in ${city[0]}.`, `${city[1]}의 공기를 불러오지 못했습니다.`)
               : t('We could not load the air here.', '이곳의 공기를 불러오지 못했습니다.')}
           </h2>
-          <p className="nx-value-about">
-            {t(
-              'When there is no value we leave the sky covered instead of guessing a number.',
-              '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
-            )}
-          </p>
+          <div className="nx-value-about">
+            <p>
+              {t(
+                'When there is no value we leave the sky covered instead of guessing a number.',
+                '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
+              )}
+            </p>
+            <PlaceNote location={location} />
+          </div>
         </div>
         <button type="button" className="nx-button" onClick={() => window.location.reload()}>
           {t('Try again', '다시 불러오기')}
@@ -111,17 +133,7 @@ export default function Value({ reading, location }: ValueProps) {
         ) : (
           <p>{t('Loading the value…', '값을 불러오는 중입니다…')}</p>
         )}
-        {location?.source === 'default' && (
-          <p>
-            {t(
-              'Showing Seoul by default, not your location.',
-              '기본으로 서울을 보여 줍니다. 내 위치가 아닙니다.',
-            )}
-          </p>
-        )}
-        {location?.source === 'approx' && (
-          <p>{t('Placed roughly, from your connection.', '접속한 곳으로 어림한 위치입니다.')}</p>
-        )}
+        <PlaceNote location={location} />
       </div>
     </div>
   )

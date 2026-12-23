@@ -1,5 +1,7 @@
-import { expect, it } from 'vitest'
-import { writeAge, writeValue } from './air'
+import { describe, expect, it } from 'vitest'
+import type { PrimaryReading, PrimaryReadingReady } from '../../lib/reading/resolvePrimaryReading'
+import { tierFromPm25 } from '../../lib/reading/tier'
+import { readingHere, writeAge, writeValue } from './air'
 
 it.each([
   [0, '0'],
@@ -9,6 +11,31 @@ it.each([
   [255.5, '256'],
 ])('writes a PM2.5 value of %d as %s', (pm25, written) => {
   expect(writeValue(pm25)).toBe(written)
+})
+
+it.each([15, 35, 55, 75, 150])('never writes a value above %d as if it were on the limit', (limit) => {
+  for (const over of [0.01, 0.2, 0.49, 0.5, 1]) {
+    const written = Number(writeValue(limit + over))
+    expect(tierFromPm25(written), `${limit + over}`).toBe(tierFromPm25(limit + over))
+    expect(Math.abs(written - limit - over)).toBeLessThanOrEqual(0.5)
+  }
+  expect(writeValue(limit)).toBe(String(limit))
+  expect(writeValue(limit - 0.4)).toBe(String(limit))
+})
+
+describe('readingHere', () => {
+  const from = (distanceKm: number | null) =>
+    ({ status: 'ready', place: { distanceKm } }) as PrimaryReadingReady
+
+  it.each<[string, PrimaryReading]>([
+    ['a value from close by', from(100)],
+    ['a value from an unknown distance', from(null)],
+    ['no reading yet', { status: 'loading' }],
+  ])('keeps %s', (_, given) => expect(readingHere(given)).toBe(given))
+
+  it('takes a value from far away for no value at all', () => {
+    expect(readingHere(from(101))).toEqual({ status: 'unavailable' })
+  })
 })
 
 it.each([

@@ -9,6 +9,9 @@ import { recall, remember } from './memory'
 
 export type Lang = 'en' | 'ko'
 
+/** Ready for `t(...)`. */
+export type Both = [en: string, ko: string]
+
 const STORAGE_KEY = 'airlens-lang'
 
 const asLang = (value: string | null): Lang | null =>

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { usePrimaryReading } from '../../hooks/usePrimaryReading'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
-import { writeValue } from '../lib/air'
+import { readingHere, writeValue } from '../lib/air'
 import { useT } from '../lib/lang'
 import { askAbout, cityOf } from '../lib/place'
 import { pictureFor } from '../scene/pictures'
@@ -14,7 +14,7 @@ import './home.css'
 export default function Home() {
   const t = useT()
   const { location } = useResolvedLocation()
-  const { reading } = usePrimaryReading(location, useNow())
+  const reading = readingHere(usePrimaryReading(location, useNow()).reading)
   const city = location && cityOf(location)
   const pm25 = reading.status === 'ready' ? reading.pm25 : null
   const question = useRef<HTMLDivElement>(null)
@@ -40,12 +40,7 @@ export default function Home() {
       <div ref={question} className="nx-wrap nx-ask">
         <h1>{t(...askAbout(location))}</h1>
         <div className="nx-ask-side">
-          <p>
-            {t(
-              'The haze is drawn from the value below.',
-              '뿌연 정도는 아래 값으로 그렸습니다.',
-            )}
-          </p>
+          <p>{t('The haze follows the value below.', '뿌연 정도는 아래 값을 따릅니다.')}</p>
           <p>{t('This is not a live camera.', '실시간 카메라가 아닙니다.')}</p>
           <p>{t('AI-made scene, not a real place.', 'AI로 만든 장면이며 실제 장소가 아닙니다.')}</p>
         </div>

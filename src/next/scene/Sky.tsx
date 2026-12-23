@@ -60,7 +60,10 @@ export default function Sky({ picture, word, pm25, text, label }: SkyProps) {
       <div
         className="nx-sky-veil"
         data-covered={pm25 === null || undefined}
-        style={{ opacity: pm25 === null ? 1 : 1 - lightLeft(pm25, HILLS_KM) }}
+        style={{
+          opacity: pm25 === null ? 1 : 1 - lightLeft(pm25, HILLS_KM),
+          transition: playing ? undefined : 'none',
+        }}
       />
     </div>
   )

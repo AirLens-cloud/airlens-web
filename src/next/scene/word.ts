@@ -22,15 +22,16 @@ export interface Ink {
   descent: number
 }
 
+/** Any smaller, and the name is a smudge on the ridge (CSS pixels). */
+const SMALLEST = 24
+
 /** As large as the room allows, with its foot behind the hills. */
 export function placeWord(word: string, ink: Ink, room: Room) {
   // Latin letters may stand knee-deep. A Korean syllable carries a consonant at
   // its foot and turns into another one without it, so only its edge is hidden.
   const sink = /[가-힣]/.test(word) ? 0.05 - ink.descent : 0.13
-  const size = Math.max(
-    0,
-    Math.min((room.ridge - room.top) / (ink.ascent - sink), room.width / ink.width),
-  )
+  const largest = Math.min((room.ridge - room.top) / (ink.ascent - sink), room.width / ink.width)
+  const size = largest < SMALLEST ? 0 : largest
   return {
     size,
     left: room.left + (room.centred ? (room.width - ink.width * size) / 2 : 0),

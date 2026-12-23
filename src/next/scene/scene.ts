@@ -1,4 +1,4 @@
-import { BP } from '../../lib/breakpoints'
+import { BP, maxWidthQuery } from '../../lib/breakpoints'
 import { startLoop, type Pace } from './loop'
 import { createPainter } from './painter'
 import { PICTURES, type PictureName } from './pictures'
@@ -31,6 +31,9 @@ interface Measures {
 /** Between the text and the name (CSS pixels). */
 const GAP = 20
 
+/** The pictures have two million pixels: on a big screen, more of them only cost. */
+const MOST_PIXELS = 4e6
+
 /**
  * Lays a canvas over the still picture in `host` and keeps drawing the view it
  * is given.
@@ -49,11 +52,13 @@ export function startScene(
   if (!painter) return null
 
   const state = new SkyState()
-  const pictures = new Map<PictureName, HTMLImageElement[]>()
-  const words = new Set<string>()
+  /** `null` and `false` while they are on their way. */
+  const pictures = new Map<PictureName, HTMLImageElement[] | null>()
+  const words = new Map<string, boolean>()
   const letters = document.createElement('canvas')
   const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
   const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
+  let fits = false
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let wordFrame: Frame = [0, 0, 1, 1]
@@ -62,14 +67,23 @@ export function startScene(
 
   /** Fits the canvas to the sky, and the picture and the name into it. */
   function layOut() {
+    fits = true
     const sky = host.getBoundingClientRect()
-    const phone = sky.width <= BP.LG
-    scale = Math.min(window.devicePixelRatio, phone ? 2 : 1.5)
+    // As the CSS asks it: a scrollbar counts there, but not in the width of the sky.
+    const phone = window.matchMedia(maxWidthQuery(BP.LG)).matches
+    scale = Math.min(
+      window.devicePixelRatio,
+      phone ? 2 : 1.5,
+      Math.sqrt(MOST_PIXELS / (sky.width * sky.height)),
+    )
     canvas.width = Math.round(sky.width * scale)
     canvas.height = Math.round(sky.height * scale)
 
-    const picture = still.getBoundingClientRect()
-    frame = [picture.left - sky.left, picture.top - sky.top, picture.width, picture.height]
+    // The still jumps to the next picture. Until that one is in, the old one stays put.
+    if (state.view!.picture === state.picture) {
+      const picture = still.getBoundingClientRect()
+      frame = [picture.left - sky.left, picture.top - sky.top, picture.width, picture.height]
+    }
     if (!state.word) return
     const column = text.getBoundingClientRect()
     const padding = parseFloat(getComputedStyle(text).paddingLeft)
@@ -80,7 +94,7 @@ export function startScene(
         left: column.left - sky.left + padding,
         width: column.width - padding * 2,
         top: column.bottom - sky.top + GAP,
-        ridge: frame[1] + PICTURES[state.picture!].ridge * picture.height,
+        ridge: frame[1] + PICTURES[state.picture!].ridge * frame[3],
         centred: !phone,
       },
       scale,
@@ -112,11 +126,11 @@ export function startScene(
   function onFrame(dt: number): Pace {
     const { view } = state
     if (!view) return 'still'
-    // Before the first picture there is nothing to see change.
+    // The first picture takes over from the still as that is.
     const step = playing && shown.picture ? dt : Infinity
     let moving = state.step(step, {
-      picture: pictures.has(view.picture),
-      word: words.has(view.word),
+      picture: !!pictures.get(view.picture),
+      word: !!words.get(view.word),
     })
     if (!state.picture) return 'still'
     if (playing) {
@@ -129,9 +143,12 @@ export function startScene(
       painter!.load('uPicture', picture)
       painter!.load('uDepth', depth)
     }
-    if (shown.picture !== state.picture || shown.word !== state.word) layOut()
+    if (!fits || shown.picture !== state.picture || shown.word !== state.word) layOut()
     paint()
-    if (!shown.picture) host.append(canvas)
+    if (!shown.picture) {
+      if (!playing) canvas.style.animation = 'none'
+      host.append(canvas)
+    }
     shown.picture = state.picture
     shown.word = state.word
     return moving ? 'moving' : playing ? 'drifting' : 'still'
@@ -140,10 +157,8 @@ export function startScene(
   const loop = startLoop(host, onFrame)
 
   const resizing = new ResizeObserver(() => {
-    if (!shown.picture) return
-    // Painted at once: a new size empties the canvas.
-    layOut()
-    paint()
+    fits = false
+    loop.kick()
   })
   resizing.observe(host)
   resizing.observe(text)
@@ -177,14 +192,16 @@ export function startScene(
     show(view) {
       state.view = view
       if (!pictures.has(view.picture)) {
+        pictures.set(view.picture, null)
         loadPicture(view.picture).then((images) => {
           pictures.set(view.picture, images)
           loop.kick()
         }, lose)
       }
       if (!words.has(view.word)) {
+        words.set(view.word, false)
         void loadWordFont(view.word).then(() => {
-          words.add(view.word)
+          words.set(view.word, true)
           loop.kick()
         })
       }

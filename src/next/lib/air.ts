@@ -1,7 +1,19 @@
-/** How the redesigned screens write a PM2.5 value, its level and its age. */
-import type { PrimaryReadingReady } from '../../lib/reading/resolvePrimaryReading'
-import type { Lang } from './lang'
-import type { Both } from './place'
+/** Which PM2.5 value the redesigned screens show, and how they write it. */
+import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
+import type { PrimaryReading, PrimaryReadingReady } from '../../lib/reading/resolvePrimaryReading'
+import { tierFromPm25 } from '../../lib/reading/tier'
+import type { Both, Lang } from './lang'
+
+/**
+ * The reading, unless it is for somewhere else: without an analysis, all there
+ * is may be the forecast of a faraway city. Drawn as if it were the air here, it
+ * could clear the sky over a town in smoke.
+ */
+export function readingHere(reading: PrimaryReading): PrimaryReading {
+  const elsewhere =
+    reading.status === 'ready' && (reading.place.distanceKm ?? 0) > ADVICE_RADIUS_KM
+  return elsewhere ? { status: 'unavailable' } : reading
+}
 
 export const LEVEL_NAMES: Record<PrimaryReadingReady['tier'], Both> = {
   good: ['Good', '좋음'],
@@ -15,7 +27,11 @@ export const LEVEL_NAMES: Record<PrimaryReadingReady['tier'], Both> = {
 
 /** Whole numbers, with one decimal below ten, where it still says something. */
 export function writeValue(pm25: number): string {
-  return String(pm25 < 10 ? Math.round(pm25 * 10) / 10 : Math.round(pm25))
+  if (pm25 < 10) return String(Math.round(pm25 * 10) / 10)
+  const whole = Math.round(pm25)
+  // 15 is the last good value: 15.2 written as "15, moderate" would look wrong.
+  if (tierFromPm25(whole) !== tierFromPm25(pm25)) return String(Math.ceil(pm25 * 10) / 10)
+  return String(whole)
 }
 
 /** "5 hours ago", "5시간 전". */

@@ -49,10 +49,12 @@ export class SkyState {
     cover.target = pm25 === null || this.picture !== picture ? 1 : 0
     ink.target = this.word === word ? 1 : 0
 
-    if (atOnce || cover.value < LIFTED) this.seen = true
-    if (pm25 !== null && this.seen) {
-      haze.target = pm25
-      if (cover.value > COVERED) haze.value = pm25 // nobody sees it move
+    if (pm25 !== null) {
+      if (atOnce || cover.value < LIFTED) this.seen = true
+      if (this.seen) {
+        haze.target = pm25
+        if (cover.value > COVERED) haze.value = pm25 // nobody sees it move
+      }
     }
     return [haze.step(dt), cover.step(dt), ink.step(dt)].includes(true)
   }

@@ -1,10 +1,9 @@
 /** What a place is called on the redesigned screens, in both languages. */
 import { CITY_ALIASES } from '../../lib/cityAliases'
 import { UNNAMED_AREA, type ResolvedLocation } from '../../lib/location/resolveLocation'
+import type { Both } from './lang'
 
-/** Ready for `t(...)`. Without a Korean name, both are the English one. */
-export type Both = [en: string, ko: string]
-
+/** Without a Korean name, both are the English one. */
 export function cityName(english: string): Both {
   return [english, CITY_ALIASES[english]?.[0] ?? english]
 }

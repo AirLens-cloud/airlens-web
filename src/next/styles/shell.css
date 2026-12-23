@@ -41,6 +41,10 @@
 }
 
 .nx-top:not([data-bar='top']) {
+  /* Its buttons lie on paper now. */
+  --nx-glass: var(--nx-floor);
+  --nx-glass-hover: var(--nx-floor-line);
+
   position: fixed;
   background: var(--nx-paper);
   box-shadow: 0 1px 0 var(--nx-paper-line);
@@ -135,10 +139,6 @@
   background: var(--nx-glass-hover);
 }
 
-.nx-top:not([data-bar='top']) .nx-pause {
-  background: var(--nx-floor);
-}
-
 .nx-pause svg {
   width: 16px;
   height: 16px;
@@ -184,6 +184,10 @@
     place-items: center;
     width: var(--nx-tap);
     height: var(--nx-tap);
+  }
+
+  .nx-lang button {
+    padding-inline: 4px;
   }
 
   .nx-menu svg {
@@ -232,6 +236,13 @@
 
   .nx-nav a:last-child {
     margin-bottom: auto;
+  }
+}
+
+/* Down to 320px, or a page zoomed in as far as it goes. */
+@media (max-width: 360px) {
+  .nx-bar {
+    gap: 0;
   }
 }
 

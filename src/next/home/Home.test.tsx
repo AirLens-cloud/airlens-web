@@ -99,11 +99,20 @@ describe('First screen', () => {
   })
 
   it('falls back on the forecast, and names its city when that is another one', () => {
-    expect(value(open(MISSING, forecast(20)))).toContain('ModerateCity forecast')
+    expect(value(open(MISSING, forecast(20)))).toContain(
+      'ModerateCity forecast, made 5 hours ago',
+    )
     cleanup()
     expect(value(open(MISSING, forecast(20, 'Incheon', 27.4)))).toContain(
-      'City forecast for Incheon, 27 km away',
+      'City forecast for Incheon, 27 km away, made 5 hours ago',
     )
+  })
+
+  it('draws and shows nothing from a forecast for a faraway city', () => {
+    const container = open(MISSING, forecast(5, 'Busan', 1900))
+    expect(sky()).toBe('A covered sky: there is no value to draw yet.')
+    expect(value(container)).toContain('We could not load the air in Seoul.')
+    expect(value(container)).not.toMatch(/Good|\d/)
   })
 
   it('covers the sky and offers another try when nothing could be loaded', () => {
@@ -124,6 +133,11 @@ describe('First screen', () => {
     const busan = open(analysis(8), MISSING, { choice: null, approx: { status: 'ready', location } })
     expect(question()).toBe('Can you see Busan today?')
     expect(value(busan)).toContain('Placed roughly, from your connection.')
+    cleanup()
+    // Offline, neither the place nor the value can be found.
+    const offline = open(MISSING, MISSING, { choice: null, approx: { status: 'failed' } })
+    expect(value(offline)).toContain('We could not load the air in Seoul.')
+    expect(value(offline)).toContain('Showing Seoul by default, not your location.')
   })
 
   it('reads the same in Korean', () => {
@@ -133,6 +147,10 @@ describe('First screen', () => {
     expect(sky()).toBe('PM2.5 8만큼 뿌옇게 그린 풍경.')
     expect(value(container)).toBe(
       '서울 초미세먼지(PM2.5)8 µg/m³좋음모델 분석, 5시간 전도시 예보는 60, ‘나쁨’입니다.',
+    )
+    cleanup()
+    expect(value(open(MISSING, forecast(20, 'Incheon', 27.4)))).toContain(
+      '27km 떨어진 인천의 도시 예보, 5시간 전에 계산',
     )
   })
 

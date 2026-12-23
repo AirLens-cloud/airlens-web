@@ -53,5 +53,7 @@ describe('placeWord', () => {
 
   it('leaves the word out where the text reaches the hills', () => {
     expect(placeWord('Seoul', INK.Seoul, { ...PHONE, top: 400 }).size).toBe(0)
+    // No room to speak of: a smudge on the ridge is not a name.
+    expect(placeWord('Seoul', INK.Seoul, { ...PHONE, top: PHONE.ridge - 10 }).size).toBe(0)
   })
 })
