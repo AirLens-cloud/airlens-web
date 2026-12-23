@@ -48,6 +48,11 @@ export default function Place({ search, quick = false }: PlaceProps) {
   const { location, requesting, denied, requestGeolocation, selectCity } = useResolvedLocation()
   const where = useWhere(location)
   const here = location && cityOf(location)?.[0]
+  const mine = (
+    <button type="button" onClick={requestGeolocation}>
+      {requesting ? t('Finding you…', '찾는 중…') : t('Use my location', '내 위치로 보기')}
+    </button>
+  )
 
   return (
     <div className="nx-place">
@@ -62,13 +67,12 @@ export default function Place({ search, quick = false }: PlaceProps) {
           </p>
         )}
       </div>
+      {!quick && <div className="nx-place-quick">{mine}</div>}
       <FindCity ref={search} onPick={selectCity} />
-      <div className="nx-place-quick">
-        <button type="button" onClick={requestGeolocation}>
-          {requesting ? t('Finding you…', '찾는 중…') : t('Use my location', '내 위치로 보기')}
-        </button>
-        {quick &&
-          QUICK.filter(({ name }) => name !== here)
+      {quick && (
+        <div className="nx-place-quick">
+          {mine}
+          {QUICK.filter(({ name }) => name !== here)
             .slice(0, 4)
             .map((city, i) => (
               // Keyed by position: a city leaves the row when it is pressed, and
@@ -82,7 +86,8 @@ export default function Place({ search, quick = false }: PlaceProps) {
                 {t(...cityName(city.name))}
               </button>
             ))}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

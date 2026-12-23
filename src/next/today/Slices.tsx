@@ -1,0 +1,171 @@
+import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { LEVEL_ENDS, LEVEL_NAMES, writeValue, type Estimate } from '../lib/air'
+import { useDrag } from '../lib/drag'
+import { useT, type Both } from '../lib/lang'
+import { usePlaying } from '../lib/motion'
+import { HILLS_KM, lightLeft } from '../scene/haze'
+import { pictureFor } from '../scene/pictures'
+import Sky from '../scene/Sky'
+
+/** The bars are drawn against at least this much, or clean air would look like a peak. */
+const FULL_BAR = 30
+
+/** A part of the view: an hour of the forecast, or the only value there is. */
+export interface Slice extends Pick<Estimate, 'pm25' | 'tier'> {
+  ms: number
+  /** The height of the sun (degrees). */
+  sun: number
+  /** What its value is for: "14:00", "Model analysis, 5 hours ago". */
+  when: string
+  /** What stands under its bar. */
+  clock?: string
+}
+
+interface SlicesProps {
+  slices: Slice[]
+  /** The one that is open. */
+  at: number
+  onOpen: (at: number) => void
+  city: Both | null
+  /** Tells one place from another. */
+  place: string
+  /** What someone who cannot see the picture is told. */
+  label: string
+  /** What the covered sky says while there are no slices. */
+  children: ReactNode
+}
+
+/** With the sun below this (degrees) a scene is dark. */
+const DUSK = -1.5
+
+/** How dark the still gets where there is no canvas to light it. */
+const nightOf = (sun: number) => Math.min(0.7, Math.max(0, (4 - sun) / 16))
+
+/** Where a level lies on the scale: "15 to 35". */
+function writeLevel(tier: Estimate['tier']): Both {
+  const i = LEVEL_ENDS.findIndex(([level]) => level === tier)
+  const from = LEVEL_ENDS[i - 1]?.[1]
+  const to = LEVEL_ENDS[i][1]
+  if (from === undefined) return [`up to ${to}`, `${to}까지`]
+  return to === Infinity ? [`over ${from}`, `${from} 초과`] : [`${from} to ${to}`, `${from}~${to}`]
+}
+
+/** One view cut into hours: point at one, drag along them, or use the arrow keys. */
+export default function Slices({ slices, at, onOpen, city, place, label, children }: SlicesProps) {
+  const t = useT()
+  const playing = usePlaying()
+  const room = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLDivElement>(null)
+  const open: Slice | undefined = slices[at]
+  const last = slices.length - 1
+  const most = Math.max(FULL_BAR, ...slices.map(({ pm25 }) => pm25))
+
+  const edges = () => {
+    const { left } = row.current!.getBoundingClientRect()
+    return Array.from(row.current!.children, (slice) => slice.getBoundingClientRect().left - left)
+  }
+  /** Where the last one was opened from. Safari also reports a mouse that rests while the
+      page scrolls under it. */
+  const spot = useRef('')
+  /** Opens the slice that is under the mouse, or that was pressed. */
+  const openUnder = ({ clientX, clientY }: MouseEvent) => {
+    spot.current = `${clientX} ${clientY}`
+    const x = clientX - row.current!.getBoundingClientRect().left
+    onOpen(Math.max(0, edges().filter((edge) => edge <= x).length - 1))
+  }
+  /** All the hours from one edge to the other, however wide the open one is. A finger
+      stays on the slice it opens either way. */
+  const openAlong = ({ clientX }: MouseEvent) => {
+    const { left, width } = row.current!.getBoundingClientRect()
+    onOpen(Math.min(last, Math.max(0, Math.floor(((clientX - left) / width) * slices.length))))
+  }
+  const drag = useDrag((event) => (event.type === 'click' ? openUnder(event) : openAlong(event)))
+  const hasHours = last > 0
+
+  return (
+    <div
+      className="nx-slices"
+      style={{ '--others': last, '--chars': open && writeValue(open.pm25).length } as CSSProperties}
+      data-still={!playing || undefined}
+    >
+      <div
+        className="nx-slices-hours"
+        role="presentation"
+        {...(hasHours && {
+          ...drag,
+          onPointerMove: (event) => {
+            if (event.pointerType !== 'mouse') drag.onPointerMove(event)
+            else if (spot.current !== `${event.clientX} ${event.clientY}`) openUnder(event)
+          },
+        })}
+      >
+        <div className="nx-slices-view">
+          <Sky
+            picture={pictureFor(city?.[0])}
+            word={city ? t(...city) : t('Here', '여기')}
+            pm25={open?.pm25 ?? null}
+            // A new one every time: the slices have moved, and a scene that stands
+            // still is only drawn again when it is shown something new.
+            cut={open && { place, hours: slices, edges }}
+            text={room}
+            label={label}
+          />
+          <div ref={room} className="nx-slices-room" />
+          <div ref={row} className="nx-slices-row">
+            {slices.map(({ ms, pm25, tier, sun, when }, i) => (
+              <div
+                key={ms}
+                data-open={i === at || undefined}
+                style={
+                  { '--haze': 1 - lightLeft(pm25, HILLS_KM), '--night': nightOf(sun) } as CSSProperties
+                }
+              >
+                {i === at && (
+                  <div className="nx-slices-text nx-shade" data-day={sun > DUSK || undefined}>
+                    <p>{when}</p>
+                    <p className="nx-slices-value">
+                      <b>{writeValue(pm25)}</b> µg/m³
+                    </p>
+                    <p>{t(...LEVEL_NAMES[tier])}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          {!open && <div className="nx-slices-blank">{children}</div>}
+        </div>
+        {hasHours && (
+          <>
+            <div className="nx-slices-row nx-slices-bars" aria-hidden="true">
+              {slices.map(({ ms, pm25, tier, clock }, i) => (
+                <div key={ms} data-open={i === at || undefined} data-level={tier}>
+                  <b>{writeValue(pm25)}</b>
+                  <i style={{ '--share': pm25 / most } as CSSProperties} />
+                  <small>{clock}</small>
+                </div>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={last}
+              value={at}
+              aria-label={t('Hour', '시각')}
+              aria-valuetext={`${open.when}, PM2.5 ${writeValue(open.pm25)}, ${t(...LEVEL_NAMES[open.tier])}`}
+              onChange={(event) => onOpen(Number(event.target.value))}
+            />
+          </>
+        )}
+      </div>
+      {hasHours && (
+        <ul className="nx-slices-levels">
+          {LEVEL_ENDS.filter(([level]) => slices.some(({ tier }) => tier === level)).map(([level]) => (
+            <li key={level} className="nx-level" data-level={level}>
+              {t(...LEVEL_NAMES[level])}, {t(...writeLevel(level))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

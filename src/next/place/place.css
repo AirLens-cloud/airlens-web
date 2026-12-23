@@ -1,4 +1,5 @@
-/* Which place the values are for: the line that says so, the search, and shortcuts. */
+/* Which place the values are for: the line that says so, the search, and shortcuts.
+   Also what is said where there is no value. */
 .nx-place {
   display: grid;
   gap: 8px;
@@ -28,6 +29,18 @@
   color: var(--nx-ink-soft);
   font-size: var(--nx-fs-small);
   line-height: 1.45;
+}
+
+.nx-lost h2 {
+  font-size: var(--nx-fs-lost);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.nx-lost p {
+  max-width: 46ch;
+  margin-block: 8px 16px;
+  color: var(--nx-ink-soft);
 }
 
 @media (max-width: 480px) {

@@ -1,22 +1,32 @@
-import { useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import Home from './home/Home'
 import { useT } from './lib/lang'
+import { useTitle } from './lib/useTitle'
 import { currentSiteHref, href, SCREEN_NAMES, type Place } from './routes'
+import Boundary from './shell/Boundary'
 import Shell from './shell/Shell'
+
+/** Not with the first screen, which would have to wait for them. */
+const Today = lazy(() => import('./today/Today'))
 
 export default function App({ place }: { place: Exclude<Place, { kind: 'moved' }> }) {
   const t = useT()
   const screen = place.kind === 'screen' ? place.screen : null
   const name = screen ? t(...SCREEN_NAMES[screen]) : t('Page not found', '없는 페이지')
 
-  useEffect(() => {
-    document.title = name === 'AirLens' ? name : `${name} · AirLens`
-  }, [name])
+  // This one has the city in its title.
+  useTitle(screen === 'today' ? null : name)
 
   return (
     <Shell screen={screen}>
       {screen === 'home' ? (
         <Home />
+      ) : screen === 'today' ? (
+        <Boundary>
+          <Suspense fallback={<p className="nx-wrap nx-notice">{t('Loading…', '불러오는 중입니다…')}</p>}>
+            <Today />
+          </Suspense>
+        </Boundary>
       ) : (
         <section className="nx-wrap nx-notice">
           <h1>{name}</h1>

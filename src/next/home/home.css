@@ -204,18 +204,6 @@
   grid-column: span 2;
 }
 
-.nx-lost h2 {
-  font-size: var(--nx-fs-lost);
-  line-height: 1.25;
-  letter-spacing: -0.03em;
-}
-
-.nx-lost p {
-  max-width: 46ch;
-  margin-block: 8px 16px;
-  color: var(--nx-ink-soft);
-}
-
 @media (max-width: 1024px) {
   /* The panel is tall here, and can be longer than the screen. The ridge keeps to
      the question, so that the name and the hills show above the panel. */

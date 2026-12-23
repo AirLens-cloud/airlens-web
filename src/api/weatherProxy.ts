@@ -41,18 +41,22 @@ async function fetchProxyHourly<T>(
   }
 }
 
+/** The hourly weather with the place's offset from UTC: its hours are written in local time. */
+export function fetchWeather(
+  lat: number,
+  lon: number,
+  hours: number,
+): Promise<OpenMeteoWeatherProxyResponse | null> {
+  return fetchProxyHourly('/api/proxy/open-meteo-weather', lat, lon, hours)
+}
+
 /** 24h (default) hourly weather series for one location, via the keyless proxy. */
 export async function fetchWeatherHourly(
   lat: number,
   lon: number,
   hours: number = DEFAULT_HOURS,
 ): Promise<OpenMeteoWeatherHourly | null> {
-  const body = await fetchProxyHourly<OpenMeteoWeatherProxyResponse>(
-    '/api/proxy/open-meteo-weather',
-    lat,
-    lon,
-    hours,
-  )
+  const body = await fetchWeather(lat, lon, hours)
   return body?.hourly ?? null
 }
 

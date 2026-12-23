@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useMotion, usePlaying } from '../lib/motion'
-import { lightLeft } from './haze'
+import { HILLS_KM, lightLeft } from './haze'
 import { PICTURES, type PictureName } from './pictures'
 import { startScene, type Scene } from './scene'
 import type { View } from './skyState'
 import './sky.css'
-
-/** About where the hills in the pictures stand (km), for the still's flat veil. */
-const HILLS_KM = 6
 
 interface SkyProps extends View {
   /** The text over the sky. The name goes below it. */

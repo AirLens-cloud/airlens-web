@@ -1,0 +1,31 @@
+import type { Estimates } from '../lib/air'
+import { useT, type Both } from '../lib/lang'
+import './place.css'
+
+/** Stands where a value would, once neither model has one for the place. */
+export default function Lost({ said, city }: { said: Estimates; city: Both | null }) {
+  const t = useT()
+  return (
+    <div className="nx-lost" role="alert">
+      <h2>
+        {said.analysis === 'beyond-scale'
+          ? t(
+              'The value here is off our scale, so we do not show it.',
+              '이곳의 값이 눈금을 벗어나 보여 드리지 않습니다.',
+            )
+          : city
+            ? t(`We could not load the air in ${city[0]}.`, `${city[1]}의 공기를 불러오지 못했습니다.`)
+            : t('We could not load the air here.', '이곳의 공기를 불러오지 못했습니다.')}
+      </h2>
+      <p>
+        {t(
+          'When there is no value we leave the sky covered instead of guessing a number.',
+          '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
+        )}
+      </p>
+      <button type="button" className="nx-button" onClick={() => window.location.reload()}>
+        {t('Try again', '다시 불러오기')}
+      </button>
+    </div>
+  )
+}

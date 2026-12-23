@@ -54,7 +54,7 @@ export default function Day({ ahead: { city, hours, timeZone }, section }: DayPr
       style={{ height: `${screensFor(last) * 100}svh` }}
     >
       <div className="nx-day-view">
-        <div className="nx-day-shade">
+        <div className="nx-day-shade nx-shade">
           <div className="nx-wrap nx-day-text">
             <div>
               <h2 id="nx-day-title">

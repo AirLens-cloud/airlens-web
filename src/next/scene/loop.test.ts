@@ -47,6 +47,19 @@ describe('startLoop', () => {
     expect(frame.mock.calls.reduce((sum, [dt]) => sum + dt, 0)).toBeCloseTo(10, 0)
   })
 
+  it('draws what is new in the very next frame, also between two frames of the drift', () => {
+    const frame = vi.fn((_dt: number): Pace => 'drifting')
+    const { kick } = startLoop(document.body, frame)
+    kick()
+    pass(1)
+    frame.mockClear()
+    for (let i = 0; i < 6; i++) {
+      kick()
+      pass(0.016)
+    }
+    expect(frame).toHaveBeenCalledTimes(6)
+  })
+
   it('rests while it is off the screen, and goes on from where it was', () => {
     const frame = vi.fn((_dt: number): Pace => 'drifting')
     startLoop(document.body, frame).kick()

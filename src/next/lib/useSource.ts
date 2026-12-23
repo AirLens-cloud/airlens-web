@@ -1,0 +1,29 @@
+import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
+import { MODEL_NAMES, writeAge, type Estimate, type Model, type Silence } from './air'
+import { useLang, useT, type Both } from './lang'
+import { cityName } from './place'
+
+const WHY_SILENT: Record<Silence, Both> = {
+  loading: ['Loading…', '불러오는 중…'],
+  failed: ['Could not be loaded', '불러오지 못함'],
+  'beyond-scale': ['Off our scale, so not used', '눈금을 벗어나 쓰지 않음'],
+  'too-far': [`None within ${ADVICE_RADIUS_KM} km`, `${ADVICE_RADIUS_KM}km 안에 없음`],
+}
+
+/** Which model this is, and how old its value is or why it has none. */
+export function useSource(model: Model, said: Estimate | Silence, city: Both | null): [string, string] {
+  const t = useT()
+  const lang = useLang((s) => s.lang)
+  const name = t(...MODEL_NAMES[model])
+  if (typeof said === 'string') return [name, t(...WHY_SILENT[said])]
+
+  const age = said.ageMs === null ? null : writeAge(said.ageMs, lang)
+  const unknown = t('age unknown', '시각 모름')
+  if (!said.city) return [name, age ?? unknown]
+  // A forecast is for now: the age is that of its calculation.
+  const made = age ? t(`made ${age}`, `${age}에 계산`) : unknown
+  if (said.city === city?.[0]) return [name, made]
+  const [en, ko] = cityName(said.city)
+  const km = Math.round(said.km ?? 0)
+  return [t(`Forecast for ${en}`, `${ko} 예보`), t(`${km} km away, ${made}`, `${km}km 거리, ${made}`)]
+}

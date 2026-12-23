@@ -19,6 +19,7 @@
   --nx-glass-hover: rgb(255 255 255 / 0.6);
   --nx-air: #cfd5d7; /* a covered sky; the canvas mixes the same colour */
   --nx-shade: 9 17 24; /* under text on a scene: rgb(var(--nx-shade) / 0.6) or more */
+  --nx-mist: 245 248 248; /* the same under dark text, where the scene is bright */
   --nx-on-shade: #ffffff;
   --nx-bar: rgb(255 255 255 / 0.54);
   --nx-gold: #f4b942;
@@ -27,7 +28,7 @@
 
   /* Air quality levels: for dots, bars and the map, never for text. */
   --nx-good: #4f7a4f;
-  --nx-moderate: #b58a2e;
+  --nx-moderate: #ae8429; /* a little darker than on the old site, to stand out on paper */
   --nx-usg: #b86b2e;
   --nx-unhealthy: #9f3a2e;
   --nx-very-unhealthy: #6b1f1f;

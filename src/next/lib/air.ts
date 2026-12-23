@@ -102,6 +102,16 @@ export const LEVEL_NAMES: Record<Estimate['tier'], Both> = {
   unknown: ['Unknown', '알 수 없음'],
 }
 
+/** Where a level ends (µg/m³), from the lowest to the highest. */
+export const LEVEL_ENDS: [level: Estimate['tier'], end: number][] = [
+  ['good', 15],
+  ['moderate', 35],
+  ['usg', 55],
+  ['unhealthy', 75],
+  ['very-unhealthy', 150],
+  ['hazardous', Infinity],
+]
+
 /** General guidance, worded as an offer and never as medical advice. */
 const ADVICE: Record<Estimate['tier'], Both> = {
   good: ['A fine time to be outside.', '밖에서 시간을 보내기 좋습니다.'],

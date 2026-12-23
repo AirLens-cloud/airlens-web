@@ -38,6 +38,9 @@ const CLOCK = '0123456789:'
 /** How far down to the hills the sky is left free above a clock. */
 const ABOVE_CLOCK = 0.42
 
+/** Farther to the right than any sky goes (CSS pixels). */
+const OUTSIDE = 1e5
+
 /** The pictures have two million pixels: on a big screen, more of them only cost. */
 const MOST_PIXELS = 4e6
 
@@ -141,7 +144,11 @@ export function startScene(
     set('uLight', cut ? 1 : light)
     set('uSun', sun)
     set('uSlices', cut ? cut.hours.length : 0)
-    if (cut) set('uSlice', ...cut.hours.flatMap((hour, i) => [edges[i] * scale, hazes[i].value, hour.sun]))
+    if (cut) {
+      // Under the cover the page may be done with some hours before the view is.
+      const from = (i: number) => (edges[i] ?? OUTSIDE) * scale
+      set('uSlice', ...cut.hours.flatMap(({ sun }, i) => [from(i), hazes[i].value, sun]))
+    }
     painter!.paint()
   }
 
