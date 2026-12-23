@@ -90,7 +90,7 @@ describe('Dispatch page', () => {
     expect(container.querySelector('[class*="dqss"]')).toBeNull()
   })
 
-  it('shows "no summary generated" with no fake summary text when summary is absent', async () => {
+  it('says the feed had no excerpt, with no fake text, when summary is absent', async () => {
     vi.mocked(fetchDispatchFeed).mockResolvedValue({
       status: 'ready',
       articles: [article({ summary: null, summaryEn: null, summaryKo: null })],
@@ -98,7 +98,7 @@ describe('Dispatch page', () => {
       refTime: null,
     })
     render(<Dispatch />)
-    expect(await screen.findByText(/no summary generated — original link only/i)).toBeTruthy()
+    expect(await screen.findByText(/no excerpt in the outlet's feed — original link only/i)).toBeTruthy()
   })
 
   // Review (Minor) 2026-09-01: switching category kept the `visible` count

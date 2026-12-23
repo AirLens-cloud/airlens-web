@@ -13,7 +13,7 @@ type LoadState = 'no-country' | 'loading' | 'ready'
 /**
  * ④ EvidenceEnvelope block — `dispatch-article-signal-desk.md` §4.2/§6.
  *
- * Visually and semantically separate from the ③ "AirLens summary" block: a
+ * Visually and semantically separate from the ③ "From the original" block: a
  * `◆` stamp (③ uses `■`), its own fetch, its own loading/error lifecycle —
  * an article-fetch failure elsewhere on the page never hides or blocks this
  * block, and this block's own failure never blocks anything else (§5

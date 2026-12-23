@@ -175,7 +175,7 @@
   flex-direction: column;
   gap: var(--sp-2);
 }
-/* ③ AirLens summary — orange accent stamp, distinct border from ④ so the two never read as one block. */
+/* ③ From the original — orange accent stamp, distinct border from ④ so the two never read as one block. */
 .content-summary { border-left: 3px solid var(--accent); }
 /* News Surface Contract §3 readable columns — summary 60ch. */
 .content-summary__body { margin: 0; max-width: 60ch; }
@@ -291,6 +291,7 @@
    body stays Inter at the 16px root — re-measure if either changes. */
 .blogpost-dek { margin: 0; color: var(--ink-1); max-width: 36rem; }
 .blogpost-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.blogpost-byline { margin: 0; color: var(--ink-1); }
 .blogpost-notfound, .blogpost-error, .blogpost-pending { color: var(--ink-1); }
 .blogpost-back { color: var(--accent); }
 

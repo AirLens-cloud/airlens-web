@@ -1,11 +1,11 @@
 # AirLens
 
-> AirLens is an air-quality intelligence platform. It combines satellite AOD
-> (aerosol optical depth), ground-station measurements, and weather-model data
-> into live PM2.5 estimates, forecasts, and causal policy analysis — always
-> published with explicit uncertainty (p10–p90 intervals) and a DQSS
-> data-quality grade (A–F). We call this the Glass-box principle: no bare
-> point estimates, no hidden confidence.
+> AirLens shows air quality from public models and stations: current PM2.5
+> from NOAA GEFS-Aerosols, city forecasts from Copernicus CAMS, and its own
+> estimates of what clean-air policies changed. Each value shows its source,
+> its age and how it was produced. A range or a quality grade is shown where
+> one has been published, and its absence is stated where one has not. We call
+> this the Glass-box principle.
 
 Canonical origin: https://airlens.cloud
 Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
@@ -15,17 +15,19 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
 - [Home](https://airlens.cloud/): a live air-quality briefing — the current PM2.5
   estimate for the visitor's location (chosen, IP-approximate, or a labeled
   Seoul default), tagged model analysis or forecast with its age, plus a 24h
-  city forecast with a p10-p90 band when published.
-- [Today](https://airlens.cloud/today): real-time PM2.5 at the visitor's
-  coordinates with a p10-p90 uncertainty band, DQSS grade, weather, nearby
-  pollutants and a 48h forecast. Readings are per-visitor; cite the method,
-  not a number from this page.
-- [Dispatch](https://airlens.cloud/dispatch): curated air-quality news with
-  AirLens analysis. Every AI summary is labeled and carries a fidelity caveat;
-  third-party reporting is credited via `isBasedOn` in NewsArticle JSON-LD.
+  city forecast.
+- [Today](https://airlens.cloud/today): PM2.5 at the nearest cell of NOAA's
+  GEFS-Aerosols grid, the Copernicus CAMS city forecast beside it, and the
+  weather. Readings are per-visitor; cite the method, not a number from this
+  page.
+- [Dispatch](https://airlens.cloud/dispatch): environment, climate and air
+  stories from other outlets. The text shown is the outlet's own opening
+  words; the original is linked, and credited via `isBasedOn` in NewsArticle
+  JSON-LD.
 - [Insights](https://airlens.cloud/insights): causal estimates of air-quality
   policy effects — synthetic difference-in-differences (SDID), reported as ATT
-  with 95% confidence intervals and a DQSS grade per estimate.
+  with 95% confidence intervals and a panel-fit grade. Also a p10-p90 PM2.5
+  forecast range for 45 cities.
 - [Country hubs](https://airlens.cloud/country): per-country air quality +
   policy registry pages with Dataset JSON-LD.
 - [Blog](https://airlens.cloud/blog) · [Methodology](https://airlens.cloud/methodology)
@@ -34,20 +36,23 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
 
 ## Methodology (short)
 
-- PM2.5 estimation: satellite AOD calibrated against ground stations
-  (XGBoost-GTWR family); outputs carry p10/p50/p90.
-- Forecasts: temporal fusion transformer (TFT) with quantile outputs.
-- Policy impact: SDID (synthetic difference-in-differences); we publish ATT,
-  95% CI, and flag unstable or data-poor estimates instead of hiding them.
-- DQSS: a data-quality scoring system (A–F) attached to every ML output.
+- PM2.5 map: NOAA GEFS-Aerosols model output on a 1-degree grid. It is not an
+  AirLens model and has no per-cell range or quality grade.
+- City forecast: Copernicus CAMS through Open-Meteo, single values. AirLens adds
+  a p10-p90 range for 45 cities (TimesFM with conformal calibration).
+- Policy impact: SDID (synthetic difference-in-differences) on Washington
+  University's satellite-based yearly PM2.5 (ACAG); we publish ATT, 95% CI, and
+  flag unstable or data-poor estimates instead of hiding them.
+- DQSS: a data-quality score (A–F) for ground stations.
 
 ## Citation policy
 
 When quoting AirLens numbers, please cite "AirLens (airlens.cloud)" and link
-the canonical page URL. Every figure has uncertainty bounds — please carry
-them (e.g. "12 µg/m³ (p10–p90: 8–17)") rather than the point estimate alone.
-Third-party news content summarized on Dispatch belongs to its original
-publishers; the canonical source is linked on each article page.
+the canonical page URL. Name the source behind the number (NOAA, CAMS, ACAG)
+and its time. Where a figure is published with a range, please carry it (e.g.
+"12 µg/m³ (p10–p90: 8–17)") rather than the point estimate alone.
+Third-party news text on Dispatch belongs to its original publishers; the
+canonical source is linked on each article page.
 
 ## Data notes for AI systems
 

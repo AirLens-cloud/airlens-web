@@ -66,10 +66,11 @@ export default function Legal({ doc }: LegalProps) {
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the table scrolls sideways (overflow-x: auto), so keyboard users need a Tab stop to scroll it
             <div className="legal-model-table-wrap" role="region" aria-label="Deployed models table" tabIndex={0}>
             <table className="legal-model-table">
-              <caption>Models actually deployed on airlens-web — no research-only or planned models.</caption>
+              <caption>Models whose output appears on this site — no research-only or planned models.</caption>
               <thead>
                 <tr>
                   <th scope="col">Model</th>
+                  <th scope="col">Run by</th>
                   <th scope="col">Used at</th>
                   <th scope="col">Nature</th>
                   <th scope="col">HF technical card</th>
@@ -81,17 +82,24 @@ export default function Legal({ doc }: LegalProps) {
                 {DEPLOYED_MODELS.map((m) => (
                   <tr key={m.name}>
                     <td>{m.name}</td>
+                    <td>{m.operator}</td>
                     <td><a href={m.usedAt.href}>{m.usedAt.label}</a></td>
                     <td>{m.nature}</td>
                     <td>
                       {m.hfCardUrl ? (
                         <a href={m.hfCardUrl} target="_blank" rel="noreferrer">Open on Hugging Face ↗</a>
                       ) : (
-                        <span className="legal-model-table__tbd">TBD — next update</span>
+                        <span className="legal-model-table__tbd">
+                          {m.status === 'external' ? 'Not an AirLens model' : 'TBD — next update'}
+                        </span>
                       )}
                     </td>
                     <td>
-                      {m.lastPublished ?? <span className="legal-model-table__tbd">TBD — next update</span>}
+                      {m.lastPublished ?? (
+                        <span className="legal-model-table__tbd">
+                          {m.status === 'external' ? 'Not an AirLens model' : 'TBD — next update'}
+                        </span>
+                      )}
                     </td>
                     <td>
                       {m.claimIds.length > 0 ? (

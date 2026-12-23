@@ -145,14 +145,13 @@ export async function fetchBlogPostForSeo(slug: string): Promise<BlogPostSeoRow 
 /**
  * The list page reads the feed through `fetchBlogFeed()`'s public
  * `BlogFeedResult`, whose declared `posts: BlogPostSummary[]` type has no
- * `writtenBy`/`bodyKo`/`bodyEn` — narrower than the full `BlogPost` the same
+ * `bodyKo`/`bodyEn` — narrower than the full `BlogPost` the same
  * runtime objects actually are (`BlogPost extends BlogPostSummary`). Without a
  * body to test, this can't re-derive `isKoreanOriginal` — so it assumes ko
  * (per the module header: every row seen so far is Korean-original; an
  * English-only post would still resolve to the right displayed title via
  * `blogText()`'s ko-then-en fallback, just mislabeled as `title_ko` rather
- * than `title_en`). `author` (no `writtenBy` at this type) is honestly
- * dropped rather than guessed — an optional field on `BlogListRow`.
+ * than `title_en`).
  */
 export async function fetchBlogListForSeo(limit = 50): Promise<BlogListRow[] | null> {
   const feed = await fetchBlogFeedResult()
@@ -164,6 +163,7 @@ export async function fetchBlogListForSeo(limit = 50): Promise<BlogListRow[] | n
     title_ko: p.title,
     dek_en: null,
     dek_ko: p.dek,
+    author: p.writtenBy,
     published_at: p.publishedAt,
   }))
 }

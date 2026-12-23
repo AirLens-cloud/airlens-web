@@ -46,7 +46,7 @@ export default function ArticleCard({ article, index, onOpen }: ArticleCardProps
           <h3 className="dispatch-card__title t-body">{article.title}</h3>
           {summary ? <p className="dispatch-card__summary t-caption">{summary}</p> : (
             <p className="dispatch-card__summary dispatch-card__summary--pending t-caption">
-              No summary generated — original link only.
+              No excerpt in the outlet's feed — original link only.
             </p>
           )}
         </div>

@@ -31,7 +31,7 @@ export default function SiteFooter() {
             <span className="chrome-footer__wordmark">AirLens</span>
           </a>
           <p className="chrome-footer__tagline">
-            Satellite and ground observation, fused — every estimate ships with its uncertainty.
+            Two public models of the air, side by side — each value with its source and its age.
           </p>
           <p className="chrome-footer__feed">
             <span className="chrome-footer__feed-dot" aria-hidden="true" />
@@ -52,7 +52,7 @@ export default function SiteFooter() {
                 <a href={group.href}>{group.label}</a>
               </h4>
               <p className="chrome-footer__tagline">
-                Station and satellite PM2.5 readings on an interactive globe.
+                Modeled PM2.5, wind and fires on an interactive globe.
               </p>
             </div>
           ) : (

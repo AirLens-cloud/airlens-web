@@ -78,6 +78,6 @@ export const OPERATING_PRINCIPLES = [
   'Static publishing on Cloudflare and Hugging Face is the primary delivery path.',
   'Models are published as batch results, not called as a live API.',
   'Model provenance lives in Hugging Face model cards with content-addressed manifests, not a separate MLOps tracker.',
-  'Four data sources: OpenAQ, Sensor.Community, Open-Meteo, and NASA satellite products.',
+  'Public data only: NOAA, Copernicus CAMS through Open-Meteo, OpenAQ, Washington University in St. Louis, and NASA.',
   'Admin functions sit behind Cloudflare Access, for operators only.',
 ] as const

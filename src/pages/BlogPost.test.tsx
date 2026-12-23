@@ -34,6 +34,24 @@ describe('BlogPost page', () => {
     expect(fetchBlogPostBySlug).toHaveBeenCalledWith('p1')
   })
 
+  it('says the post was written by AI, and never shows the pipeline’s internal name', async () => {
+    vi.mocked(fetchBlogPostBySlug).mockResolvedValue({ status: 'found', post: post({ writtenBy: 'airlens-writer' }) })
+    const { container } = render(<BlogPost slug="p1" />)
+    expect(await screen.findByText(/written by ai/i)).toBeTruthy()
+    expect(container.textContent).not.toContain('airlens-writer')
+  })
+
+  it('shows a named writer, and no byline at all when the feed names nobody', async () => {
+    vi.mocked(fetchBlogPostBySlug).mockResolvedValue({ status: 'found', post: post({ writtenBy: 'Guest Writer' }) })
+    render(<BlogPost slug="p1" />)
+    expect(await screen.findByText('Guest Writer')).toBeTruthy()
+    cleanup()
+    vi.mocked(fetchBlogPostBySlug).mockResolvedValue({ status: 'found', post: post({ writtenBy: null }) })
+    render(<BlogPost slug="p2" />)
+    await screen.findByText('A Field Note')
+    expect(screen.queryByText(/written by/i)).toBeNull()
+  })
+
   it('renders 404 (not a crash) for an unknown slug', async () => {
     vi.mocked(fetchBlogPostBySlug).mockResolvedValue({ status: 'not-found' })
     render(<BlogPost slug="does-not-exist" />)

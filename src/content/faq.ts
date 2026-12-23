@@ -36,9 +36,9 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'forecast-source',
     question: 'How are the forecast numbers made?',
     answer:
-      'Forecasts come from a verified batch model run, not a live API call made on the spot. Every forecast value is a "forecast"-nature estimate and ships with an uncertainty range rather than a single confident-looking number.',
+      'The hourly city forecast is Copernicus CAMS output, read through Open-Meteo: one number per hour, with no range. For 45 cities (as of December 2026) AirLens adds a p10–p90 range of its own at 1, 6 and 24 hours ahead, shown on Insights. The forecast hours on the map come from NOAA’s GEFS-Aerosols model and have no range either.',
     links: [
-      { label: 'Methodology', href: '/methodology#forecast' },
+      { label: 'Methodology', href: '/methodology#nature-forecast' },
       { label: 'Model Card', href: '/legal/model-card' },
     ],
   },
@@ -46,14 +46,17 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'data-origin',
     question: 'Where does this data come from?',
     answer:
-      'AirLens combines four public sources: OpenAQ and Sensor.Community for ground measurements, Open-Meteo for weather, and NASA satellite products for wide-area coverage. Each source carries its own coverage and quality tier.',
+      'From public sources. The PM2.5 and PM10 map is NOAA’s GEFS-Aerosols model, and the wind is NOAA/NCEP GFS. City forecasts and the map’s gases are Copernicus CAMS, read through Open-Meteo, which also supplies the weather. Ground stations come from OpenAQ, fire hotspots from NASA FIRMS, and the yearly averages behind the policy estimates from Washington University in St. Louis. Data Sources shows how fresh each live feed is.',
     links: [{ label: 'Data Sources', href: '/data-sources' }],
   },
   {
     id: 'aqi-scale',
     question: 'What AQI scale does AirLens use?',
     answer:
-      'AirLens uses EPA breakpoint-based AQI tiers. One AirLens-specific threshold used in a couple of surfaces is not drawn from a published standard, and this site says so directly rather than presenting it as an official cutoff.',
-    links: [{ label: 'Glossary: AQI', href: '/glossary#aqi' }],
+      'One of its own, not an official index. The six PM2.5 grades change at 15, 35, 55, 75 and 150 µg/m³. The US EPA and your own country’s index may draw their lines elsewhere, so the same air can carry a different name there. The map’s colors follow a separate scale, shown in its legend.',
+    links: [
+      { label: 'How the grades work', href: '/methodology#aqi-conversion' },
+      { label: 'Glossary: AQI', href: '/glossary#aqi' },
+    ],
   },
 ]

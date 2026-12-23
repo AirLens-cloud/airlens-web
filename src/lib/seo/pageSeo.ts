@@ -27,6 +27,8 @@ import {
 } from './jsonld'
 import { ATT_PLAUSIBLE_MAX } from '../config/policy'
 import { POLICY_IMPACT_BASE } from '../config/dataSources'
+import { blogByline, isAiWriter } from '../content/blogByline'
+import { newsExcerpt } from '../content/newsExcerpt'
 
 export interface PageSeo {
   title: string
@@ -82,14 +84,14 @@ function pm25TrendText(impact: CountryImpact | null): string | null {
   const pts = sc.filter((p) => p?.date && finite(p?.pm25) !== null)
   if (pts.length < 2) return null
   const a = pts[0], b = pts[pts.length - 1]
-  return `AirLens-tracked PM2.5 ${String(a.date).slice(0, 4)}→${String(b.date).slice(0, 4)}: ${finite(a.pm25)}→${finite(b.pm25)} µg/m³`
+  return `Annual PM2.5 ${String(a.date).slice(0, 4)}→${String(b.date).slice(0, 4)}: ${finite(a.pm25)}→${finite(b.pm25)} µg/m³`
 }
 
 // ── News article ──────────────────────────────────────────────────────────
 
-/** Best available human summary (en-first — this repo has no ko URL tree). */
+/** The outlet's own opening words (en-first — this repo has no ko URL tree). */
 export function articleSummaryText(a: ArticleSeoInput): string | null {
-  return a.summary_en ?? a.summary_ko ?? a.summary ?? null
+  return newsExcerpt(a.summary_en, a.summary_ko, a.summary)
 }
 
 /**
@@ -128,7 +130,7 @@ function airlensDataSection(cc: string, impact: CountryImpact | null): string {
   if (trend) lines.push(`<p>${escapeHtml(trend)}</p>`)
   const body = lines.length
     ? `<p><strong>AirLens data — ${safeCc}</strong></p>${lines.join('')}` +
-      `<p><small>AirLens's own measurements &amp; SDID causal analysis (Glass-box: shown with 95% CI, withheld when controls are insufficient).</small></p>`
+      `<p><small>PM2.5 is the satellite-based yearly panel AirLens uses for policy estimates, not a station reading. Effects are SDID estimates, shown with a 95% CI and withheld when controls are insufficient.</small></p>`
     : `<p><strong>AirLens analysis — ${safeCc}</strong></p>`
   return (
     `<section aria-label="AirLens analysis">${body}` +
@@ -146,9 +148,9 @@ function articleBodyHtml(a: ArticleSeoInput, summary: string | null, ctx?: Artic
   }
   if (summary) {
     parts.push(
-      `<section aria-label="AirLens summary"><p><strong>AirLens summary</strong></p>` +
+      `<section aria-label="Excerpt from the original"><p><strong>From the original</strong></p>` +
         `<p>${escapeHtml(summary)}</p>` +
-        `<p><small>AirLens summary is a faithful digest of third-party reporting, not the source's own assertion — verify with the original.</small></p></section>`,
+        `<p><small>These are the outlet's own opening words, cut short. AirLens did not write or check them.</small></p></section>`,
     )
   }
   // AirLens differentiation: the page carries our OWN data (PM2.5 trend + SDID
@@ -246,6 +248,8 @@ export interface CountryImpact {
   significant?: boolean | null
   status?: string | null
   method?: string | null
+  /** Which PM2.5 panel the estimate was built on, e.g. 'acag_v6_ground_cal'. */
+  panel_source?: string | null
   treatment_year?: number | null
   se?: number | null
   synthetic_control?: SyntheticControlPoint[] | null
@@ -284,6 +288,12 @@ function methodLabel(method: string | null | undefined): string {
     : method ?? 'Synthetic Difference-in-Differences (SDID)'
 }
 
+/** Reader-facing names for the PM2.5 panels an estimate can be built on. */
+const PANEL_LABELS: Record<string, string> = {
+  acag_v6_ground_cal: 'WashU ACAG V6 satellite-based annual PM2.5',
+  cams_eac4: 'CAMS EAC4 reanalysis',
+}
+
 /**
  * Methodology block — the causal-inference rigor behind the estimate (method,
  * treatment year, robustness tests, data quality). E-E-A-T / expertise signal.
@@ -303,10 +313,15 @@ function countryMethodologyHtml(impact: CountryImpact | null): string {
   }
   const pb = rb.placebo
   if (pb && pb.pass != null) rows.push(`Placebo test: ${pb.pass ? 'pass' : 'fail'}`)
-  if (finite(dq.dqss_score) !== null) rows.push(`DQSS: ${finite(dq.dqss_score)}`)
-  if (finite(dq.station_count) !== null) rows.push(`Stations: ${finite(dq.station_count)}`)
+  // The generation script writes data_source "sample" and station_count 0 when
+  // the panel has no such columns — every file published so far — and scores
+  // DQSS from them. None of the three says anything real then; `panel_source` does.
+  const placeholder = dq.data_source === 'sample'
+  if (!placeholder && finite(dq.dqss_score) !== null) rows.push(`DQSS: ${finite(dq.dqss_score)}`)
+  if ((finite(dq.station_count) ?? 0) > 0) rows.push(`Stations: ${finite(dq.station_count)}`)
   if (finite(dq.coverage_years) !== null) rows.push(`Coverage: ${finite(dq.coverage_years)} yr`)
-  if (dq.data_source) rows.push(`Data source: ${dq.data_source}`)
+  const source = (placeholder ? null : dq.data_source) ?? PANEL_LABELS[impact.panel_source ?? '']
+  if (source) rows.push(`Data source: ${source}`)
   const items = rows.map((r) => `<li>${escapeHtml(r)}</li>`).join('')
   return (
     `<section aria-label="Methodology"><p><strong>Methodology</strong></p><ul>${items}</ul>` +
@@ -340,12 +355,12 @@ function countryBodyHtml(reg: CountryRegistry, impact: CountryImpact | null, nam
     `<h1>${escapeHtml(name)} — Air Quality &amp; Clean-Air Policy</h1>` +
     `<section aria-label="Policy impact"><p><strong>Policy impact (SDID)</strong></p>` +
     `<p>${escapeHtml(policyEffectText(impact))}</p>` +
-    `<p><small>Estimates are Glass-box: shown with uncertainty (95% CI) and withheld when controls are insufficient. p10–p90 / DQSS detail on the page.</small></p></section>` +
+    `<p><small>Estimates are Glass-box: shown with uncertainty (95% CI) and withheld when controls are insufficient.</small></p></section>` +
     (list ? `<section aria-label="Tracked policies"><p><strong>${policies.length} tracked policies</strong></p><ul>${list}</ul></section>` : '') +
     countryMethodologyHtml(impact) +
     countryCitationHtml(name, canonicalUrl, impact) +
     `<p><a href="/insights?country=${escapeHtml(reg.countryCode)}">Full policy impact analysis →</a></p>` +
-    `<p><a href="/dispatch?q=${escapeHtml(name)}">Related news →</a></p>` +
+    `<p><a href="/dispatch">Environment and air news →</a></p>` +
     `</article></main>`
   )
 }
@@ -433,13 +448,13 @@ function blogSourceRefsHtml(refs: BlogPostSeoRow['source_refs']): string {
   if (!items) return ''
   return (
     `<section aria-label="Reviewed sources"><p><strong>Sources reviewed</strong></p><ul>${items}</ul>` +
-    `<p><small>AirLens editorial weaves these sources with our own first-party data (Glass-box: measurements &amp; SDID shown with uncertainty).</small></p></section>`
+    `</section>`
   )
 }
 
 function blogBodyHtml(row: BlogPostSeoRow, title: string, dek: string | null, body: string | null): string {
   const parts: string[] = [`<h1>${escapeHtml(title)}</h1>`]
-  const meta = [row.author, row.published_at?.slice(0, 10)].filter(Boolean).map((x) => escapeHtml(String(x)))
+  const meta = [blogByline(row.author), row.published_at?.slice(0, 10)].filter(Boolean).map((x) => escapeHtml(String(x)))
   if (meta.length) parts.push(`<p class="ssr-meta">${meta.join(' · ')}</p>`)
   if (dek) parts.push(`<p class="ssr-lede">${escapeHtml(dek)}</p>`)
   // No markdown renderer is ported (this repo's client renders the body with
@@ -463,7 +478,15 @@ export function blogPostPageSeo(row: BlogPostSeoRow, slug: string): PageSeo {
   const description = clamp(dek || title, 200)
   const jsonLd = [
     blogPostingJsonLd(
-      { slug, title, dek, hero_image: row.hero_image, author: row.author, published_at: row.published_at },
+      {
+        slug,
+        title,
+        dek,
+        hero_image: row.hero_image,
+        // An automated writer is not an organization to credit — AirLens is.
+        author: isAiWriter(row.author) ? null : row.author,
+        published_at: row.published_at,
+      },
       canonicalUrl,
       description,
     ),
@@ -504,7 +527,7 @@ export function blogListPageSeo(rows: BlogListRow[]): PageSeo {
   const canonicalUrl = `${CANONICAL_ORIGIN}/blog`
   const pageTitle = clamp(`Blog — ${SITE}`, 70)
   const description =
-    'Original air-quality analysis from the AirLens editorial desk — first-party measurements, satellite fusion, and SDID policy findings, always with uncertainty.'
+    'Short pieces on air quality, policy and research. Each one lists its sources and says when it was written by AI.'
   // Resolve the title first: filtering on `title_en` alone would drop every
   // Korean-original post — the whole archive, since the writer publishes ko.
   const entries = rows
@@ -517,7 +540,7 @@ export function blogListPageSeo(rows: BlogListRow[]): PageSeo {
   const lis = entries
     .map(({ row: r, title }) => {
       const dek = blogText(r.dek_ko, r.dek_en)
-      const meta = [r.author, r.published_at?.slice(0, 10)]
+      const meta = [blogByline(r.author), r.published_at?.slice(0, 10)]
         .filter(Boolean)
         .map((m) => escapeHtml(String(m)))
         .join(' · ')
@@ -559,27 +582,27 @@ export function blogListPageSeo(rows: BlogListRow[]): PageSeo {
 const TODAY_FAQS: Array<{ q: string; a: string }> = [
   {
     q: 'What does the Today page show?',
-    a: 'Real-time PM2.5 at your coordinates, conditioned on nearby ground monitors and weather, with current conditions, nearby pollutant levels (PM10, O₃, NO₂), and a 24-48h forecast. The satellite aerosol (AOD) channel is built but carries no weight in the live grid today, so treat this as an observation-conditioned nowcast rather than a satellite retrieval. If you decline location access you can enter coordinates manually or pick a major city.',
+    a: 'The current PM2.5 at the nearest cell of NOAA’s GEFS-Aerosols grid, a 1-degree model analysis rather than a ground reading. Beside it is the Copernicus CAMS forecast for the nearest listed city, and the current weather with an hourly forecast. The two PM2.5 models are compared, never averaged. If you decline location access, the page starts from an approximate location or Seoul, and you can search for a city.',
   },
   {
-    q: 'What is the p10-p90 range next to the PM2.5 number?',
-    a: 'AirLens reports an uncertainty band, not a single point: p10 and p90 are the 10th and 90th percentiles of the estimate. A wide band means the sources disagree or coverage is thin — the honest answer is a range.',
+    q: 'Why is there no uncertainty range next to the PM2.5 number?',
+    a: 'Because neither model is published with one, and the page says so instead of inventing it. AirLens does publish a p10-p90 range of its own for 45 cities on the Insights page: the value is expected to fall inside it about 80% of the time.',
   },
   {
     q: 'What is a DQSS grade?',
-    a: 'The Data Quality Scoring System grades every reading A-F by source agreement, sensor density, and freshness. A missing grade renders as "—", never as a fabricated value.',
+    a: 'The Data Quality Scoring System grades ground stations A-F by how recent, complete and steady their readings are, and how they compare with other sources. A model value has no DQSS grade, and the page shows that it is missing instead of filling one in.',
   },
   {
     q: 'Where does the data come from?',
-    a: 'Ground observations, satellite aerosol optical depth (MODIS), and weather from Open-Meteo. Every card on the page names its source.',
+    a: 'PM2.5 from NOAA GEFS-Aerosols and from Copernicus CAMS through Open-Meteo, and weather from Open-Meteo. The page names both PM2.5 sources and shows how old each value is.',
   },
 ]
 
 export function todayPageSeo(): PageSeo {
   const canonicalUrl = `${CANONICAL_ORIGIN}/today`
-  const pageTitle = clamp(`Today — real-time air quality at your location — ${SITE}`, 70)
+  const pageTitle = clamp(`Today — air quality at your location — ${SITE}`, 70)
   const description =
-    'Real-time PM2.5 for your coordinates with an honest p10-p90 uncertainty band, DQSS data-quality grade, weather, nearby pollutants and a 48h forecast — every source credited, including what is not contributing.'
+    'Current PM2.5 for your location from NOAA’s GEFS-Aerosols model, with the Copernicus CAMS city forecast beside it and the weather. The two models are compared, never averaged, and each value shows its source and age.'
   const faqHtml = TODAY_FAQS.map((f) => `<h2>${escapeHtml(f.q)}</h2><p>${escapeHtml(f.a)}</p>`).join('')
   const h1 = 'Today — your sky, read as an instrument'
   return {
@@ -612,7 +635,7 @@ export function todayPageSeo(): PageSeo {
 const INSIGHTS_FAQS: Array<{ q: string; a: string }> = [
   {
     q: 'What does the Insights page show?',
-    a: 'Causal estimates of how air-quality policies changed PM2.5, country by country. Each analyzed policy gets an SDID (synthetic difference-in-differences) comparison of observed PM2.5 against a synthetic counterfactual built from peer countries.',
+    a: 'Causal estimates of how air-quality policies changed PM2.5, country by country. Each analyzed policy gets an SDID (synthetic difference-in-differences) comparison of the country’s yearly PM2.5 against a synthetic counterfactual built from peer countries.',
   },
   {
     q: 'What is ATT and how should I read it?',
@@ -623,12 +646,12 @@ const INSIGHTS_FAQS: Array<{ q: string; a: string }> = [
     a: 'A weighted blend of countries that did not adopt the policy, chosen so its pre-policy PM2.5 trend matches the treated country. The gap after the treatment year is the estimated effect. Countries without a credible counterfactual show "—" instead of a number.',
   },
   {
-    q: 'What is a DQSS grade on a policy estimate?',
-    a: 'The Data Quality Scoring System grades each estimate A-F by panel coverage, source agreement, and pre-treatment fit. Lower grades mean the estimate rests on thinner data — the grade is shown next to every ATT, never hidden.',
+    q: 'What is the panel-fit grade on a policy estimate?',
+    a: 'A letter from A to F for how much data the estimate rests on and how well the comparison held before the policy began. Lower grades mean a weaker footing. It is a separate scale from DQSS, which grades ground stations.',
   },
   {
     q: 'Where does the data come from?',
-    a: 'PM2.5 panels from CAMS reanalysis and ground networks (OpenAQ, national monitors), policy dates from official government records, and news sentiment from the AirLens dispatch corpus. Every chart names its sources.',
+    a: 'Yearly PM2.5 is the satellite-based ACAG panel from Washington University in St. Louis. Where they are available, a CAMS reanalysis and ground stations are run as a cross-check. Every estimate names its panel.',
   },
 ]
 
@@ -636,7 +659,7 @@ export function insightsPageSeo(): PageSeo {
   const canonicalUrl = `${CANONICAL_ORIGIN}/insights`
   const pageTitle = clamp(`Insights — Policy Impact on PM2.5 — ${SITE}`, 70)
   const description =
-    'Did the policy change the air? SDID causal estimates of air-quality policy effects across dozens of countries — ATT with a 95% confidence interval, DQSS data-quality grades, and the uncertainty kept visible.'
+    'Did the policy change the air? SDID causal estimates of air-quality policy effects across dozens of countries — ATT with a 95% confidence interval, a panel-fit grade, and the uncertainty kept visible.'
   const faqHtml = INSIGHTS_FAQS.map((f) => `<h2>${escapeHtml(f.q)}</h2><p>${escapeHtml(f.a)}</p>`).join('')
   const h1 = 'Insights — did the policy change the air?'
   return {
@@ -672,9 +695,9 @@ export interface NewsListRow {
 
 export function dispatchListPageSeo(rows: NewsListRow[]): PageSeo {
   const canonicalUrl = `${CANONICAL_ORIGIN}/dispatch`
-  const pageTitle = clamp(`Dispatch — air-quality news — ${SITE}`, 70)
+  const pageTitle = clamp(`Dispatch — environment and air news — ${SITE}`, 70)
   const description =
-    'Air-quality reporting from around the world, summarized by AirLens and linked to our own measurements and policy analysis. Sources are always credited.'
+    'Environment, climate and air stories collected from other outlets, each with its opening lines and a link to the original. Most are about the wider environment; only some are about air.'
   // Slug-less legacy rows have no detail route — never emit dead links.
   const entries = rows.filter((r): r is NewsListRow & { slug: string } => Boolean(r.slug && r.title))
   const items = entries.map((r) => ({ name: r.title, url: `${CANONICAL_ORIGIN}/news/${r.slug}` }))

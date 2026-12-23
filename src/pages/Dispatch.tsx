@@ -84,7 +84,7 @@ export default function Dispatch({ onNavigate }: DispatchProps = {}) {
     <PublicPageContainer tier="hub" className="dispatch-page">
       <header className="dispatch-header fluid-enter" style={{ '--enter-i': 0 } as CSSProperties}>
         <p className="dispatch-eyebrow t-micro">DISPATCH · SIGNAL DESK</p>
-        <h1 className="dispatch-title h-2">What's happening in air quality right now</h1>
+        <h1 className="dispatch-title h-2">Environment, climate and air stories from other outlets</h1>
       </header>
 
       {feed.status !== 'loading' && feed.status !== 'unavailable' && categories.length > 0 && (
