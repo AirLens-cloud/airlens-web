@@ -27,6 +27,9 @@ import type { WeatherCity } from '../lib/cityCatalog'
 const GEOLOCATION_TIMEOUT_MS = 8000
 const GEOLOCATION_MAX_AGE_MS = 5 * 60 * 1000
 
+/** The last place asked for, on any surface: an answer about an earlier one is dropped. */
+let lastAsk = 0
+
 export interface UseResolvedLocationResult {
   location: ResolvedLocation | null
   choice: LocationChoice | null
@@ -62,8 +65,10 @@ export function useResolvedLocation(): UseResolvedLocationResult {
     }
     setRequesting(true)
     setDenied(false)
-    // The answer can take seconds. A city picked meanwhile is the newer wish.
-    const overtaken = () => !useLocationChoiceStore.getState().requesting
+    // The answer can take seconds, or never come when the browser's question is
+    // waved away. A city picked meanwhile, or another try, is the newer wish.
+    const ask = ++lastAsk
+    const overtaken = () => ask !== lastAsk
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (overtaken()) return
@@ -86,6 +91,7 @@ export function useResolvedLocation(): UseResolvedLocationResult {
 
   const selectCity = useCallback(
     (city: WeatherCity): void => {
+      lastAsk += 1
       setRequesting(false)
       setDenied(false)
       setChoice({ lat: city.lat, lon: city.lon, label: `${city.name}, ${city.countryCode}`, source: 'search' })

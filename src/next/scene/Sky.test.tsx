@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMotion } from '../lib/motion'
 import type { PictureName } from './pictures'
 import Sky from './Sky'
+import type { Moment } from './skyState'
 
 let decode: () => Promise<void>
 let pictures: number
@@ -11,9 +12,13 @@ let pictures: number
 let show: (isIntersecting: boolean) => void
 let resize: () => void
 
-/** Graphics that accept everything. `given` is what the shader was last told. */
+/**
+ * Graphics that accept everything. `given` is what the shader was last told: of a
+ * frame, its left edge, with all of it in `frames`. `pen` writes the word.
+ */
 function fakeGraphics() {
   const given: Record<string, number> = {}
+  const frames: Record<string, number[]> = {}
   const drawArrays = vi.fn()
   const loseContext = vi.fn()
   const known: Record<string, unknown> = {
@@ -21,17 +26,20 @@ function fakeGraphics() {
     getExtension: () => ({ loseContext }),
     getUniformLocation: (_program: unknown, name: string) => name,
     uniform1f: (name: string, value: number) => (given[name] = value),
-    uniform4f: (name: string, left: number) => (given[name] = left),
+    uniform4f: (name: string, ...frame: number[]) => {
+      frames[name] = frame
+      given[name] = frame[0]
+    },
   }
   const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
   const pen = {
     measureText: () => ({ width: 244, actualBoundingBoxAscent: 72, actualBoundingBoxDescent: 1 }),
     scale: () => {},
-    fillText: () => {},
+    fillText: vi.fn(),
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) =>
     type === 'webgl2' ? gl : pen) as never)
-  return { given, drawArrays, loseContext }
+  return { given, frames, pen, drawArrays, loseContext }
 }
 
 const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
@@ -40,12 +48,20 @@ const canvas = () => document.querySelector('canvas')
 const still = () => document.querySelector<HTMLImageElement>('.nx-sky img')!
 const veil = () => document.querySelector<HTMLElement>('.nx-sky-veil')!
 
-function Stage({ pm25, picture = 'hills' }: { pm25: number | null; picture?: PictureName }) {
+interface StageProps {
+  pm25: number | null
+  picture?: PictureName
+  moment?: () => Moment | null
+}
+
+function Stage({ pm25, picture = 'hills', moment }: StageProps) {
   const text = useRef<HTMLDivElement>(null)
   return (
     <>
-      <Sky picture={picture} word="Seoul" pm25={pm25} text={text} label="A landscape" />
-      <div ref={text}>Can you see Seoul today?</div>
+      <Sky picture={picture} word="Seoul" pm25={pm25} moment={moment} text={text} label="A landscape" />
+      <div ref={text} style={{ paddingLeft: 0 }}>
+        Can you see Seoul today?
+      </div>
     </>
   )
 }
@@ -391,6 +407,106 @@ describe('Sky with graphics', () => {
     unmount()
     expect(loseContext).toHaveBeenCalledOnce()
     expect(offersPause()).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('Sky over the day ahead', () => {
+  let moment: Moment | null
+  const follow = () => moment
+
+  /** The reader scrolls to an hour, or back out of the day with `null`. */
+  function scroll(to: Partial<Moment> | null) {
+    moment = to && { light: 1, sun: 30, pm25: 90, clock: '14:00', sunk: 0, ...to }
+    act(() => void window.dispatchEvent(new Event('scroll')))
+  }
+
+  beforeEach(() => {
+    moment = null
+    useMotion.setState({ paused: true }) // the word and the picture stand where they belong
+  })
+
+  it('follows the reader, also while it is paused, and then rests', async () => {
+    const { given, pen, drawArrays } = fakeGraphics()
+    render(<Stage pm25={40} moment={follow} />)
+    await pass(1)
+    expect(given).toMatchObject({ uPm25: 40, uLight: 0 })
+    expect(pen.fillText.mock.lastCall![0]).toBe('Seoul')
+    scroll({ sun: -20 })
+    await pass(0.1)
+    expect(given).toMatchObject({ uPm25: 90, uLight: 1, uSun: -20, uTime: 0 })
+    expect(pen.fillText.mock.lastCall![0]).toBe('14:00')
+    drawArrays.mockClear()
+    await pass(1)
+    expect(drawArrays).not.toHaveBeenCalled()
+    scroll(null)
+    await pass(0.1)
+    expect(given).toMatchObject({ uPm25: 40, uLight: 0 })
+    expect(pen.fillText.mock.lastCall![0]).toBe('Seoul')
+  })
+
+  it('does not draw for a reader who scrolls where there is no day ahead', async () => {
+    const { drawArrays } = fakeGraphics()
+    render(<Stage pm25={40} />)
+    await pass(1)
+    drawArrays.mockClear()
+    scroll({})
+    await pass(1)
+    expect(drawArrays).not.toHaveBeenCalled()
+  })
+
+  it('has the letters of every hour before the first one comes up', async () => {
+    fakeGraphics()
+    render(<Stage pm25={40} moment={follow} />)
+    await pass(1)
+    expect(vi.mocked(document.fonts.load).mock.calls.map(([, letters]) => letters)).toEqual([
+      'Seoul0123456789:',
+    ])
+    scroll({})
+    await pass(1)
+    expect(document.fonts.load).toHaveBeenCalledOnce()
+  })
+
+  it('writes the time as large as the sky allows, however long the question above it', async () => {
+    const { frames, pen } = fakeGraphics()
+    vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 1600,
+      height: 900,
+    } as DOMRect)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1400)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(505)
+    const { rerender } = render(<Stage pm25={40} moment={follow} />)
+    await pass(1)
+    // The question reaches down to the hills, at 531: no room for the name.
+    expect(frames.uWordFrame[2]).toBe(0)
+    scroll({})
+    await pass(0.1)
+    const [, top, width, height] = frames.uWordFrame
+    expect(width).toBeGreaterThan(1200)
+    expect(top).toBeGreaterThan(531 * 0.3)
+    expect(top + height).toBeGreaterThan(531)
+    // It goes down by its own height, and that is out of sight.
+    scroll({ sunk: 0.5 })
+    await pass(0.1)
+    expect(frames.uWordFrame[1]).toBeCloseTo(top + height / 2)
+    // The canvas for it is made once an hour, not at every step.
+    pen.fillText.mockClear()
+    scroll({ sun: 12 })
+    await pass(0.1)
+    expect(pen.fillText).not.toHaveBeenCalled()
+    rerender(<Stage pm25={41} moment={follow} />)
+    await pass(0.1)
+    expect(pen.fillText).not.toHaveBeenCalled()
+  })
+
+  it('lets go of the page when the reader leaves', async () => {
+    fakeGraphics()
+    const { unmount } = render(<Stage pm25={40} moment={follow} />)
+    await pass(1)
+    unmount()
+    scroll({})
     expect(vi.getTimerCount()).toBe(0)
   })
 })

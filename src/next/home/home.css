@@ -1,5 +1,23 @@
-/* The first screen: the question in the sky, the values on the ground. */
+/* One sky for the first screen and the day ahead. It stays put while they go by. */
 .nx-stage {
+  position: relative;
+  background: var(--nx-air);
+}
+
+.nx-track {
+  position: absolute;
+  inset: 0;
+}
+
+.nx-view {
+  position: sticky;
+  top: 0;
+  height: 100lvh; /* also where a phone's bars were, once they are gone */
+  max-height: 100%;
+}
+
+/* The first screen: the question in the sky, the values on the ground. */
+.nx-first {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -7,7 +25,6 @@
   gap: 48px;
   min-height: 100svh;
   padding-block: clamp(88px, 12.2svh, 128px) 24px;
-  background: var(--nx-air);
 }
 
 .nx-ask {
@@ -270,7 +287,7 @@
 @media (max-width: 1024px) {
   /* The panel is tall here, and can be longer than the screen. The ridge keeps to
      the question, so that the name and the hills show above the panel. */
-  .nx-stage {
+  .nx-first {
     gap: 28svh;
   }
 
@@ -289,7 +306,7 @@
 }
 
 @media (max-width: 768px) {
-  .nx-stage {
+  .nx-first {
     padding-block: 72px 12px;
   }
 

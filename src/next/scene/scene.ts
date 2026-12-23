@@ -24,12 +24,19 @@ async function loadPicture(name: PictureName): Promise<HTMLImageElement[]> {
 interface Measures {
   /** The still picture: the canvas draws in the same place. */
   still: HTMLImageElement
-  /** The text over the sky: the name keeps to its column, below it. */
+  /** The text over the sky, in a parent that starts where the sky does: the name
+      keeps to its column, below it. */
   text: HTMLElement
 }
 
 /** Between the text and the name (CSS pixels). */
 const GAP = 20
+
+/** The letters of a clock. */
+const CLOCK = '0123456789:'
+
+/** How far down to the hills the sky is left free above a clock. */
+const ABOVE_CLOCK = 0.42
 
 /** The pictures have two million pixels: on a big screen, more of them only cost. */
 const MOST_PIXELS = 4e6
@@ -55,22 +62,23 @@ export function startScene(
   /** `null` and `false` while they are on their way. */
   const pictures = new Map<PictureName, HTMLImageElement[] | null>()
   const words = new Map<string, boolean>()
-  const letters = document.createElement('canvas')
+  const drawn = document.createElement('canvas')
   const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
   const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
   let fits = false
+  let phone = false
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let wordFrame: Frame = [0, 0, 1, 1]
   let playing = false
   let time = 0
 
-  /** Fits the canvas to the sky, and the picture and the name into it. */
-  function layOut() {
+  /** Fits the canvas to the sky, and the picture into it. */
+  function fit() {
     fits = true
     const sky = host.getBoundingClientRect()
     // As the CSS asks it: a scrollbar counts there, but not in the width of the sky.
-    const phone = window.matchMedia(maxWidthQuery(BP.LG)).matches
+    phone = window.matchMedia(maxWidthQuery(BP.LG)).matches
     scale = Math.min(
       window.devicePixelRatio,
       phone ? 2 : 1.5,
@@ -84,22 +92,27 @@ export function startScene(
       const picture = still.getBoundingClientRect()
       frame = [picture.left - sky.left, picture.top - sky.top, picture.width, picture.height]
     }
-    if (!state.word) return
-    const column = text.getBoundingClientRect()
+  }
+
+  /** Writes the name into the room between the text and the hills. By the time a clock
+      comes up there, the text has gone by. */
+  function write() {
     const padding = parseFloat(getComputedStyle(text).paddingLeft)
+    const ridge = frame[1] + PICTURES[state.picture!].ridge * frame[3]
     wordFrame = drawWord(
-      letters,
+      drawn,
       state.word,
       {
-        left: column.left - sky.left + padding,
-        width: column.width - padding * 2,
-        top: column.bottom - sky.top + GAP,
-        ridge: frame[1] + PICTURES[state.picture!].ridge * frame[3],
+        // Offsets, because the text scrolls and the sky does not.
+        left: text.offsetLeft + padding,
+        width: text.offsetWidth - padding * 2,
+        top: state.moment.clock ? ridge * ABOVE_CLOCK : text.offsetTop + text.offsetHeight + GAP,
+        ridge,
         centred: !phone,
       },
       scale,
     )
-    painter!.load('uWord', letters)
+    painter!.load('uWord', drawn)
   }
 
   function paint() {
@@ -111,24 +124,31 @@ export function startScene(
         height,
       ].map((value) => value * scale)
     const { set } = painter!
+    const { light, sun, sunk } = state.moment
+    const [left, top, width, height] = wordFrame
     set('uSize', canvas.width, canvas.height)
     set('uFrame', ...place(frame, 1))
-    set('uWordFrame', ...place(wordFrame, 0.35))
+    set('uWordFrame', ...place([left, top + sunk * height, width, height], 0.35))
     set('uRidge', PICTURES[state.picture!].ridge)
     set('uPm25', state.haze.value)
     set('uCover', state.cover.value)
     set('uInk', state.ink.value)
     set('uTime', time)
     set('uSway', Math.sin(time * 0.42))
+    set('uLight', light)
+    set('uSun', sun)
     painter!.paint()
   }
+
+  /** What has to be loaded to write the word of a view, whatever the hour. */
+  const lettersOf = ({ word, moment }: View) => (moment ? word + CLOCK : word)
 
   function onFrame(dt: number): Pace {
     const { view } = state
     if (!view) return 'still'
     let moving = state.step(playing ? dt : Infinity, {
       picture: !!pictures.get(view.picture),
-      word: !!words.get(view.word),
+      word: !!words.get(lettersOf(view)),
     })
     if (!state.picture) return 'still'
     if (playing) {
@@ -141,7 +161,9 @@ export function startScene(
       painter!.load('uPicture', picture)
       painter!.load('uDepth', depth)
     }
-    if (!fits || shown.picture !== state.picture || shown.word !== state.word) layOut()
+    const refit = !fits || shown.picture !== state.picture
+    if (refit) fit()
+    if (state.word && (refit || shown.word !== state.word)) write()
     paint()
     if (!shown.picture) {
       if (!playing) canvas.style.animation = 'none'
@@ -169,6 +191,12 @@ export function startScene(
   }
   window.addEventListener('pointermove', onPointerMove, { passive: true })
 
+  /** Scrolling is what moves the day ahead on, also while the scene is paused. */
+  function onScroll() {
+    if (state.view?.moment) loop.kick()
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+
   let running = true
   function destroy() {
     if (!running) return
@@ -176,6 +204,7 @@ export function startScene(
     loop.stop()
     resizing.disconnect()
     window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('scroll', onScroll)
     canvas.remove()
     painter!.release()
   }
@@ -204,10 +233,11 @@ export function startScene(
           },
         )
       }
-      if (!words.has(view.word)) {
-        words.set(view.word, false)
-        void loadWordFont(view.word).then(() => {
-          words.set(view.word, true)
+      const letters = lettersOf(view)
+      if (!words.has(letters)) {
+        words.set(letters, false)
+        void loadWordFont(letters).then(() => {
+          words.set(letters, true)
           loop.kick()
         })
       }

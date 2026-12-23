@@ -16,6 +16,9 @@
   --nx-glass: rgb(255 255 255 / 0.34); /* a button on the landscape */
   --nx-glass-hover: rgb(255 255 255 / 0.6);
   --nx-air: #cfd5d7; /* a covered sky; the canvas mixes the same colour */
+  --nx-shade: 9 17 24; /* under text on a scene: rgb(var(--nx-shade) / 0.6) or more */
+  --nx-on-shade: #ffffff;
+  --nx-bar: rgb(255 255 255 / 0.54);
   --nx-gold: #f4b942;
   --nx-mark: #ff5c00; /* the logo's crossbar and fire dots on the map, nothing else */
 
@@ -32,11 +35,13 @@
   --nx-fs-body: 17px;
   --nx-fs-answer: 19px;
   --nx-fs-lost: 24px;
+  --nx-fs-day: clamp(26px, 3vw, 42px);
   --nx-fs-menu: 34px;
   --nx-fs-question: clamp(34px, 4.3vw, 62px);
   --nx-fs-title: clamp(34px, 4.6vw, 66px);
   --nx-fs-value: 78px;
   --nx-fs-value-small: 40px;
+  --nx-fs-hour: clamp(72px, 8vw, 116px);
 
   --nx-width: 1440px;
   --nx-gutter: clamp(20px, 3.9vw, 56px);
@@ -47,6 +52,7 @@
   --nx-r-panel: 28px;
   --nx-r-card: 22px;
   --nx-r-item: 14px;
+  --nx-r-bar: 3px;
   --nx-r-pill: 999px;
 
   /* Only under what lies on a landscape. */

@@ -7,14 +7,19 @@ import { describe, expect, it } from 'vitest'
 
 const css = fs.readFileSync(path.join(path.resolve(__dirname), 'tokens.css'), 'utf8')
 
+/** Of a colour with channels from 0 to 255. */
+function luminanceOf(colour: number[]): number {
+  const [r, g, b] = colour.map((channel) => {
+    const share = channel / 255
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
 function luminance(token: string): number {
   const hex = new RegExp(`${token}:\\s*#([0-9a-f]{6})`).exec(css)?.[1]
   if (!hex) throw new Error(`${token} is not a six-digit colour in tokens.css`)
-  const [r, g, b] = [0, 2, 4].map((at) => {
-    const channel = parseInt(hex.slice(at, at + 2), 16) / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return luminanceOf([0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16)))
 }
 
 function contrast(a: string, b: string): number {
@@ -35,6 +40,15 @@ describe('colours of the redesigned screens', () => {
     ['--nx-ink', '--nx-air'],
   ])('%s on %s reads as small text', (text, ground) => {
     expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('shades a scene enough for text on it, were the scene all white', () => {
+    const shade = /--nx-shade: (\d+) (\d+) (\d+);/.exec(css)!.slice(1).map(Number)
+    const day = fs.readFileSync(path.join(path.resolve(__dirname), '../home/day.css'), 'utf8')
+    // Where the shade has come in, the text begins.
+    const thick = Number(/--nx-shade\) \/ ([\d.]+)\) var\(--fade\)/.exec(day)![1])
+    const ground = luminanceOf(shade.map((channel) => channel * thick + 255 * (1 - thick)))
+    expect((luminance('--nx-on-shade') + 0.05) / (ground + 0.05)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('draws a focus ring that shows on paper and on ink', () => {

@@ -4,6 +4,10 @@
  * Every pixel of the picture has a distance (its depth picture), and haze takes
  * light away with distance: near roofs stay, far hills go first. The big name
  * stands behind the hills and fades with them.
+ *
+ * The picture was taken by day. `uLight` gives it the light of another hour
+ * instead, from the height of the sun: gold when it is low, then dusk, then a
+ * night with lit windows.
  */
 import { HAZE_PER_KM } from './haze'
 
@@ -18,6 +22,7 @@ uniform vec2 uSize;                    // the canvas, in its own pixels
 uniform vec4 uFrame, uWordFrame;       // left, top, width, height in the same pixels
 uniform float uRidge;                  // the skyline, 0 to 1 down the picture
 uniform float uPm25, uTime, uSway, uInk, uCover;
+uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
 
 const vec3 INK = vec3(.07, .125, .17);
 const float WORD_KM = 6.2;
@@ -53,6 +58,23 @@ float km(float depth) {
   return (exp(depth * log(101.)) - 1.) * .2;
 }
 
+// Lit windows, in three sizes so that no grid shows.
+vec3 windows(vec2 at) {
+  vec3 sum = vec3(0);
+  for (int i = 0; i < 3; i++) {
+    float n = float(i);
+    vec2 grid = vec2(1.7778, 1) * (i == 0 ? 250. : i == 1 ? 163. : 97.);
+    vec2 cell = floor(at * grid), inside = fract(at * grid) - .5;
+    float lit = hash(cell + n * 37.1), warm = hash(cell * 1.7 + 9.2 + n), big = hash(cell * 2.3 + 4.4 - n);
+    float wall = dot(texture(uPicture, (cell + .5) / grid).rgb, vec3(.333));
+    float radius = mix(.15, .36, big * big);
+    float glow = 1. - smoothstep(radius * .3, radius, length(inside - (vec2(warm, big) - .5) * .6));
+    sum += mix(vec3(1, .62, .3), vec3(1, .9, .76), warm) * glow * mix(.3, 1.9, warm * big)
+      * step(i == 2 ? .93 : .8, lit) * smoothstep(.3, .58, wall);
+  }
+  return sum;
+}
+
 void main() {
   vec2 px = uv * uSize;
   float loss = ${HAZE_PER_KM} * uPm25;   // per km
@@ -75,26 +97,44 @@ void main() {
   float thick = mix(.62, 1.42, drift);
   if (far > 1.8) far *= mix(.86, 1.24, low);
 
+  float day = mix(1., smoothstep(-7., 4., uSun), uLight);
+  float night = (1. - smoothstep(-11., -3., uSun)) * uLight;
+  float gold = exp(-pow(abs(uSun - 1.5) / 6.5, 2.)) * uLight;
+  float degrees = max(0., uRidge + .02 - at.y) * 37.;
+
   // The colour of the haze: warm towards the sun on the left, yellow when dense.
+  // At night the lights of the city glow in it.
   vec2 sun = vec2(at.x * 1.9, (at.y - uRidge) * 2.6);
-  vec3 air = mix(vec3(.825, .862, .88), vec3(.985, .925, .78), .75 * exp(-dot(sun, sun)));
+  float bright = exp(-dot(sun, sun));
+  vec3 air = mix(vec3(.825, .862, .88), vec3(.985, .925, .78), .75 * bright);
+  air = mix(air, vec3(.97, .8, .6), gold * (.35 + .4 * bright));
+  float lamps = exp(-degrees / 7.5) * (1. - exp(-loss * 7.)) * max(sky, smoothstep(1.2, 5., far));
+  air = mix(mix(vec3(.105, .13, .2), vec3(.34, .275, .25), lamps), air, day);
   air *= mix(vec3(1), vec3(1, .925, .79), smoothstep(55., 230., uPm25));
   air *= 1. - .12 * smoothstep(150., 420., uPm25);
   air *= 1. + (drift - .5) * .09 * smoothstep(8., 90., uPm25);
 
   // Sky: the higher one looks, the less haze lies in between.
-  float degrees = max(0., uRidge + .02 - at.y) * 37.;
+  float horizon = max(0., 1. - degrees / 26.);
+  vec3 dusk = mix(vec3(.4, .54, .74), vec3(1, .79, .56), pow(horizon, 1.6));
+  vec3 dark = mix(vec3(.045, .07, .145), vec3(.15, .175, .27), horizon);
+  vec3 heaven = mix(mix(dark, dusk, smoothstep(-13., -1., uSun)), seen, smoothstep(-1., 8., uSun));
   float path = min(1.05 / sin(radians(degrees + 3.2)), 14.);
-  vec3 above = mix(air, seen, exp(-loss * path * thick));
+  vec3 above = mix(air, mix(seen, heaven, uLight), exp(-loss * path * thick));
 
   vec2 letter = (px - uWordFrame.xy) / uWordFrame.zw;
   if (letter == clamp(letter, 0., 1.)) {
     float through = exp(-loss * WORD_KM * mix(.9, 1.2, low) * thick);
-    above = mix(above, mix(air, INK, through), texture(uWord, letter).a * uInk);
+    vec3 ink = mix(INK, vec3(.72, .78, .92), night * .55);
+    above = mix(above, mix(air, ink, through), texture(uWord, letter).a * uInk);
   }
 
   // Land, with a bank of haze along the foot of the hills on a hazy day.
-  vec3 below = mix(air, seen, exp(-loss * far * (far > .6 ? thick : 1.)));
+  vec3 land = seen * mix(vec3(.13, .165, .26), vec3(1), day) * mix(vec3(1), vec3(1.16, .93, .7), gold * .55);
+  if (night > 0.) {
+    land += windows(at) * night * depth.b * smoothstep(uRidge + .015, uRidge + .05, at.y);
+  }
+  vec3 below = mix(air, land, exp(-loss * far * (far > .6 ? thick : 1.)));
   float bank = smoothstep(.4, .72, clouds(vec2(at.x * 2.3 - uTime * .038, at.y * 8.5 + uTime * .009)));
   bank *= smoothstep(uRidge - .05, uRidge + .03, at.y) * (1. - smoothstep(uRidge + .09, uRidge + .27, at.y));
   bank *= smoothstep(.45, 1.5, far) * (1. - exp(-loss * 5.));

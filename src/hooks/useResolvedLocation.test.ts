@@ -203,6 +203,27 @@ describe('useResolvedLocation', () => {
     expect(result.current.denied).toBe(false)
   })
 
+  it('an answer to an earlier request is dropped once the reader has asked again', async () => {
+    // Arrange — asked, picked a city instead, and asked once more
+    const { getApproxLocation } = await import('../lib/geo/approxLocation')
+    vi.mocked(getApproxLocation).mockResolvedValue(null)
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } })
+    const { result } = renderHook(() => useResolvedLocation())
+    act(() => result.current.requestGeolocation())
+    act(() => result.current.selectCity(TOKYO))
+    act(() => result.current.requestGeolocation())
+    const [[found, refused], [foundAgain]] = getCurrentPosition.mock.calls
+    // Act
+    act(() => refused())
+    act(() => found({ coords: { latitude: 37.1, longitude: 127.3 } }))
+    // Assert — the second request is still on its way
+    expect(result.current).toMatchObject({ requesting: true, denied: false })
+    expect(result.current.location?.label).toBe('Tokyo, JP')
+    act(() => foundAgain({ coords: { latitude: 35.1, longitude: 129.1 } }))
+    expect(result.current).toMatchObject({ requesting: false, location: { lat: 35.1, lon: 129.1 } })
+  })
+
   it('requestGeolocation without navigator.geolocation support sets denied immediately (no crash)', async () => {
     // Arrange
     const { getApproxLocation } = await import('../lib/geo/approxLocation')

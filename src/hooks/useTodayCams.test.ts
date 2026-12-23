@@ -84,6 +84,22 @@ describe('useTodayCams', () => {
     expect(fetchForecast).toHaveBeenCalledTimes(1)
   })
 
+  it('has the hours up to the same one tomorrow', async () => {
+    // Arrange
+    const forecast = payload()
+    forecast.cities[0].hourly = Array.from({ length: 48 }, (_, i) => ({
+      time: new Date(Date.UTC(2026, 7, 26, i)).toISOString(),
+      pm25: i,
+    }))
+    vi.mocked(fetchForecast).mockResolvedValue(forecast)
+    // Act
+    const { result } = renderHook(() => useTodayCams(POINT_A.lat, POINT_A.lon))
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    // Assert
+    if (result.current.status !== 'ready') throw new Error('expected ready')
+    expect(result.current.series24h.map((hour) => hour.p50)).toEqual([...Array(25).keys()])
+  })
+
   it('resolves to ready when StrictMode tears the effect down and re-mounts it while the first fetch is in flight', async () => {
     // Arrange — StrictMode must be the OUTERMOST element for React 19's dev
     // double-invoke to fire: a `wrapper` component that renders <StrictMode>
