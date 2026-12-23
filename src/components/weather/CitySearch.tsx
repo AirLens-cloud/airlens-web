@@ -10,7 +10,7 @@ export interface CitySearchProps {
 type CatalogState = { status: 'loading' } | { status: 'ready'; cities: WeatherCity[] } | { status: 'error' }
 
 /**
- * CitySearch — keyboard-accessible filter over the bundled 50-city catalog
+ * CitySearch — keyboard-accessible filter over the live forecast feed's cities
  * (S1's "Search city" panel). Loads the catalog lazily on mount (this
  * component only mounts once the panel is opened) and degrades to an honest
  * "unavailable" line rather than a blank list on fetch failure.

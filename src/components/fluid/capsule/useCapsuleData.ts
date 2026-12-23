@@ -5,11 +5,9 @@
 // resolves *where*; this hook only resolves *what the feed says there*).
 //
 // Source: `fetchForecast` (HF `aq-data/forecast.json`, cron-refreshed, with a
-// bundled static fallback). It used to read `loadTft` — the
-// `public/mirror/data/tft.json` snapshot, committed once and never
+// bundled static fallback). It used to read a snapshot committed once and never
 // refreshed, which had the capsule reporting a reading four months old on
-// every surface. That mirror is now read only for the city catalogue
-// (`lib/cityCatalog.ts`).
+// every surface.
 //
 // That is the trade this makes explicit: the live source (Open-Meteo CAMS) is
 // deterministic and publishes NO uncertainty band, so `range` is null there

@@ -1,35 +1,62 @@
 /**
- * City catalog for the Weather page's location search. Reuses the bundled
- * TFT forecast mirror's city list (`loadTft()`, `src/lib/tftMirror.ts`)
- * — the same 50-city set already fetched for the AqiCapsule — rather than
- * shipping a second city dataset.
+ * City catalog for the location search. Reads the city list off the live
+ * forecast feed (`fetchForecast()`, `src/lib/today/forecastSource.ts`) — the
+ * same feed the capsule takes its reading from — so every city a visitor can
+ * pick is one the site has a value for.
+ *
+ * It used to read a 50-city snapshot committed in April 2026, which had none
+ * of Seoul, Tokyo, London, Paris, New York or Delhi.
  */
-import { loadTft } from './tftMirror'
-import type { TftCity } from './tftMirror'
+import { CITY_ALIASES } from './cityAliases'
+import { fetchForecast } from './today/forecastSource'
 
 export interface WeatherCity {
   name: string
   lat: number
   lon: number
   countryCode: string
+  /** Other names the search accepts — the Korean name first (`cityAliases.ts`). */
+  aliases?: readonly string[]
 }
 
-/** Throws on failure (mirrors `loadTft`'s own contract) — caller decides the fallback. */
+/** Throws when no forecast source answers — the caller decides the fallback. */
 export async function loadCityCatalog(): Promise<WeatherCity[]> {
-  const tft = await loadTft()
-  return tft.cities.map(
-    (c: TftCity): WeatherCity => ({
-      name: c.name,
-      lat: c.lat,
-      lon: c.lon,
-      countryCode: c.country_code,
-    }),
-  )
+  const forecast = await fetchForecast()
+  if (!forecast) throw new Error('city catalog unavailable: no forecast source answered')
+  return forecast.cities
+    .map((c): WeatherCity => {
+      const city: WeatherCity = { name: c.name, lat: c.lat, lon: c.lon, countryCode: c.country_code }
+      const aliases = CITY_ALIASES[c.name]
+      return aliases ? { ...city, aliases } : city
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
-/** Case-insensitive substring match against city name or country code. Empty query = no filter. */
+/** Lower-case with accents dropped, so "sao paulo" finds "São Paulo". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}
+
+/** 0 = a name starts with the query, 1 = it is the country code, 2 = found elsewhere, null = no match. */
+function matchRank(city: WeatherCity, q: string): number | null {
+  const names = [city.name, ...(city.aliases ?? [])].map(fold)
+  const country = fold(city.countryCode)
+  if (names.some((n) => n.startsWith(q))) return 0
+  if (country === q) return 1
+  if (names.some((n) => n.includes(q)) || country.includes(q)) return 2
+  return null
+}
+
+/**
+ * Match against city name, alias or country code, best match first (the search
+ * highlights the first row, and Enter picks it). Empty query = no filter.
+ */
 export function filterCities(cities: WeatherCity[], query: string): WeatherCity[] {
-  const q = query.trim().toLowerCase()
+  const q = fold(query.trim())
   if (!q) return cities
-  return cities.filter((c) => c.name.toLowerCase().includes(q) || c.countryCode.toLowerCase().includes(q))
+  return cities
+    .map((city) => ({ city, rank: matchRank(city, q) }))
+    .filter((m): m is { city: WeatherCity; rank: number } => m.rank !== null)
+    .sort((a, b) => a.rank - b.rank)
+    .map((m) => m.city)
 }

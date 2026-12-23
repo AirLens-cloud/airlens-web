@@ -38,7 +38,7 @@ function gatedPolicyBody(code: string) {
   }
 }
 
-const TFT_BODY = {
+const FORECAST_BODY = {
   generated_at: '2026-08-26T00:00:00Z',
   model_version: 'v1',
   // Only KR has a catalogued city — MN has none, which is the point of the
@@ -54,7 +54,7 @@ function installFetch() {
     if (url.includes('policy-impact/index.json')) return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
     if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('KR') } as unknown as Response
     if (url.includes('policy-impact/MN.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('MN') } as unknown as Response
-    if (url.includes('tft.json')) return { ok: true, status: 200, json: async () => TFT_BODY } as unknown as Response
+    if (url.includes('aq-data/forecast.json')) return { ok: true, status: 200, json: async () => FORECAST_BODY } as unknown as Response
     return { ok: false, status: 404 } as Response
   })
   vi.stubGlobal('fetch', spy)
