@@ -111,6 +111,29 @@ describe('loadCityCatalog', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('tft.json'))).toBe(false)
   })
 
+  it('takes 광주 to Gwangju in Korea, not to Guangzhou', async () => {
+    // Arrange
+    stubFeed((url) =>
+      url.includes('aq-data/forecast.json')
+        ? {
+            generated_at: '2026-12-23T06:52:52Z',
+            model_version: 'test',
+            cities: [
+              { name: 'Guangzhou', lat: 23.1291, lon: 113.2644, country_code: 'CN', hourly: [] },
+              { name: 'Gwangju', lat: 35.1595, lon: 126.8526, country_code: 'KR', hourly: [] },
+            ],
+          }
+        : null,
+    )
+
+    // Act
+    const cities = await loadCityCatalog()
+
+    // Assert
+    expect(filterCities(cities, '광주').map((c) => c.name)).toEqual(['Gwangju'])
+    expect(filterCities(cities, '광저우').map((c) => c.name)).toEqual(['Guangzhou'])
+  })
+
   it('rejects when no source answers, so the search says so instead of showing an empty list', async () => {
     // Arrange
     stubFeed(() => null)

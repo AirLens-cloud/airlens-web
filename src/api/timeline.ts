@@ -5,7 +5,7 @@
  * Reads pre-collected PM2.5 forecast frames (NOAA GEFS-Aerosols, ±24h @ 3h)
  * from the HF live-data repo `aq-data/timeline/`. offset=0 stays on the live
  * current-* path (`api/airQualityGrid.ts`, 1° grid); this module only powers
- * offset≠0 frames (2° grid).
+ * offset≠0 frames, whose grid step the manifest states (`resolution`).
  *
  * Glass-box: GEFS is a single deterministic member — NO p10–p90 is
  * fabricated here. The legend carries the honest "no uncertainty band"
@@ -62,6 +62,8 @@ export interface TimelineData {
   refTime: string;
   generatedAt: string;
   stale: boolean;
+  /** Grid step of the frames in degrees, as the collector published it. */
+  resolution: number;
 }
 
 /**
@@ -89,7 +91,7 @@ export async function fetchTimelineManifest(now: number): Promise<TimelineData |
     const generatedMs = Date.parse(json.generatedAt);
     const stale = Number.isFinite(generatedMs) && now - generatedMs > STALE_THRESHOLD_MS;
 
-    return { frames, refTime: json.refTime, generatedAt: json.generatedAt, stale };
+    return { frames, refTime: json.refTime, generatedAt: json.generatedAt, stale, resolution: json.resolution };
   } catch {
     logger.warn('[fetchTimelineManifest] manifest fetch failed');
     return null;
