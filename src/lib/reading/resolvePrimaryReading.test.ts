@@ -227,6 +227,7 @@ describe('resolvePrimaryReading', () => {
       distanceKm: 4.5,
       pm25: 22,
       tier: 'moderate',
+      validTimeIso: '2026-08-26T06:00:00Z',
       stale: false,
     })
   })

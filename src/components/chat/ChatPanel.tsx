@@ -210,8 +210,8 @@ export default function ChatPanel({ onClose, apiBaseOverride }: ChatPanelProps) 
           </div>
 
           <p className="t-caveat chat-caveat">
-            Answers will always cite their sources and carry the same p10–p90 uncertainty
-            as the data behind them (Glass-box) — once the assistant worker is back online.
+            Answers will cite the pages they come from, with a range where one has been
+            published — once the assistant worker is back online.
           </p>
 
           <form className="chat-input-row" onSubmit={(e) => e.preventDefault()}>

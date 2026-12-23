@@ -22,15 +22,30 @@ export interface TodayAnswerProps {
    * reading. Surfaces that a "city" name can be a stand-in some distance
    * away, not the viewer's exact spot. */
   distanceKm: number | null
+  /** The level the sentence follows (`adviceLevel`): above `tier` when the
+   * city forecast is worse, `'unknown'` when no advice can be given. Either
+   * way `adviceNote` says so. */
+  adviceTier: AqiTier
+  adviceNote: string | null
 }
 
-export default function TodayAnswer({ tier, pm25, city, countryCode, validTimeIso, distanceKm }: TodayAnswerProps) {
+export default function TodayAnswer({
+  tier,
+  pm25,
+  city,
+  countryCode,
+  validTimeIso,
+  distanceKm,
+  adviceTier,
+  adviceNote,
+}: TodayAnswerProps) {
   return (
     <section className="today-answer" aria-label="Decision">
       <div className="today-answer__row">
-        <AqiDot tier={tier} size={20} />
-        <p className="today-answer__sentence">{ANSWER_SENTENCE[tier]}</p>
+        <AqiDot tier={adviceTier} size={20} />
+        <p className="today-answer__sentence">{ANSWER_SENTENCE[adviceTier]}</p>
       </div>
+      {adviceNote ? <p className="t-caption">{adviceNote}</p> : null}
       <p className="today-answer__meta t-micro">
         {city}
         {countryCode ? `, ${countryCode}` : ''}

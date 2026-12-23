@@ -13,8 +13,9 @@ import { GENERAL_ADVISORY, SENSITIVE_ADVISORY } from '../../lib/config/todayAdvi
 import type { AqiTier } from '../wireframe/AqiDot'
 
 export interface TodayWhatNextProps {
+  /** The level the guidance follows (`adviceLevel`). */
   tier: AqiTier
-  /** How many of `resolvedCount` sources agree on `tier`. */
+  /** How many of `resolvedCount` sources agree on the headline's tier. */
   agreeCount: number
   /** How many of the (up to 2) connected sources actually resolved — GRID/CAMS only. */
   resolvedCount: number

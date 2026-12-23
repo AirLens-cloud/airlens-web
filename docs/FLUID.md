@@ -451,8 +451,7 @@ function useCapsuleData(location: ResolvedLocation | null): CapsuleDataState
 Takes the location the caller resolved (`useResolvedLocation`) and reports
 `'loading'` without fetching while that is `null`, and again until the fetch
 for a newly changed point lands. Reads the live forecast feed with
-`fetchForecast()` (`src/lib/today/forecastSource.ts`) — not the `tft.json`
-mirror, which only `src/lib/cityCatalog.ts` reads — and takes the feed city
+`fetchForecast()` (`src/lib/today/forecastSource.ts`) and takes the feed city
 nearest that location (`pickNearestCity`, `src/lib/today/nearestCity.ts`),
 not a worldwide "thickest air" pick. A failed fetch, no city, or a
 non-finite current reading yields `'missing'`. `range`, `p10` and `p90` are

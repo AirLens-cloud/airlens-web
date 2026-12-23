@@ -59,6 +59,7 @@ const FORECAST_MANIFEST: TimelineData = {
   refTime: '2026-08-26T12:00:00Z',
   generatedAt: '2026-08-26T12:10:00Z',
   stale: false,
+  resolution: 1,
 }
 
 beforeEach(() => {

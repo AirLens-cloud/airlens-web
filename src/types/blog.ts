@@ -74,6 +74,8 @@ export interface BlogPostSummary {
    * it still type-check; a missing value renders no `lang` override.
    */
   bodyLang?: 'ko' | 'en' | null
+  /** The feed's own `written_by`. Show it through `blogByline()` — automated posts carry an internal name. */
+  writtenBy?: string | null
 }
 
 export interface BlogPost extends BlogPostSummary {

@@ -5,14 +5,7 @@
  * collapsed into an empty array, so a network failure rendered identically
  * to "this country genuinely has zero catalogued cities" — the same
  * no-coverage/unavailable confusion `fetchCountrySeries` already avoids one
- * level up, reappearing one level down. Kept in its own file (rather than
- * alongside `CountryProfile.test.tsx`'s other cases) because
- * `lib/tftMirror.ts` caches its `tft.json` fetch at module
- * scope keyed only by `'tft'` — once any test in a shared file resolves it
- * successfully, every later test in that file would see the cached success
- * regardless of what this test's mock returns. A fresh module registry per
- * test file (vitest's default) is what makes the failure actually reach the
- * page here.
+ * level up, reappearing one level down.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
@@ -54,8 +47,9 @@ function installFetch() {
     if (url.includes('by_country/KR.json')) return { ok: true, status: 200, json: async () => seriesBody() } as unknown as Response
     if (url.includes('policy-impact/index.json')) return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
     if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody() } as unknown as Response
-    // The city catalogue's only source — unreachable in this test.
-    if (url.includes('tft.json')) return { ok: false, status: 500 } as Response
+    // The city catalogue's sources (live feed, then the build-time copy) — both
+    // unreachable in this test.
+    if (url.includes('forecast.json')) return { ok: false, status: 500 } as Response
     return { ok: false, status: 404 } as Response
   })
   vi.stubGlobal('fetch', spy)

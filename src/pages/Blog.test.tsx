@@ -43,6 +43,14 @@ describe('Blog page', () => {
     expect(container.querySelector('[class*="reproduc"]')).toBeNull()
   })
 
+  it('marks an automated post as written by AI on its card', async () => {
+    vi.mocked(fetchBlogFeed).mockResolvedValue({ status: 'ready', posts: [post({ writtenBy: 'Hermes' })] })
+    const { container } = render(<Blog />)
+    await screen.findByText('A Field Note')
+    expect(container.textContent).toContain('Written by AI')
+    expect(container.textContent).not.toContain('Hermes')
+  })
+
   it('renders the gradient placeholder thumbnail when a post has no heroImage (Wave 4)', async () => {
     vi.mocked(fetchBlogFeed).mockResolvedValue({ status: 'ready', posts: [post()] })
     const { container } = render(<Blog />)

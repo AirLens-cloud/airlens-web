@@ -238,7 +238,7 @@ export default function CountryProfile({ code }: CountryProfileProps) {
             </p>
           ) : citiesSection.cities.length === 0 ? (
             <p className="cat-empty" data-testid="country-no-cities">
-              This country has no catalogued cities with reference observations.
+              The live city forecast covers no city in this country.
             </p>
           ) : (
             <>
@@ -250,9 +250,10 @@ export default function CountryProfile({ code }: CountryProfileProps) {
                 ))}
               </ul>
               <p className="cat-note">
-                This list is drawn from a 50-city global catalogue and shows only the
-                {citiesSection.cities.length === 1 ? ' one city' : ` ${citiesSection.cities.length} cities`} in it
-                that belong to {cc} — it does not represent every city in this country.
+                {citiesSection.cities.length === 1
+                  ? `The live city forecast covers one city in ${cc}`
+                  : `The live city forecast covers ${citiesSection.cities.length} cities in ${cc}`}
+                {' — not every city in this country.'}
               </p>
             </>
           )}

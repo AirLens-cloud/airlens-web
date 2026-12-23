@@ -42,6 +42,16 @@ describe('Legal — Model Card', () => {
     expect(screen.getByText(/Field Assistant/i)).not.toBeNull()
   })
 
+  it('says who runs each model and never lists the NOAA grid as an AirLens one', () => {
+    // The card used to call the map grid AirLens's own AOD → PM2.5 satellite
+    // model with a band on every value; it is NOAA's GEFS-Aerosols output.
+    render(<Legal doc="model-card" />)
+    const row = screen.getByText('PM2.5 grid (GEFS-Aerosols)').closest('tr')!
+    expect(row.textContent).toContain('NOAA')
+    expect(row.textContent).toContain('Not an AirLens model')
+    expect(DEPLOYED_MODELS.some((m) => /AOD|satellite/i.test(`${m.name} ${m.nature}`))).toBe(false)
+  })
+
   it('marks unfinalized fields as TBD, never blank or a made-up number', () => {
     render(<Legal doc="model-card" />)
     expect(screen.getAllByText(/TBD — next update/i).length).toBeGreaterThan(0)

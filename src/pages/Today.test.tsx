@@ -160,12 +160,29 @@ describe('Today page', () => {
     openOnInsightTab()
     mockGeo()
     mockWeather()
-    mockGrid({ status: 'ready', pm25: 20, updatedAt: '2026-08-26T00:00:00Z', stale: false, distanceKm: 1 })
+    mockGrid({ status: 'ready', pm25: 20, updatedAt: new Date().toISOString(), stale: false, distanceKm: 1 })
     mockCams({ status: 'missing' })
     // Act
     const { getByText } = render(<Today />)
     // Assert — tierFromPm25(20) === 'moderate' -> ANSWER_SENTENCE.moderate
     expect(getByText('Air is acceptable — most people can go about their day outside.')).toBeTruthy()
+  })
+
+  it('answers and advises by the city forecast when it is worse than the grid headline', () => {
+    // Arrange — grid 8 (good), city forecast 60 (unhealthy).
+    openOnInsightTab()
+    mockGeo()
+    mockWeather()
+    mockGrid({ status: 'ready', pm25: 8, updatedAt: new Date().toISOString(), stale: false, distanceKm: 1 })
+    mockCams(camsReady({ current: 60, tier: 'unhealthy', updatedAt: new Date().toISOString() }))
+    // Act
+    const { container, queryByText } = render(<Today />)
+    // Assert — the headline stays 8 µg/m³ · Good; only the guidance follows the higher value.
+    expect(queryByText("It's a good day to be outside.")).toBeNull()
+    expect(container.querySelector('.today-answer__sentence')?.textContent).toMatch(/^Air is unhealthy/)
+    expect(container.querySelector('.today-answer')?.textContent).toMatch(/This follows the city forecast \(60 µg\/m³, unhealthy\)/)
+    expect(container.querySelector('.today-answer__meta')?.textContent).toMatch(/8 µg\/m³ PM2\.5 · Good/)
+    expect(container.querySelector('.today-what-next__general')?.textContent).toMatch(/keeping windows closed/)
   })
 
   it('wraps the µg/m³ unit in a `.unit` span inside the Answer meta line — its ancestor is `.t-micro` (uppercase), which would otherwise render µ (U+00B5) as Greek capital Mu ("MG/M³", a 1000x unit misread jsdom cannot itself catch since text-transform is a CSS render effect, not a DOM text change)', () => {
@@ -257,6 +274,22 @@ describe('Today page', () => {
     expect(camsWhySub?.textContent).toMatch(/^stale · forecast/)
     const camsEvidence = container.querySelectorAll('.today-evidence__cells .today-cell')[1]
     expect(camsEvidence?.textContent).toMatch(/· stale/)
+  })
+
+  it('answers "should I go out" from no stale reading', () => {
+    // Arrange — the only source is stale, and its level is one with a go-ahead sentence.
+    openOnInsightTab()
+    mockGeo()
+    mockWeather()
+    mockGrid({ status: 'missing' })
+    mockCams(camsReady({ stale: true }))
+    // Act
+    const { container } = render(<Today />)
+    // Assert
+    const answer = container.querySelector('.today-answer')
+    expect(answer?.querySelector('.today-answer__sentence')?.textContent).toBe('No current reading is available for this location.')
+    expect(answer?.textContent).toContain('it may not reflect the air now')
+    expect(container.querySelector('.today-what-next__general')?.textContent).toContain('No reading is available to base guidance on.')
   })
 
   it('renders a fresh CAMS-primary reading as ready — GRID missing, CAMS stale:false', () => {

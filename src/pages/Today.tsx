@@ -21,6 +21,7 @@ import { useWeatherPageData } from '../hooks/useWeatherPageData'
 import { usePrimaryReading } from '../hooks/usePrimaryReading'
 import { useNow } from '../hooks/useNow'
 import { LOCATING_LABEL, SEOUL_DEFAULT } from '../lib/location/resolveLocation'
+import { adviceLevel, type AdviceLevel } from '../lib/reading/readingCopy'
 import WfSegmented from '../components/wireframe/WfSegmented'
 import TrustLine from '../components/wireframe/TrustLine'
 import WeatherHero from '../components/weather/WeatherHero'
@@ -80,6 +81,7 @@ export default function Today() {
   const agreeCount = ready?.agreeCount ?? 0
   const resolvedCount = ready?.resolvedCount ?? 0
   const agreement = ready?.agreement ?? null
+  const advice: AdviceLevel = ready ? adviceLevel(ready) : { tier: 'unknown', note: null }
 
   return (
     <main className="today-page">
@@ -136,6 +138,8 @@ export default function Today() {
               countryCode={primaryCountryCode}
               validTimeIso={validTimeIso}
               distanceKm={primaryDistanceKm}
+              adviceTier={advice.tier}
+              adviceNote={advice.note}
             />
             <div className="today-decision__row">
               <TodayWhy
@@ -146,7 +150,7 @@ export default function Today() {
                 weatherConfigured={weatherData.configured}
                 onRetryWeather={weatherData.retry}
               />
-              <TodayWhatNext tier={primaryTier} agreeCount={agreeCount} resolvedCount={resolvedCount} />
+              <TodayWhatNext tier={advice.tier} agreeCount={agreeCount} resolvedCount={resolvedCount} />
             </div>
             <TodayEvidence grid={grid} cams={cams} agreement={agreement} />
           </div>

@@ -122,9 +122,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'analysis',
     term: 'Analysis',
     definition:
-      'A value read from a numerical model’s analysis field — the model’s own best estimate of the current state of the atmosphere or ocean (e.g. a data-assimilated 0-hour/"f000" run), not a forward-looking forecast and not a ground sensor reading. Most of AirLens’s published pollutant and weather grids are analysis fields, not interpolated ones.',
+      'A value read from a numerical model’s analysis field — the model’s own best estimate of the current state of the atmosphere or ocean (e.g. its 0-hour/"f000" output), not a forward-looking forecast and not a ground sensor reading. Most of AirLens’s published pollutant and weather grids are analysis fields, not interpolated ones.',
     definitionKo:
-      '수치모델의 분석장(analysis field)에서 읽은 값입니다 — 미래를 내다보는 예보가 아니라, 모델이 자료동화를 거쳐 산출한 대기·해양의 현재 상태에 대한 최선의 추정치(예: 0시간/"f000" 실행)입니다. 지상 센서로 직접 측정한 값도 아닙니다. AirLens가 발행하는 오염물질·기상 격자 대부분은 보간이 아니라 이 분석장입니다.',
+      '수치모델의 분석장(analysis field)에서 읽은 값입니다 — 미래를 내다보는 예보가 아니라, 모델이 산출한 대기·해양의 현재 상태에 대한 최선의 추정치(예: 0시간/"f000" 출력)입니다. 지상 센서로 직접 측정한 값도 아닙니다. AirLens가 발행하는 오염물질·기상 격자 대부분은 보간이 아니라 이 분석장입니다.',
     example: '"PM2.5: 22.1 µg/m³ (analysis)" comes from NOAA GEFS-Aerosols’ f000/anl grid field, not a forecast run and not a ground station.',
     methodRef: 'nature-analysis',
     relations: [
@@ -143,7 +143,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'A value that describes a future or near-future condition, produced by a model run rather than observed at that time.',
     definitionKo:
       '실제 관측이 아니라 모델 실행으로 산출된, 미래 또는 근미래 상태를 서술하는 값입니다.',
-    example: '"32.1 µg/m³ (forecast, +6h)" shown with a p10–p90 range rather than a single number.',
+    example: '"32.1 µg/m³ (forecast, +6h)" describes six hours from now. It carries a p10–p90 range only where one has been published.',
     methodRef: 'nature-forecast',
     relations: [
       { type: 'isA', target: 'nature' },
@@ -172,10 +172,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'dqss',
     term: 'DQSS',
     definition:
-      'Data Quality & Source Score — a letter grade (A–F) summarizing how much confidence to place in a given value, based on source tier, freshness, and coverage.',
+      'Data Quality Scoring System — a 0–100 score for how far a ground station’s data can be trusted, shown as a letter grade (A–F). It looks at how recent, complete and steady the readings are, and how they compare with another source and a model.',
     definitionKo:
-      '데이터 품질·출처 점수(Data Quality & Source Score) — 출처 등급, 신선도, 커버리지를 바탕으로 특정 값을 얼마나 신뢰할 수 있는지 요약한 문자 등급(A~F)입니다.',
-    example: 'A value badged "DQSS: B" is trustworthy but not the highest tier available for that location.',
+      '데이터 품질 점수(Data Quality Scoring System) — 지상 관측소의 자료를 얼마나 믿을 수 있는지 0~100점으로 매기고 문자 등급(A~F)으로 보여 주는 값입니다. 관측이 얼마나 최근이고 빠짐없고 고른지, 다른 출처와 모델에서 얼마나 벗어나는지를 봅니다.',
+    example: 'A station graded "DQSS: B" scored at least 65 but under 80 out of 100.',
     methodRef: 'dqss',
     relations: [
       { type: 'seeAlso', target: 'p10-p90' },
@@ -237,7 +237,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'AirLens deliberately does not show a value when confidence is too low to publish it responsibly — a withheld value is not a bug or missing data, it is a decision.',
     definitionKo:
       'AirLens는 신뢰도가 책임 있게 공개하기에 너무 낮을 때 의도적으로 값을 표시하지 않습니다 — withheld 값은 버그나 누락된 데이터가 아니라 하나의 결정입니다.',
-    example: 'A grid cell with no nearby sensor and no reliable satellite pass shows "Withheld" rather than a guessed number.',
+    example: 'A policy estimate with no credible comparison group shows the reason it was withheld instead of a number.',
     relations: [
       { type: 'contrastsWith', target: 'stale' },
       { type: 'seeAlso', target: 'dqss' },
@@ -249,10 +249,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'aqi',
     term: 'AQI',
     definition:
-      'Air Quality Index — a standardized 0–500+ scale converting raw pollutant concentrations into health-relevant tiers (good, moderate, unhealthy, etc). AirLens follows EPA breakpoints; one AirLens-specific threshold used in a couple of surfaces is disclosed as not standard.',
+      'Air Quality Index — an official scale that turns pollutant concentrations into named categories (good, moderate, unhealthy, etc). Countries set their own. The grades beside AirLens’s PM2.5 values are not an official index: they change at 15, 35, 55, 75 and 150 µg/m³, a scale of its own.',
     definitionKo:
-      '대기질 지수(Air Quality Index) — 원시 오염물질 농도를 건강 관련 등급(양호·보통·나쁨 등)으로 변환하는 0~500+ 표준 척도입니다. AirLens는 EPA 경계값을 따르며, 일부 화면에서 쓰는 AirLens 자체 기준 하나는 표준이 아님을 명시합니다.',
-    example: '"AQI 142 (Unhealthy for Sensitive Groups)" derived from a measured or estimated PM2.5 concentration.',
+      '대기질 지수(Air Quality Index) — 오염물질 농도를 이름 붙은 등급(좋음·보통·나쁨 등)으로 바꾸는 공식 척도로, 나라마다 정합니다. AirLens가 PM2.5 값 옆에 붙이는 등급은 공식 지수가 아니라 15, 35, 55, 75, 150 µg/m³에서 바뀌는 자체 눈금입니다.',
+    example: '"AQI 142" on the US EPA scale means unhealthy for sensitive groups.',
     methodRef: 'aqi-conversion',
     relations: [
       { type: 'derivedFrom', target: 'pm25' },
@@ -264,10 +264,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'pm25',
     term: 'PM2.5',
     definition:
-      'Fine particulate matter 2.5 micrometers or smaller — the primary pollutant AirLens tracks, measured in µg/m³. It is the input most AQI conversions and forecasts on this site are built from.',
+      'Fine particulate matter 2.5 micrometers or smaller — the primary pollutant AirLens tracks, measured in µg/m³. Most grades and forecasts on this site are about PM2.5.',
     definitionKo:
-      '지름 2.5마이크로미터 이하의 미세먼지로, AirLens가 추적하는 주 오염물질이며 µg/m³ 단위로 측정합니다. 이 사이트의 AQI 변환과 예보 대부분이 이 값을 입력으로 삼습니다.',
-    example: '"PM2.5: 24.6 µg/m³" is the raw concentration before it is converted to an AQI tier.',
+      '지름 2.5마이크로미터 이하의 미세먼지로, AirLens가 추적하는 주 오염물질이며 µg/m³ 단위로 측정합니다. 이 사이트의 등급과 예보는 대부분 PM2.5에 관한 것입니다.',
+    example: '"PM2.5: 24.6 µg/m³" is the raw concentration before it is given a grade.',
     methodRef: 'aqi-conversion',
     relations: [
       { type: 'isA', target: 'overlay' },
@@ -400,9 +400,9 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'dqss-grade',
     term: 'DQSS grade',
     definition:
-      'The single letter (A–F) DQSS reduces its underlying score to for display — the badge you actually see, standing in for the fuller freshness/source-tier/coverage picture behind it.',
+      'The single letter (A–F) DQSS reduces its underlying score to for display — the badge you actually see, standing in for the five checks behind it.',
     definitionKo:
-      'DQSS가 내부 점수를 화면 표시용으로 압축한 단일 문자 등급(A~F)입니다 — 그 뒤의 신선도·출처 등급·커버리지 전체를 대표하는 배지입니다.',
+      'DQSS가 내부 점수를 화면 표시용으로 압축한 단일 문자 등급(A~F)입니다 — 그 뒤에 있는 다섯 가지 점검을 대표하는 배지입니다.',
     example: '"DQSS: B" is the grade shown to a visitor; the score behind it is a number on a 0–100 scale.',
     methodRef: 'dqss',
     relations: [
@@ -445,12 +445,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'source-tier',
     term: 'Source tier',
     definition:
-      "The category a data source falls into — for example a government-operated station versus a community sensor — used as one input to a value's DQSS grade.",
+      'The category a data source falls into — for example a government-operated station versus a community sensor. It is kept as a label and does not count toward the DQSS score.',
     definitionKo:
-      '데이터 출처가 속하는 범주입니다 — 예를 들어 정부 운영 관측소인지 커뮤니티 센서인지가 여기 해당하며, DQSS 등급을 구성하는 요소 중 하나로 쓰입니다.',
-    example: "A government-operated station's reading typically earns a higher source-tier bonus than a community sensor's.",
+      '데이터 출처가 속하는 범주입니다 — 예를 들어 정부 운영 관측소인지 커뮤니티 센서인지가 여기 해당합니다. 참고용 이름표이며 DQSS 점수에는 더하지 않습니다.',
+    example: 'A government monitoring station and a sensor on a balcony fall into different tiers, even when their readings match.',
     relations: [
-      { type: 'partOf', target: 'dqss' },
+      { type: 'seeAlso', target: 'dqss' },
       { type: 'seeAlso', target: 'station' },
     ],
     natureTag: 'quality',
@@ -459,10 +459,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'grade-cut',
     term: 'Grade cut',
     definition:
-      'The concentration or score boundary separating one tier from the next — for example the µg/m³ value where AQI moves from Good to Moderate, or the DQSS score where a B becomes a C.',
+      'The concentration or score boundary separating one tier from the next — for example the µg/m³ value where PM2.5 moves from Good to Moderate, or the DQSS score where a B becomes a C.',
     definitionKo:
-      '한 등급에서 다음 등급으로 넘어가는 농도 또는 점수 경계입니다 — 예를 들어 AQI가 Good에서 Moderate로 바뀌는 µg/m³ 값, 혹은 DQSS 점수가 B에서 C로 바뀌는 지점이 여기 해당합니다.',
-    example: 'PM2.5 crossing 9 µg/m³ is the grade-cut between AQI Good and Moderate under the EPA 2024 breakpoints AirLens follows.',
+      '한 등급에서 다음 등급으로 넘어가는 농도 또는 점수 경계입니다 — 예를 들어 PM2.5가 Good에서 Moderate로 바뀌는 µg/m³ 값, 혹은 DQSS 점수가 B에서 C로 바뀌는 지점이 여기 해당합니다.',
+    example: 'PM2.5 crossing 15 µg/m³ is the grade cut between Good and Moderate on AirLens’s own scale.',
     relations: [
       { type: 'seeAlso', target: 'aqi' },
       { type: 'seeAlso', target: 'dqss-grade' },
@@ -492,10 +492,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'aod',
     term: 'AOD (Aerosol Optical Depth)',
     definition:
-      'A satellite-measured quantity describing how much light is scattered or absorbed by aerosol particles in a column of atmosphere — the raw satellite signal AirLens converts into a satellite-derived PM2.5 estimate.',
+      'A satellite-measured quantity describing how much light is scattered or absorbed by aerosol particles in a column of atmosphere — the raw satellite signal that satellite-derived PM2.5 estimates, such as Washington University’s yearly averages, start from.',
     definitionKo:
-      '대기 기둥 속 에어로졸 입자가 빛을 얼마나 산란·흡수하는지를 위성으로 측정한 값입니다 — AirLens가 위성 기반 PM2.5 추정치로 변환하는 원본 위성 신호입니다.',
-    example: 'A high AOD reading over a region with no ground station is what triggers a satellite-derived PM2.5 estimate there.',
+      '대기 기둥 속 에어로졸 입자가 빛을 얼마나 산란·흡수하는지를 위성으로 측정한 값입니다 — 워싱턴대학교(세인트루이스)의 연평균 같은 위성 기반 PM2.5 추정치가 출발점으로 삼는 원본 위성 신호입니다.',
+    example: 'Thick smoke or dust raises AOD even over a region with no ground station.',
     methodRef: 'nature-satellite-derived',
     relations: [
       { type: 'measures', target: 'satellite-derived' },
@@ -533,11 +533,11 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'so2',
     term: 'SO2 (Sulfur Dioxide)',
     definition:
-      'A gaseous pollutant tracked as a separate overlay, measured in µg/m³, typically associated with fossil-fuel combustion and industrial sources.',
+      'A gaseous pollutant measured in µg/m³, typically associated with fossil-fuel combustion and industrial sources. AirLens does not collect it yet, so the map has no layer for it.',
     definitionKo:
-      '별도 오버레이로 추적하는 기체 오염물질로, µg/m³ 단위로 측정하며 주로 화석연료 연소와 산업 배출원과 관련됩니다.',
-    example: '"SO2" appears in the same overlay picker as PM2.5, NO2, and O3.',
-    relations: [{ type: 'isA', target: 'overlay' }],
+      'µg/m³ 단위로 측정하는 기체 오염물질로, 주로 화석연료 연소와 산업 배출원과 관련됩니다. AirLens는 아직 수집하지 않아 지도에 층이 없습니다.',
+    example: '"SO2" is not in the map’s layer picker, unlike PM2.5, NO2, and O3.',
+    relations: [{ type: 'seeAlso', target: 'overlay' }],
     align: { qudt: QUDT_UGM3, epaAqs: '42401' },
     unit: QUDT_UGM3,
     natureTag: 'method',
@@ -547,7 +547,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'CO (Carbon Monoxide)',
     definition: 'A gaseous pollutant tracked as a separate overlay, measured in µg/m³.',
     definitionKo: '별도 오버레이로 추적하는 기체 오염물질로, µg/m³ 단위로 측정합니다.',
-    example: '"CO" is one of the pollutant overlays available alongside PM2.5, PM10, NO2, O3, and SO2.',
+    example: '"CO" is one of the pollutant overlays available alongside PM2.5, PM10, NO2, and O3.',
     relations: [{ type: 'isA', target: 'overlay' }],
     align: { qudt: QUDT_UGM3, epaAqs: '42101' },
     unit: QUDT_UGM3,
@@ -605,10 +605,10 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     termId: 'grid-cell',
     term: 'Grid cell',
     definition:
-      'An area on the map assigned a value even though no station sits inside it — built by interpolating, blending, or satellite-deriving from whatever nearby evidence exists, so the map stays continuous instead of showing gaps.',
+      'One square of the map’s grid, given a single value for its whole area. On the PM2.5 map a cell is 1° on each side and its value comes from a model, whether or not a station stands inside it.',
     definitionKo:
-      '관측소가 없는 지역이라도 값을 할당한 지도상의 구역입니다 — 지도가 빈 곳 없이 이어지도록, 주변에 있는 근거를 보간·혼합·위성 추정해 구성합니다.',
-    example: 'A grid cell over open ocean has no station in it; its value is interpolated or satellite-derived instead.',
+      '지도 격자의 한 칸으로, 칸 전체에 값 하나를 줍니다. PM2.5 지도에서는 한 칸이 가로세로 1°이고, 안에 관측소가 있든 없든 값은 모델에서 옵니다.',
+    example: 'A grid cell over open ocean has a value even though no station stands there, because the model covers the whole globe.',
     methodRef: 'grid-vs-station',
     relations: [
       { type: 'contrastsWith', target: 'station' },

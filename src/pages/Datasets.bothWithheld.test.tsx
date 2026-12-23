@@ -5,9 +5,7 @@
  * country panel; the grid product still succeeds there because
  * `api/gridSnapshot.ts` caches its artifact fetch at module scope — once an
  * earlier test in that file resolves it, a later test in the same file would
- * see the cached success regardless of what its own mock returns (the same
- * class of problem `CountryProfile.citiesError.test.tsx` isolates for
- * `lib/tftMirror.ts`'s `tft.json` cache). Kept in its own file
+ * see the cached success regardless of what its own mock returns. Kept in its own file
  * so vitest's per-file module isolation gives the grid fetch a cold cache,
  * making the true 2/2-withheld edge (`fetchDatasetCatalog`'s `withheldCount`
  * counting both candidates, and the page's empty-catalog honesty copy)

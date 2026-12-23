@@ -87,6 +87,16 @@ describe('fetchFeedRegistry', () => {
     expect(registry.feeds).toHaveLength(5)
   })
 
+  it('states the grid step the timeline manifest publishes, not a fixed one', async () => {
+    // Arrange — the fixture's manifest says 2°, the ontology says 1°.
+    installFetch()
+    // Act
+    const registry = await fetchFeedRegistry()
+    const timeline = registry.feeds.find((f) => f.id === 'pm25-timeline')
+    // Assert
+    expect(timeline?.coverage).toMatch(/^Global, 2° grid, /)
+  })
+
   // ATTRIBUTION.md is the SOT this maps against — these assert against that
   // file's researched table rather than re-deriving a license, so a change to
   // one without the other fails here instead of the two silently disagreeing.

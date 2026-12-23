@@ -148,7 +148,8 @@ const FEEDS: FeedDef[] = [
       if (!data) throw new Error('timeline manifest unavailable')
       return {
         lastSuccess: data.generatedAt,
-        coverage: `Global, ${timelinePipeline.resolution} grid, ±24h at 3h steps — single deterministic member, no p10/p90 band`,
+        // The manifest's own step, not the ontology's: the collector sets it.
+        coverage: `Global, ${data.resolution}° grid, ±24h at 3h steps — single deterministic member, no p10/p90 band`,
       }
     },
   },

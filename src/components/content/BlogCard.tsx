@@ -1,5 +1,6 @@
 import type { BlogPostSummary } from '../../types/blog'
 import BoundedImage from './BoundedImage'
+import { blogByline } from '../../lib/content/blogByline'
 import { formatDate } from './formatDate'
 
 export interface BlogCardProps {
@@ -22,6 +23,7 @@ export interface BlogCardProps {
  */
 export default function BlogCard({ post, index, onOpen }: BlogCardProps) {
   const date = formatDate(post.publishedAt)
+  const byline = blogByline(post.writtenBy)
   return (
     <article className="content-card blog-card">
       <button type="button" className="blog-card__open" onClick={() => onOpen(post.slug)} aria-label={`Open post: ${post.title}`}>
@@ -40,6 +42,7 @@ export default function BlogCard({ post, index, onOpen }: BlogCardProps) {
             </p>
           ) : null}
           <p className="blog-card__footer t-micro">
+            {byline ? `${byline} · ` : ''}
             {post.readingMin ? `${post.readingMin} min read · ` : ''}
             SRC ×{post.sourceRefsCount}
           </p>

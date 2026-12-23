@@ -524,6 +524,7 @@ describe('AqiCapsule — analysis panel discloses the CAMS secondary', () => {
         distanceKm: 12,
         pm25: 40,
         tier: 'moderate',
+        validTimeIso: '2026-08-26T11:00:00Z',
         stale: false,
       },
     })
@@ -536,7 +537,7 @@ describe('AqiCapsule — analysis panel discloses the CAMS secondary', () => {
     const sourceLines = container.querySelectorAll('.aq-capsule-panel__source')
     expect(sourceLines).toHaveLength(2)
     expect(sourceLines[0].textContent).toBe('Model analysis, nearest grid cell · 3 km')
-    expect(sourceLines[1].textContent).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 40 µg/m³')
+    expect(sourceLines[1].textContent).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 40 µg/m³ at 11:00 UTC')
     expect(container.querySelector('.aq-capsule-panel__range')?.textContent).toMatch(/^City forecast \(CAMS\)/)
   })
 })

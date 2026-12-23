@@ -70,11 +70,11 @@ export const LEGAL_DOCS: LegalDoc[] = [
     id: 'ai-disclaimer',
     order: 3,
     title: 'AI Disclaimer',
-    lastUpdated: '2026-09-03',
+    lastUpdated: '2026-12-23',
     summary: 'What each deployed model actually claims, and its limits — only for models that produce output on this site.',
     body: [
-      'This disclaimer covers only the models that currently produce output on airlens-web. Models under research or planned for a future mobile app are not listed here — listing a model that produces nothing on this site would misrepresent what is actually live.',
-      'PM2.5 forecast grid (Globe / Weather): a satellite-derived, model-based estimate. It is not a ground measurement. Every rendered value ships with a p10–p90 uncertainty band and a DQSS quality grade — see Glossary.',
+      'This disclaimer covers only the models that currently produce output on this site. Models under research or planned for a future mobile app are not listed here — listing a model that produces nothing on this site would misrepresent what is actually live.',
+      'PM2.5 grid (Globe, Today): an estimate from NOAA’s GEFS-Aerosols model, which AirLens does not run. It is not a ground measurement, and it comes without an uncertainty band or a quality grade. The city forecast is Copernicus CAMS output and has no band either. AirLens adds a p10–p90 range of its own for 45 cities so far (Insights).',
       'SDID / policy impact estimate (Insights): a statistical causal-inference estimate (synthetic difference-in-differences), not an observed fact. It answers "what likely changed," with an uncertainty range, not "what definitely changed."',
       'Field Assistant (chat, every page): a language model answering from AirLens documentation it retrieves at question time, not a source of new measurements. It can be wrong, and it can be confidently wrong — check the citations it shows, and treat any number it repeats as coming from the cited page, with that page’s uncertainty band, rather than from the model.',
       'No model on this site is intended for medical, legal, or investment decisions. Values described as forecast or inferred are estimates, and this site says so at the value, not only in this document.',
@@ -114,11 +114,11 @@ export const LEGAL_DOCS: LegalDoc[] = [
     id: 'model-card',
     order: 6,
     title: 'Model Card',
-    lastUpdated: '2026-09-01',
-    summary: 'Regulatory-style disclosure for models actually deployed on airlens-web — nothing planned, nothing from the mobile app.',
+    lastUpdated: '2026-12-23',
+    summary: 'Regulatory-style disclosure for models whose output you see on this site — nothing planned, nothing from the mobile app.',
     body: [
-      'This card lists only models whose output is rendered somewhere on airlens-web today. A model with no route producing its output on this site is not listed here — see page-specs/trust-center-and-legal.md §5 Rule 1.',
-      'Each entry below states where the model is used, what kind of value it produces (its "nature," per the Glossary), and links to the technical model card on Hugging Face where the training and evaluation detail actually lives — this document does not duplicate that detail.',
+      'This card lists only models whose output is rendered somewhere on this site today. A model with no page showing its output is not listed here.',
+      'Each entry below states who runs the model, where it is used and what kind of value it produces (its "nature," per the Glossary). For the models AirLens runs it links to the technical model card on Hugging Face where the training and evaluation detail actually lives — this document does not duplicate that detail.',
       'Fields marked TBD are genuinely not yet finalized. TBD never means the field is silently blank or filled with a placeholder number.',
     ],
   },
@@ -126,12 +126,15 @@ export const LEGAL_DOCS: LegalDoc[] = [
 
 export interface DeployedModelCardEntry {
   name: string
+  /** Who runs the model — AirLens only reads the output of an external one. */
+  operator: string
   usedAt: { label: string; href: string }
   nature: string
   hfCardUrl: string | null
   lastPublished: string | null
   contentHash: string | null
-  status: 'published' | 'tbd'
+  /** 'external' = run by someone else, so AirLens has no card of its own to publish. */
+  status: 'published' | 'tbd' | 'external'
   claimIds: string[]
 }
 
@@ -143,36 +146,52 @@ export interface DeployedModelCardEntry {
  * The Field Assistant used to be on that absent list too — it is not any
  * more: the chat worker went live on this site (SiteChrome mounts ChatWidget
  * on every page), so leaving it out would have understated what runs here.
- * It is listed with `nature: generated text` because, unlike the three
- * forecast/inference entries, it renders prose rather than a number with a
- * p10–p90 band — see the AI Disclaimer for what that answer is and is not.
+ * It is listed with `nature: generated text` because, unlike the other
+ * entries, it renders prose rather than a number — see the AI Disclaimer for
+ * what that answer is and is not.
+ *
+ * The grid and the city forecast are other people's models. They are listed
+ * because their output is most of what a visitor sees, with `operator` saying
+ * who runs them: the public API already calls the grid "not AirLens ML", and
+ * this card used to describe it as AirLens's own satellite model.
  */
 export const DEPLOYED_MODELS: DeployedModelCardEntry[] = [
   {
-    name: 'PM2.5 forecast grid (AOD → PM2.5)',
+    name: 'PM2.5 grid (GEFS-Aerosols)',
+    operator: 'NOAA',
     usedAt: { label: 'Globe', href: '/globe' },
-    nature: 'satellite-derived / forecast',
+    nature: 'analysis / forecast',
     hfCardUrl: null,
     lastPublished: null,
     contentHash: null,
-    status: 'tbd',
-    claimIds: [
-      'conformal-quantile-interval-method',
-      'aod-forward-band-coverage-is-regime-limited',
-    ],
+    status: 'external',
+    claimIds: [],
   },
   {
-    name: 'Weather-linked PM2.5 forecast',
-    usedAt: { label: 'Weather', href: '/weather' },
+    name: 'City PM2.5 forecast (CAMS, read through Open-Meteo)',
+    operator: 'ECMWF, for Copernicus',
+    usedAt: { label: 'Today', href: '/today' },
+    nature: 'forecast',
+    hfCardUrl: null,
+    lastPublished: null,
+    contentHash: null,
+    status: 'external',
+    claimIds: [],
+  },
+  {
+    name: 'PM2.5 forecast range for 45 cities (TimesFM)',
+    operator: 'AirLens',
+    usedAt: { label: 'Insights', href: '/insights' },
     nature: 'forecast',
     hfCardUrl: null,
     lastPublished: null,
     contentHash: null,
     status: 'tbd',
-    claimIds: [],
+    claimIds: ['conformal-quantile-interval-method'],
   },
   {
     name: 'SDID policy impact (ROI)',
+    operator: 'AirLens',
     usedAt: { label: 'Insights', href: '/insights' },
     nature: 'inferred / policy',
     hfCardUrl: null,
@@ -182,7 +201,8 @@ export const DEPLOYED_MODELS: DeployedModelCardEntry[] = [
     claimIds: ['sdid-requires-identification-diagnostics'],
   },
   {
-    name: 'Field Assistant (gemma-4-26b-a4b-it via Cloudflare Workers AI)',
+    name: 'Field Assistant (gemma-4-26b-a4b-it)',
+    operator: 'AirLens, on Cloudflare Workers AI',
     usedAt: { label: 'Chat (every page)', href: '/legal/ai-disclaimer' },
     nature: 'generated text / retrieval-grounded',
     hfCardUrl: null,

@@ -1,6 +1,6 @@
 # airlens-web
 
-The web app behind **[airlens.cloud](https://airlens.cloud)**: free, no-account global air-quality observation, with the uncertainty (p10–p90) and data-quality grade (DQSS) shown next to every estimate.
+The web app behind **[airlens.cloud](https://airlens.cloud)**: free, no-account global air quality from public models and stations. Every value shows its source and age, and a range or quality grade where one has been published.
 
 [![Live](https://img.shields.io/badge/Live-airlens.cloud-blue?style=flat-square)](https://airlens.cloud)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square)](LICENSE)

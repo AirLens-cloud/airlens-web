@@ -17,6 +17,7 @@ import WfBreadcrumb from '../components/wireframe/WfBreadcrumb'
 import WfSkeleton from '../components/wireframe/WfSkeleton'
 import WfStamp from '../components/wireframe/WfStamp'
 import { formatDate } from '../components/content/formatDate'
+import { newsExcerpt } from '../lib/content/newsExcerpt'
 import PublicPageContainer from '../components/wireframe/PublicPageContainer'
 import '../styles/content.css'
 
@@ -79,7 +80,7 @@ export default function NewsArticle({ slug }: NewsArticleProps) {
 
   const { article } = result
   const date = formatDate(article.publishedAt)
-  const summary = article.summaryEn ?? article.summaryKo ?? article.summary
+  const excerpt = newsExcerpt(article.summaryEn, article.summaryKo, article.summary)
 
   return (
     <PublicPageContainer tier="hub" className="article-page">
@@ -117,18 +118,17 @@ export default function NewsArticle({ slug }: NewsArticleProps) {
         />
       </div>
 
-      <section className="content-summary fluid-enter" style={{ '--enter-i': 2 } as CSSProperties} aria-label="AirLens summary">
-        <WfStamp label="■ AirLens summary" variant="primary" />
-        {summary ? (
+      <section className="content-summary fluid-enter" style={{ '--enter-i': 2 } as CSSProperties} aria-label="Excerpt from the original">
+        <WfStamp label="■ From the original" variant="primary" />
+        {excerpt ? (
           <>
-            <p className="content-summary__body t-body">{summary}</p>
+            <p className="content-summary__body t-body">{excerpt}</p>
             <p className="content-summary__caveat t-caveat">
-              This is a generated summary, not the original article's own words — it may omit context. It is not an
-              assertion by AirLens.
+              These are the outlet's own opening words. AirLens did not write or check them.
             </p>
           </>
         ) : (
-          <p className="content-summary__pending t-caption">Summary not yet generated — see the link below.</p>
+          <p className="content-summary__pending t-caption">The outlet's feed carried no excerpt — see the link below.</p>
         )}
         {article.articleUrl ? (
           <a className="article-original-link t-micro" href={article.articleUrl} target="_blank" rel="noopener noreferrer">

@@ -8,6 +8,7 @@ import { escapeHtml, ldScriptJson, newsArticleJsonLd, type ArticleSeoInput } fro
 import {
   articlePageSeo,
   blogListPageSeo,
+  blogPostPageSeo,
   countryPageSeo,
   dispatchListPageSeo,
   todayPageSeo,
@@ -69,9 +70,11 @@ describe('articlePageSeo', () => {
     expect(seo.jsonLd.join(' ')).toContain('BreadcrumbList')
   })
 
-  it('crawler body carries the title, AirLens summary, country cross-link and source link', () => {
+  it('crawler body carries the title, the outlet\'s own excerpt, country cross-link and source link', () => {
     const seo = articlePageSeo(ARTICLE, 'seoul-pm25-falls')
-    expect(seo.bodyHtml).toContain('AirLens summary')
+    // The feed text is the outlet's own; the page must not claim to have written it.
+    expect(seo.bodyHtml).toContain('From the original')
+    expect(seo.bodyHtml).not.toMatch(/AirLens summary|digest/)
     expect(seo.bodyHtml).toContain('Seoul reported PM2.5 dropped') // summary_en preferred
     expect(seo.bodyHtml).toContain('/country/KR') // differentiation cross-link, uppercased
     expect(seo.bodyHtml).toContain('koreaherald.com/view/123')
@@ -133,7 +136,7 @@ describe('articlePageSeo', () => {
     const seo = articlePageSeo(ARTICLE, 'x', { impact: gated })
     // No fabricated effect headline / trend (the summary itself may mention µg/m³).
     expect(seo.bodyHtml).not.toContain('SDID-estimated annual PM2.5 change')
-    expect(seo.bodyHtml).not.toContain('AirLens-tracked PM2.5')
+    expect(seo.bodyHtml).not.toMatch(/Annual PM2\.5 \d{4}→/)
     expect(seo.bodyHtml).toContain('/country/KR') // still the differentiation anchor
   })
 
@@ -257,6 +260,44 @@ describe('countryPageSeo', () => {
     expect(ld).not.toContain('/data/policy-impact/')
   })
 
+  // Every published country file says data_source "sample" and station_count 0 —
+  // the generation script's defaults — while `panel_source` names the panel that
+  // was really used. Crawlers were told "Data source: sample".
+  it('names the panel the estimate really used, never the generation script’s placeholder', () => {
+    // Arrange — the shape of insights-data/policy-impact/KR.json, 2026-08-26
+    const impact: CountryImpact = {
+      ...META_IMPACT,
+      panel_source: 'acag_v6_ground_cal',
+      data_quality: {
+        station_count: 0,
+        coverage_years: 26,
+        dqss_score: 52,
+        data_source: 'sample',
+        disclaimer: 'Historical data not fully verified',
+      },
+    }
+    // Act
+    const html = countryPageSeo(REG, impact).bodyHtml
+    // Assert
+    expect(html).toContain('Data source: WashU ACAG V6')
+    expect(html).toContain('Coverage: 26 yr')
+    expect(html).not.toContain('sample')
+    expect(html).not.toContain('Stations:')
+    expect(html).not.toContain('DQSS: 52') // scored from the placeholder source
+  })
+
+  it('omits the data-source row when neither field says anything real', () => {
+    const html = countryPageSeo(REG, { ...META_IMPACT, data_quality: { data_source: 'sample' } }).bodyHtml
+    expect(html).not.toContain('Data source')
+  })
+
+  it('keeps the station count, score and source a file really carries', () => {
+    const html = countryPageSeo(REG, META_IMPACT).bodyHtml
+    expect(html).toContain('Stations: 40')
+    expect(html).toContain('DQSS: 72')
+    expect(html).toContain('Data source: merged')
+  })
+
   it('honesty: methodology still renders for a gated country, but the effect stays a disclaimer', () => {
     const gated: CountryImpact = {
       att: null,
@@ -270,6 +311,33 @@ describe('countryPageSeo', () => {
     expect(seo.bodyHtml).toContain('not yet conclusive') // effect withheld
     expect(seo.bodyHtml).toContain('Methodology') // but the method is still disclosed
     expect(seo.bodyHtml).toContain('Synthetic Difference-in-Differences (SDID)')
+  })
+})
+
+describe('blogPostPageSeo — byline', () => {
+  const ROW = {
+    slug: 'p1',
+    title_en: null,
+    title_ko: '글',
+    dek_ko: '요약',
+    body_md_ko: '본문 문단입니다. '.repeat(40),
+    published_at: '2026-09-01T00:00:00Z',
+  }
+
+  it('tells crawlers an automated post was written by AI, not by the pipeline’s internal name', () => {
+    // Arrange + Act
+    const seo = blogPostPageSeo({ ...ROW, author: 'Hermes' }, 'p1')
+    // Assert
+    expect(seo.bodyHtml).toContain('Written by AI')
+    expect(`${seo.bodyHtml}${seo.jsonLd.join('')}`).not.toContain('Hermes')
+    const posting = seo.jsonLd.map((ld) => JSON.parse(ld)).find((o) => o['@type'] === 'BlogPosting')
+    expect(posting.author).toEqual(posting.publisher) // AirLens publishes it and answers for it
+  })
+
+  it('credits a named writer by name', () => {
+    const seo = blogPostPageSeo({ ...ROW, author: 'Guest Writer' }, 'p1')
+    expect(seo.bodyHtml).toContain('Guest Writer')
+    expect(seo.bodyHtml).not.toContain('Written by AI')
   })
 })
 
@@ -322,7 +390,7 @@ describe('blogListPageSeo / dispatchListPageSeo (list SSR)', () => {
     // Act
     const seo = dispatchListPageSeo(rows)
     // Assert
-    expect(seo.description).toContain('Air-quality reporting')
+    expect(seo.description).toContain('collected from other outlets')
     expect(seo.bodyHtml).toContain('english digest')
     expect(seo.bodyHtml).toContain('두번째 요약') // falls back when summary_en is absent
   })
@@ -336,6 +404,9 @@ describe('todayPageSeo (deterministic SSR)', () => {
     expect(seo.jsonLd.some((s) => s.includes('"FAQPage"'))).toBe(true)
     expect(seo.jsonLd.some((s) => s.includes('"BreadcrumbList"'))).toBe(true)
     // Crawler copy explains the instrument — it never carries a live number.
+    // The PM2.5 shown is NOAA's grid: no satellite retrieval, no range, no grade.
+    expect(seo.bodyHtml).toContain('GEFS-Aerosols')
+    expect(seo.bodyHtml).not.toMatch(/MODIS|real-time/i)
     expect(seo.bodyHtml).toContain('p10-p90')
     expect(seo.bodyHtml).toContain('DQSS')
   })
@@ -352,5 +423,8 @@ describe('insightsPageSeo (deterministic SSR)', () => {
     expect(seo.bodyHtml).toContain('ATT')
     expect(seo.bodyHtml).toContain('95% confidence interval')
     expect(seo.bodyHtml).toContain('DQSS')
+    // The page withholds the panel-fit grade, so the copy must not promise one.
+    expect(seo.description).not.toMatch(/grade/i)
+    expect(seo.bodyHtml).toContain('No estimate is graded yet')
   })
 })

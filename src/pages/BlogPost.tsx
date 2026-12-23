@@ -11,6 +11,7 @@ import SourceRefsBlock from '../components/content/SourceRefsBlock'
 import VideoEmbed from '../components/content/VideoEmbed'
 import WfSkeleton from '../components/wireframe/WfSkeleton'
 import { formatDate } from '../components/content/formatDate'
+import { blogByline, isAiWriter } from '../lib/content/blogByline'
 import PublicPageContainer from '../components/wireframe/PublicPageContainer'
 import '../styles/content.css'
 
@@ -76,6 +77,8 @@ export default function BlogPost({ slug }: BlogPostProps) {
   // real bilingual-fallback case, but today's feed only ever publishes one —
   // pick whichever exists rather than guessing a preferred language.
   const body = post.bodyKo ?? post.bodyEn
+  const byline = blogByline(post.writtenBy)
+  const citesSources = isAiWriter(post.writtenBy) && post.sourceRefs.length > 0
 
   return (
     <PublicPageContainer tier="hub" className="blogpost-page">
@@ -92,6 +95,9 @@ export default function BlogPost({ slug }: BlogPostProps) {
           <p className="blogpost-dek t-lede" lang={post.bodyLang ?? undefined}>
             {post.dek}
           </p>
+        ) : null}
+        {byline ? (
+          <p className="blogpost-byline t-caption">{citesSources ? `${byline} from the sources listed below.` : byline}</p>
         ) : null}
       </header>
 

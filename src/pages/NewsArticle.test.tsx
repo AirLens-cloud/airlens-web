@@ -63,17 +63,24 @@ describe('NewsArticle page', () => {
     expect(screen.queryByText(/article not found/i)).toBeNull()
   })
 
-  it('renders "summary not yet generated" with only the original link, never fake body text', async () => {
+  it('says the feed had no excerpt, with only the original link, never fake body text', async () => {
     vi.mocked(fetchArticleBySlug).mockResolvedValue({
       status: 'found',
       article: article({ summary: null, summaryEn: null, summaryKo: null }),
     })
     render(<NewsArticle slug="a" />)
-    expect(await screen.findByText(/summary not yet generated/i)).toBeTruthy()
+    expect(await screen.findByText(/feed carried no excerpt/i)).toBeTruthy()
     // "read the original" also appears in the pending copy's own sentence —
     // the link's accessible name is the unambiguous target.
     const link = await screen.findByRole('link', { name: /read the original →/i })
     expect(link.getAttribute('href')).toBe('https://example.com/a')
+  })
+
+  it('credits the excerpt to the outlet and never claims AirLens wrote it', async () => {
+    vi.mocked(fetchArticleBySlug).mockResolvedValue({ status: 'found', article: article() })
+    const { container } = render(<NewsArticle slug="a" />)
+    expect(await screen.findByText(/the outlet's own opening words/i)).toBeTruthy()
+    expect(container.textContent).not.toMatch(/AirLens summary|generated summary/i)
   })
 
   it('never renders a DQSS badge class on the page', async () => {

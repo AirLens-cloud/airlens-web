@@ -307,7 +307,7 @@ export const PHENOMENA: Readonly<Record<PhenomenonId, PhenomenonDef>> = {
       storagePath: 'aq-data/timeline/manifest.json',
       source: 'NOAA GEFS-Aerosols',
       cadence: '6h',
-      resolution: '2°',
+      resolution: '1°',
       freshnessSlaH: 12,
       coverage: '±24h @ 3h. 단일 결정론 멤버 — p10-p90 미제공 (밴드 조작 금지, caveat 로 대체)',
     },

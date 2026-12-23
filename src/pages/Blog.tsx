@@ -62,7 +62,7 @@ export default function Blog({ onNavigate }: BlogProps = {}) {
       <header className="blog-header fluid-enter" style={{ '--enter-i': 0 } as CSSProperties}>
         <h1 className="blog-title h-2">Field Notes</h1>
         <p className="blog-dek t-body">
-          AirLens's own data stories, methods, and failure reports — not a summary of someone else's reporting.
+          Short pieces on air quality, policy and research. Each one lists its sources and says when it was written by AI.
         </p>
       </header>
 

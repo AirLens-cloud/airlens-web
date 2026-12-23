@@ -20,6 +20,24 @@ const FORECAST_SOURCES: string[] = [
 ]
 
 const FETCH_TIMEOUT_MS = 5000
+const HOUR_MS = 3_600_000
+
+/**
+ * The feed starts every city at 00:00 UTC of the day it was generated, so by
+ * evening its first hour is most of a day old. Readers take `hourly[0]` as the
+ * current hour, so the hours that have already ended are dropped here, once
+ * for all of them. A city with no hour left keeps an empty series: readers
+ * then show "unavailable", never an old hour as the current one.
+ */
+export function fromCurrentHour(payload: ForecastPayload, nowMs: number): ForecastPayload {
+  return {
+    ...payload,
+    cities: payload.cities.map((city) => ({
+      ...city,
+      hourly: (city.hourly ?? []).filter((hour) => Date.parse(hour.time) + HOUR_MS > nowMs),
+    })),
+  }
+}
 
 /**
  * Fetch the forecast payload, cascading through FORECAST_SOURCES until one
@@ -39,7 +57,7 @@ export async function fetchForecast(): Promise<ForecastPayload | null> {
       const contentType = res.headers?.get('content-type') ?? ''
       if (contentType.includes('text/html')) continue
       const json = (await res.json()) as ForecastPayload
-      if (json?.cities?.length) return json
+      if (json?.cities?.length) return fromCurrentHour(json, Date.now())
     } catch {
       continue
     }

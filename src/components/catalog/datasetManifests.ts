@@ -60,9 +60,9 @@ async function buildGridProduct(): Promise<DatasetProduct> {
   const snap = await fetchGlobalGridSnapshot({ limit: SAMPLE_ROW_LIMIT })
   return {
     id: 'pm25-hourly-grid',
-    title: 'PM2.5 hourly grid',
+    title: 'PM2.5 current grid',
     question: 'What is the estimated PM2.5 concentration anywhere on the globe, right now?',
-    nature: 'Interpolated grid (Open-Meteo Air Quality, republished via the mac free-tier pipeline)',
+    nature: `Model analysis (${pipeline.source}) — not a measurement`,
     coverage: `Global, ${pipeline.resolution} grid`,
     freshness: `${snap.stale ? 'Stale' : 'Ready'} — last updated ${snap.updatedAt}`,
     license: NOT_PUBLISHED,
@@ -71,15 +71,13 @@ async function buildGridProduct(): Promise<DatasetProduct> {
       { name: 'lat', unit: 'degrees' },
       { name: 'lon', unit: 'degrees' },
       { name: 'pm25', unit: 'µg/m³' },
-      { name: 'aqi', unit: 'US EPA AQI' },
-      { name: 'dqss', unit: '0–100 (when published)' },
+      { name: 'aqi', unit: 'US EPA AQI, pre-2024 cut points' },
     ],
     sample: snap.nearbyCells.map((c) => ({
       lat: c.lat.toFixed(2),
       lon: c.lon.toFixed(2),
       pm25: c.pm25.toFixed(1),
       aqi: String(c.aqi),
-      dqss: c.dqss !== undefined ? String(c.dqss) : '—',
     })),
     sourceLabel: pipeline.source,
   }

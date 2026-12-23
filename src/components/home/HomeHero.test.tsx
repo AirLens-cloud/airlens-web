@@ -145,6 +145,8 @@ describe('HomeHero — state chips stay within the label budget', () => {
  * is the grid cell's own distance from the visitor; `secondary.distanceKm` is
  * the CAMS feed city's, a different number the two source lines must not mix up.
  */
+const SECONDARY_HOUR = '2026-09-29T09:00:00Z'
+
 function analysisReading(overrides: Partial<PrimaryReadingReady> = {}): PrimaryReadingReady {
   return {
     status: 'ready',
@@ -157,7 +159,7 @@ function analysisReading(overrides: Partial<PrimaryReadingReady> = {}): PrimaryR
     validTimeMs: NOW,
     ageMs: 30 * 60 * 1000,
     natureLabel: '[ANALYSIS]',
-    secondary: { cityName: 'Seoul', countryCode: 'KR', distanceKm: 3, pm25: 11, tier: 'good', stale: false },
+    secondary: { cityName: 'Seoul', countryCode: 'KR', distanceKm: 3, pm25: 11, tier: 'good', validTimeIso: SECONDARY_HOUR, stale: false },
     agreement: null,
     agreeCount: 2,
     resolvedCount: 2,
@@ -199,7 +201,7 @@ describe('HomeHero — reading source disclosure (readingCopy.ts)', () => {
     const sourceLines = container.querySelectorAll('.home-hero__source')
     expect(sourceLines).toHaveLength(2)
     expect(sourceLines[0].textContent).toBe('Model analysis, nearest grid cell · 48 km')
-    expect(sourceLines[1].textContent).toBe('City forecast (CAMS) · Seoul, KR · 3 km · 11 µg/m³')
+    expect(sourceLines[1].textContent).toBe('City forecast (CAMS) · Seoul, KR · 3 km · 11 µg/m³ at 09:00 UTC')
   })
 
   it('renders a "Valid" meta and the CAMS-forecast source line, with no secondary line, for a forecast-sourced reading', () => {
@@ -230,22 +232,54 @@ describe('HomeHero — reading source disclosure (readingCopy.ts)', () => {
     expect(sourceLines[0].textContent).toBe('CAMS forecast for Seoul, KR')
   })
 
+  it('does not call it a good day to be outside when the city forecast is worse', () => {
+    // Arrange — the headline lands on "good", the city forecast on "unhealthy".
+    const reading = analysisReading({
+      pm25: 8,
+      secondary: {
+        cityName: 'Seoul',
+        countryCode: 'KR',
+        distanceKm: 3,
+        pm25: 60,
+        tier: 'unhealthy',
+        validTimeIso: SECONDARY_HOUR,
+        stale: false,
+      },
+    })
+    // Act
+    const { container } = renderHeroWithReading(reading)
+    // Assert — the headline value stays, the advice follows the higher value and says why.
+    const action = container.querySelector('.home-hero__action')?.textContent
+    expect(container.querySelector('.home-hero__value')?.textContent).toMatch(/^8/)
+    expect(action).not.toMatch(/good day/)
+    expect(action).toMatch(/^Consider limiting outdoor exertion and keeping windows closed\. This follows the city forecast \(60 µg\/m³, unhealthy\)/)
+  })
+
+  it('says a stale reading is stale instead of giving advice on it', () => {
+    // Arrange / Act — moderate, but published 50h ago.
+    const { container } = renderHero(50 * 60 * 60 * 1000, true)
+    // Assert
+    expect(container.querySelector('.home-hero__action')?.textContent).toBe(
+      'Stale — published more than 48h ago, so it may not reflect the air now.',
+    )
+  })
+
   it('marks a stale CAMS secondary line with a trailing "· stale"', () => {
     // Arrange — the analysis primary is fresh, but its CAMS secondary is itself stale.
     const reading = analysisReading({
-      secondary: { cityName: 'Seoul', countryCode: 'KR', distanceKm: 3, pm25: 11, tier: 'good', stale: true },
+      secondary: { cityName: 'Seoul', countryCode: 'KR', distanceKm: 3, pm25: 11, tier: 'good', validTimeIso: SECONDARY_HOUR, stale: true },
     })
     // Act
     const { container } = renderHeroWithReading(reading)
     // Assert
     const sourceLines = container.querySelectorAll('.home-hero__source')
-    expect(sourceLines[1].textContent).toBe('City forecast (CAMS) · Seoul, KR · 3 km · 11 µg/m³ · stale')
+    expect(sourceLines[1].textContent).toBe('City forecast (CAMS) · Seoul, KR · 3 km · 11 µg/m³ at 09:00 UTC · stale')
   })
 
   it('keeps the analysis headline (chip and source line) fresh when only the CAMS secondary is stale', () => {
     // Arrange — a stale secondary must not repaint the fresh grid analysis as stale.
     const reading = analysisReading({
-      secondary: { cityName: 'Seoul', countryCode: 'KR', distanceKm: 3, pm25: 11, tier: 'good', stale: true },
+      secondary: { cityName: 'Seoul', countryCode: 'KR', distanceKm: 3, pm25: 11, tier: 'good', validTimeIso: SECONDARY_HOUR, stale: true },
     })
     // Act
     const { container } = renderHeroWithReading(reading)
