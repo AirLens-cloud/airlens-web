@@ -26,9 +26,8 @@ export interface DayAhead {
   timeZone: string | undefined
 }
 
-/** `null` when the forecast is about to run out. */
-export function dayAhead(cams: Extract<TodayCamsState, { status: 'ready' }>, now: number): DayAhead | null {
-  const timeZone = zoneOf(cams.cityName, cams.countryCode)
+/** What clocks say there at a time. */
+export function clocksIn(timeZone: string | undefined, now: number) {
   const clock = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
@@ -36,11 +35,22 @@ export function dayAhead(cams: Extract<TodayCamsState, { status: 'ready' }>, now
     timeZone,
   })
   const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeZone })
+  const today = date.format(now)
+  return (ms: number): Pick<Hour, 'clock' | 'tomorrow'> => ({
+    clock: clock.format(ms),
+    // Where clocks run half an hour off, the current hour may have begun yesterday.
+    tomorrow: ms > now && date.format(ms) !== today,
+  })
+}
+
+/** `null` when the forecast is about to run out. */
+export function dayAhead(cams: Extract<TodayCamsState, { status: 'ready' }>, now: number): DayAhead | null {
+  const timeZone = zoneOf(cams.cityName, cams.countryCode)
+  const clockAt = clocksIn(timeZone, now)
 
   const left = hoursLeft(cams, now)
   if (left.length < FEWEST) return null
 
-  const today = date.format(now)
   return {
     city: cityName(cams.cityName),
     hours: left.map(({ ms, p50, p10, p90 }) => ({
@@ -48,9 +58,7 @@ export function dayAhead(cams: Extract<TodayCamsState, { status: 'ready' }>, now
       pm25: p50,
       tier: tierFromPm25(p50),
       range: rangeOf({ p10, p90 }),
-      clock: clock.format(ms),
-      // Where clocks run half an hour off, the current hour may have begun yesterday.
-      tomorrow: ms > now && date.format(ms) !== today,
+      ...clockAt(ms),
     })),
     timeZone,
   }

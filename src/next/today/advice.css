@@ -1,0 +1,58 @@
+/* What to do. It lies on the colour of the footer, which follows it. */
+.nx-advice {
+  background: var(--nx-floor);
+}
+
+.nx-advice-cases {
+  display: flex;
+  gap: 40px clamp(32px, 6vw, 96px);
+  margin-top: 48px;
+}
+
+.nx-advice article {
+  flex: 1;
+  max-width: 620px;
+  padding-top: 20px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-advice article > p,
+.nx-advice dt,
+.nx-advice-note {
+  color: var(--nx-ink-soft);
+}
+
+.nx-advice h3 {
+  gap: 12px;
+  margin-top: 8px;
+  font-size: var(--nx-fs-story);
+  font-weight: 560;
+}
+
+.nx-advice .nx-level::before {
+  width: 16px;
+  height: 16px;
+}
+
+.nx-advice dt {
+  margin-top: 20px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-advice dd {
+  font-size: var(--nx-fs-answer);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.nx-advice-note {
+  margin-top: 32px;
+  font-size: var(--nx-fs-small);
+}
+
+@media (max-width: 768px) {
+  .nx-advice-cases {
+    flex-direction: column;
+    margin-top: 32px;
+  }
+}

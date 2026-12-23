@@ -9,6 +9,8 @@ import { useTitle } from '../lib/useTitle'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
 import { MOST_SLICES } from '../scene/shader'
+import Advice from './Advice'
+import Scale from './Scale'
 import Slices, { type Slice } from './Slices'
 import Weather from './Weather'
 import './today.css'
@@ -25,7 +27,7 @@ function writeNow(now: number, lang: string, timeZone: string | undefined): stri
     .join(', ')
 }
 
-/** The next 24 hours at the reader's place, side by side in one view. */
+/** The next 24 hours at the reader's place in one view, and what there is to say about now. */
 export default function Today() {
   const t = useT()
   const lang = useLang((s) => s.lang)
@@ -147,6 +149,13 @@ export default function Today() {
           </div>
         )}
       </section>
+      {/* All of them, once it is clear which there are. */}
+      {location && open && said.analysis !== 'loading' && (
+        <>
+          <Scale location={location} city={city} said={said} ahead={ahead} now={now} />
+          <Advice said={said} city={city} />
+        </>
+      )}
     </>
   )
 }

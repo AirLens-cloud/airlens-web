@@ -1,0 +1,230 @@
+/* Every value on one scale. It ends at --top, and a thing on it stands at --at (µg/m³). */
+.nx-scale-head {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px clamp(32px, 6vw, 96px);
+  align-items: end;
+}
+
+.nx-scale-head .nx-lead {
+  margin: 0;
+}
+
+.nx-scale {
+  --top: 60;
+  --label: 250px;
+
+  position: relative;
+  margin-top: 56px;
+  padding-block: 32px;
+}
+
+/* A line where each level begins, its name above and where it ends below. */
+.nx-scale-levels {
+  position: absolute;
+  inset: 0 0 0 var(--label);
+}
+
+.nx-scale-levels > div {
+  --from: 0;
+  --to: 0;
+
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--from) / var(--top) * 100%);
+  width: calc((var(--to) - var(--from)) / var(--top) * 100%);
+}
+
+.nx-scale-levels > div::before {
+  position: absolute;
+  inset: 0 auto 32px 0;
+  border-left: 1px solid var(--nx-paper-line);
+  content: '';
+}
+
+.nx-scale-levels > :first-child::before {
+  border-color: var(--nx-ink);
+}
+
+/* What is too wide for its level goes to a second line, out of sight. */
+.nx-scale-levels p {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  height: 24px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  white-space: nowrap;
+}
+
+.nx-scale-levels p::before {
+  height: 100%;
+  content: '';
+}
+
+.nx-scale-levels p:first-child span {
+  padding-inline: 8px;
+}
+
+/* In the middle under the line, so half of it is past the level. */
+.nx-scale-levels p:nth-child(2) {
+  inset: auto -24px 0 0;
+  justify-content: flex-end;
+}
+
+.nx-scale-levels p:nth-child(2) span {
+  width: 48px;
+  text-align: center;
+}
+
+.nx-scale dl > div {
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  align-items: center;
+  min-height: 76px;
+}
+
+.nx-scale dt {
+  padding-right: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nx-scale dt small {
+  display: block;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  font-weight: 450;
+}
+
+.nx-scale dd {
+  position: relative;
+  height: 64px;
+}
+
+.nx-scale dd > * {
+  --at: 0;
+
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) / var(--top) * 100%);
+  transform: translate(-50%, -50%);
+}
+
+.nx-scale-mark {
+  width: 20px;
+  height: 20px;
+  border: 10px solid var(--nx-ink);
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-paper);
+}
+
+.nx-scale-mark[data-model='forecast'] {
+  border-width: 5px;
+}
+
+/* Half see-through: where many read the same it gets darker. */
+.nx-scale .nx-scale-station {
+  --aside: 0;
+
+  top: calc(12% + var(--aside) * 76%);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+  opacity: 0.5;
+}
+
+.nx-scale .nx-scale-range {
+  --to: 0;
+
+  width: calc((var(--to) - var(--at)) / var(--top) * 100%);
+  min-width: 8px;
+  height: 32px;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-gold);
+  transform: translateY(-50%);
+}
+
+.nx-scale-middle {
+  width: 4px;
+  height: 32px;
+  background: var(--nx-ink);
+}
+
+.nx-scale dd > b {
+  margin-left: 8px;
+  padding-inline: 4px;
+  background: var(--nx-paper);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.nx-scale .nx-scale-mark + b {
+  margin-left: 16px;
+  font-size: var(--nx-fs-value-small);
+  letter-spacing: -0.04em;
+}
+
+/* Only for screen readers. */
+.nx-scale b span {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.nx-scale dd > p {
+  left: 8px;
+  padding: 4px 8px;
+  background: var(--nx-paper);
+  color: var(--nx-ink-soft);
+  transform: translateY(-50%);
+}
+
+.nx-scale-notes {
+  max-width: 46em;
+  margin-top: 24px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+@media (max-width: 768px) {
+  .nx-scale-head {
+    grid-template-columns: 1fr;
+  }
+
+  .nx-scale {
+    --label: 0px;
+
+    margin-top: 40px;
+  }
+
+  .nx-scale dl > div {
+    grid-template-columns: 1fr;
+    padding-top: 8px;
+  }
+
+  /* On the lines, which it hides. */
+  .nx-scale dt {
+    position: relative;
+    justify-self: start;
+    padding-right: 8px;
+    background: var(--nx-paper);
+  }
+
+  .nx-scale dt small {
+    display: inline;
+    margin-left: 4px;
+  }
+
+  .nx-scale dd {
+    height: 56px;
+  }
+}

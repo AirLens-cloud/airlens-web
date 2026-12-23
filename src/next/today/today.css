@@ -37,6 +37,10 @@
 .nx-today-view {
   width: calc(min(100%, var(--nx-width)) - 48px);
   margin-inline: auto;
+}
+
+/* While nothing follows it but the footer. */
+.nx-today-view:last-child {
   padding-bottom: var(--nx-section);
 }
 

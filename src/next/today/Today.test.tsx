@@ -118,6 +118,7 @@ function layOut() {
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.stubGlobal('fetch', () => new Promise(() => {})) // the stations and the ranges
   Element.prototype.setPointerCapture = vi.fn()
   vi.mocked(fetchWeatherHours).mockResolvedValue(weather())
   useLang.setState({ lang: 'en' })
@@ -127,6 +128,7 @@ afterEach(() => {
   cleanup()
   useMotion.setState({ paused: false })
   Reflect.deleteProperty(Element.prototype, 'setPointerCapture')
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.mocked(fetchWeatherHours).mockReset()
   vi.useRealTimers()
@@ -352,6 +354,24 @@ describe('Today', () => {
     expect(find('.nx-slices-blank h2')!.textContent).toBe('We could not load the air in Seoul.')
     expect(notes()).toEqual([])
     expect(fetchWeatherHours).not.toHaveBeenCalled()
+  })
+
+  it('has every value and what to do below, once it is clear which there are', async () => {
+    const scale = () => screen.queryByRole('heading', { name: 'Every value on one scale' })
+    const { rerender } = await open(LOADING, forecast())
+    expect(scale()).toBeNull()
+    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useTodayCams).mockReturnValue(LOADING)
+    rerender(<Today />)
+    expect(scale()).toBeNull()
+    vi.mocked(useTodayCams).mockReturnValue(forecast())
+    rerender(<Today />)
+    expect(scale()).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Two values, two answers' })).toBeDefined()
+    vi.mocked(useTodayGrid).mockReturnValue(MISSING)
+    vi.mocked(useTodayCams).mockReturnValue(MISSING)
+    rerender(<Today />)
+    expect(scale()).toBeNull()
   })
 
   it('lays its words on haze by day and in shadow by night', async () => {

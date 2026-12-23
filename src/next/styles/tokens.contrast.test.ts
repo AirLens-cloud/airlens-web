@@ -69,9 +69,10 @@ describe('colours of the redesigned screens', () => {
   })
 
   it.each(['good', 'moderate', 'usg', 'unhealthy', 'very-unhealthy', 'hazardous'])(
-    'keeps a bar of the %s level apart from the paper',
+    'keeps the bars and dots of the %s level apart from what they stand on',
     (level) => {
       expect(contrast(`--nx-${level}`, '--nx-paper')).toBeGreaterThanOrEqual(3)
+      expect(contrast(`--nx-${level}`, '--nx-floor')).toBeGreaterThanOrEqual(3)
     },
   )
 
