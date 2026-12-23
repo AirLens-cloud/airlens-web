@@ -1,20 +1,25 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
- * Local server only. On the site, `public/_redirects` answers every `/next/…`
- * address with the redesign's start page; without this Vite would answer with
- * index.html, the current site.
+ * Local servers only (`npm run dev`, `npm run preview`). On the site,
+ * `public/_redirects` answers every `/next/…` address with the redesign's start
+ * page; without this Vite would answer with index.html, the current site.
  */
+const answerNext: Connect.NextHandleFunction = (req, _res, next) => {
+  if (req.url?.startsWith('/next/')) req.url = '/next.html'
+  next()
+}
+
 const nextScreens: Plugin = {
   name: 'next-screens',
   apply: 'serve',
   configureServer(server) {
-    server.middlewares.use((req, _res, next) => {
-      if (req.url?.startsWith('/next/')) req.url = '/next.html'
-      next()
-    })
+    server.middlewares.use(answerNext)
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(answerNext)
   },
 }
 

@@ -43,7 +43,8 @@ html[lang='ko'] body {
   word-break: keep-all;
 }
 
-html[lang='ko'] :is(h1, h2, h3) {
+/* :where() adds no weight, so a heading with spacing of its own keeps it. */
+:where(html[lang='ko']) :is(h1, h2, h3) {
   line-height: 1.18;
   letter-spacing: -0.045em;
 }

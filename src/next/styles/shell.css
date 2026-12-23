@@ -63,8 +63,11 @@
   transform: none;
 }
 
-/* A transform would tie the phone menu to the header instead of the screen. */
+/* Fixed: the page may have carried the header, and the button that closes the
+   menu, half off the top. Without a transform, which would tie the phone menu to
+   the header instead of the screen. */
 .nx-top[data-menu='open'] {
+  position: fixed;
   transform: none;
   transition: none;
 }
