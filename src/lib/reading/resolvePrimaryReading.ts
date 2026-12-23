@@ -63,6 +63,8 @@ export interface PrimaryReadingSecondary {
   distanceKm: number
   pm25: number
   tier: AqiTier
+  /** The hour `pm25` is for. The analysis above it is for a different hour. */
+  validTimeIso: string | null
   stale: boolean | null
 }
 
@@ -167,6 +169,7 @@ export function resolvePrimaryReading(input: PrimaryReadingInput): PrimaryReadin
             distanceKm: cams.distanceKm,
             pm25: cams.current,
             tier: cams.tier,
+            validTimeIso: cams.series24h[0]?.time ?? null,
             // `null` (no usable generation time) stays unknown, never "fresh".
             stale: cams.stale === null ? null : staleAt(cams.stale, ageAt(cams.updatedAt, nowMs)),
           }

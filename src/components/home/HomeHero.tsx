@@ -16,7 +16,12 @@ import type { CapsuleDataState } from '../fluid/capsule/useCapsuleData'
 import type { WeatherCity } from '../../lib/cityCatalog'
 import { DENIED_NOTICE, LOCATING_LABEL, type LocationSource } from '../../lib/location/resolveLocation'
 import type { PrimaryReading } from '../../lib/reading/resolvePrimaryReading'
-import { PRIMARY_READING_SOURCES, readingSourceLine, secondaryForecastLine } from '../../lib/reading/readingCopy'
+import {
+  adviceLevel,
+  PRIMARY_READING_SOURCES,
+  readingSourceLine,
+  secondaryForecastLine,
+} from '../../lib/reading/readingCopy'
 import { useSpring } from '../../motion/useSpring'
 import type { SpringConfig } from '../../motion/spring'
 
@@ -148,7 +153,8 @@ export default function HomeHero({
   const isStale = reading.stale
   const tierLabel = TIER_LABEL[reading.tier]
   const tintBand = reading.tier === 'unknown' ? undefined : TIER_TINT_BAND[reading.tier]
-  const actionSentence = ACTION_SENTENCE[reading.tier]
+  const advice = adviceLevel(reading)
+  const actionSentence = ACTION_SENTENCE[advice.tier]
   const value = Math.round(displayedValue)
 
   return (
@@ -293,7 +299,12 @@ export default function HomeHero({
           </span>
         </div>
 
-        {actionSentence ? <p className="home-hero__action">{actionSentence}</p> : null}
+        {actionSentence ? (
+          <p className="home-hero__action">
+            {actionSentence}
+            {advice.note ? ` ${advice.note}` : null}
+          </p>
+        ) : null}
 
         <TrustLine ageMs={reading.ageMs} dqss={reading.dqss} uncertainty={reading.uncertainty} />
       </div>

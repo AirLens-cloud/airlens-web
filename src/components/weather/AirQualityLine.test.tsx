@@ -121,6 +121,29 @@ describe('AirQualityLine — ready analysis reading', () => {
     )
   })
 
+  it('follows the city forecast, and says so, when that model is worse', () => {
+    // Arrange / Act
+    const { container } = renderLine(
+      analysisReading({
+        pm25: 8,
+        tier: 'good',
+        secondary: {
+          cityName: 'Seoul',
+          countryCode: 'KR',
+          distanceKm: 0,
+          pm25: 60,
+          tier: 'unhealthy',
+          validTimeIso: '2026-09-29T03:00:00Z',
+          stale: false,
+        },
+      }),
+    )
+    // Assert
+    const action = container.querySelector('.wx-aq-line__action')?.textContent
+    expect(action).not.toMatch(/great day/)
+    expect(action).toMatch(/^Consider a mask outdoors and limit exertion\. This follows the city forecast/)
+  })
+
   it('never words the model analysis as a measurement', () => {
     // Arrange / Act
     const { container } = renderLine(analysisReading())

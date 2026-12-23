@@ -4,7 +4,7 @@
 // headline names its own staleness separately from the analysis number's
 // (never silently inherited, never silently dropped).
 import { describe, it, expect } from 'vitest'
-import { readingSourceLine, secondaryForecastLine, staleReadingNote } from './readingCopy'
+import { adviceLevel, readingSourceLine, secondaryForecastLine, staleReadingNote } from './readingCopy'
 import type { PrimaryReadingReady, PrimaryReadingSecondary } from './resolvePrimaryReading'
 
 /** A ready reading with sane defaults — spreadable per test so each only
@@ -41,6 +41,7 @@ function secondaryReading(overrides: Partial<PrimaryReadingSecondary> = {}): Pri
     distanceKm: 12.3,
     pm25: 22.4,
     tier: 'moderate',
+    validTimeIso: '2026-08-26T11:00:00Z',
     stale: false,
     ...overrides,
   }
@@ -97,13 +98,13 @@ describe('readingSourceLine', () => {
 })
 
 describe('secondaryForecastLine', () => {
-  it('renders the CAMS city, country, rounded distance and rounded pm25', () => {
+  it('renders the CAMS city, country, rounded distance, rounded pm25 and the hour it is for', () => {
     // Arrange
     const sec = secondaryReading({ distanceKm: 12.3, pm25: 22.4 })
     // Act
     const line = secondaryForecastLine(sec)
     // Assert
-    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³')
+    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³ at 11:00 UTC')
   })
 
   it('appends "· stale" when the secondary is explicitly stale', () => {
@@ -112,7 +113,7 @@ describe('secondaryForecastLine', () => {
     // Act
     const line = secondaryForecastLine(sec)
     // Assert
-    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³ · stale')
+    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³ at 11:00 UTC · stale')
   })
 
   it('does not append "· stale" when the secondary is explicitly fresh', () => {
@@ -121,7 +122,7 @@ describe('secondaryForecastLine', () => {
     // Act
     const line = secondaryForecastLine(sec)
     // Assert
-    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³')
+    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³ at 11:00 UTC')
     expect(line).not.toContain('stale')
   })
 
@@ -131,8 +132,51 @@ describe('secondaryForecastLine', () => {
     // Act
     const line = secondaryForecastLine(sec)
     // Assert
-    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³')
+    expect(line).toBe('City forecast (CAMS) · Seoul, KR · 12 km · 22 µg/m³ at 11:00 UTC')
     expect(line).not.toContain('stale')
+  })
+})
+
+describe('adviceLevel', () => {
+  // Riyadh, 2026-12-23: the grid analysis said 7 and the city forecast 255.
+  const good = { pm25: 7, tier: 'good' } as const
+  const hazardous = { pm25: 255.2, tier: 'hazardous' } as const
+
+  it('follows the headline when there is no second model', () => {
+    expect(adviceLevel(readingReady(good))).toEqual({ tier: 'good', note: null })
+  })
+
+  it('follows the city forecast when it is worse, and says so with its value', () => {
+    // Act
+    const advice = adviceLevel(readingReady({ ...good, secondary: secondaryReading(hazardous) }))
+    // Assert
+    expect(advice.tier).toBe('hazardous')
+    expect(advice.note).toBe(
+      'This follows the city forecast (255 µg/m³, hazardous): the two models disagree, and it is the higher one.',
+    )
+  })
+
+  it('never lets a lower city forecast talk the headline down', () => {
+    expect(adviceLevel(readingReady({ ...hazardous, secondary: secondaryReading(good) }))).toEqual({
+      tier: 'hazardous',
+      note: null,
+    })
+  })
+
+  it('says nothing when both land on the same level', () => {
+    expect(adviceLevel(readingReady({ secondary: secondaryReading() })).note).toBeNull()
+  })
+
+  it('ignores a worse forecast for a city more than one grid cell away', () => {
+    // Busan, whose nearest feed city is Seoul, must not be warned about Seoul's air.
+    expect(adviceLevel(readingReady({ ...good, secondary: secondaryReading({ ...hazardous, distanceKm: 325 }) }))).toEqual({
+      tier: 'good',
+      note: null,
+    })
+  })
+
+  it('ignores a worse forecast that is stale', () => {
+    expect(adviceLevel(readingReady({ ...good, secondary: secondaryReading({ ...hazardous, stale: true }) })).tier).toBe('good')
   })
 })
 

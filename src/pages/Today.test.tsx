@@ -168,6 +168,23 @@ describe('Today page', () => {
     expect(getByText('Air is acceptable — most people can go about their day outside.')).toBeTruthy()
   })
 
+  it('answers and advises by the city forecast when it is worse than the grid headline', () => {
+    // Arrange — grid 8 (good), city forecast 60 (unhealthy).
+    openOnInsightTab()
+    mockGeo()
+    mockWeather()
+    mockGrid({ status: 'ready', pm25: 8, updatedAt: '2026-08-26T00:00:00Z', stale: false, distanceKm: 1 })
+    mockCams(camsReady({ current: 60, tier: 'unhealthy', updatedAt: new Date().toISOString() }))
+    // Act
+    const { container, queryByText } = render(<Today />)
+    // Assert — the headline stays 8 µg/m³ · Good; only the guidance follows the higher value.
+    expect(queryByText("It's a good day to be outside.")).toBeNull()
+    expect(container.querySelector('.today-answer__sentence')?.textContent).toMatch(/^Air is unhealthy/)
+    expect(container.querySelector('.today-answer')?.textContent).toMatch(/This follows the city forecast \(60 µg\/m³, unhealthy\)/)
+    expect(container.querySelector('.today-answer__meta')?.textContent).toMatch(/8 µg\/m³ PM2\.5 · Good/)
+    expect(container.querySelector('.today-what-next__general')?.textContent).toMatch(/keeping windows closed/)
+  })
+
   it('wraps the µg/m³ unit in a `.unit` span inside the Answer meta line — its ancestor is `.t-micro` (uppercase), which would otherwise render µ (U+00B5) as Greek capital Mu ("MG/M³", a 1000x unit misread jsdom cannot itself catch since text-transform is a CSS render effect, not a DOM text change)', () => {
     // Arrange
     openOnInsightTab()
