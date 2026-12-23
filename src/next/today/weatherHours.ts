@@ -28,7 +28,7 @@ export async function fetchWeatherHours(lat: number, lon: number): Promise<Weath
   const answer = (await ask()) ?? (await ask())
   const offset = answer?.utc_offset_seconds
   // The proxy also passes on an answer without hours.
-  if (!answer?.hourly?.time || offset === undefined) return 'failed'
+  if (!answer?.hourly?.time || typeof offset !== 'number') return 'failed'
   const { time, temperature_2m, wind_speed_10m, precipitation_probability } = answer.hourly
   return time.map((at, i) => {
     const wind = wind_speed_10m?.[i] ?? null

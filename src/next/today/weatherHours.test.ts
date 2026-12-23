@@ -45,8 +45,11 @@ describe('fetchWeatherHours', () => {
     expect(fetchWeather).toHaveBeenCalledTimes(2)
   })
 
-  it('does not guess at the clock of the place', async () => {
-    vi.mocked(fetchWeather).mockResolvedValue({ hourly: SEOUL.hourly })
+  it.each([undefined, null])('does not guess at the clock of the place: %s', async (offset) => {
+    vi.mocked(fetchWeather).mockResolvedValue({
+      hourly: SEOUL.hourly,
+      utc_offset_seconds: offset as never,
+    })
     expect(await fetchWeatherHours(37.57, 126.98)).toBe('failed')
   })
 
