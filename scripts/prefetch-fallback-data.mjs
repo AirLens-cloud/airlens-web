@@ -1,13 +1,14 @@
 #!/usr/bin/env -S node --experimental-strip-types
 /**
  * prefetch-fallback-data.mjs — populates the bundled static fallback files
- * (public/data/current-pm25-grid.json, public/data/predictions/cams_forecast.json,
+ * (public/data/current-pm25-grid.json, public/data/pm25-latest.v1.ndjson,
+ * public/data/predictions/cams_forecast.json,
  * public/data/weather/current/wind-{surface,850hpa}.json) from the HF live
  * dataset before every build.
  *
  * Why this exists: `src/api/gridSnapshot.ts`, `src/lib/today/forecastSource.ts`,
- * and `src/api/weather.ts` all cascade to these paths when the HF live fetch
- * fails, but nothing ever wrote the files — the fallback tier was silently
+ * `src/api/weather.ts` and `src/next/lib/analysis.ts` all cascade to these paths
+ * when the HF live fetch fails, but nothing ever wrote the files — the fallback tier was silently
  * inert. Worse, `public/_redirects`'s SPA catch-all (`/* /index.html 200`)
  * answers any missing `/data/*` path with 200 + the index.html shell, so a
  * missing fallback file used to fail as a JSON.parse() error deep in a
@@ -44,6 +45,10 @@ const FETCH_TIMEOUT_MS = 15_000
 
 const TARGETS = [
   { url: `${HF_LIVE_BASE}/aq-data/current-pm25-grid.json`, out: 'public/data/current-pm25-grid.json' },
+  {
+    url: `${HF_LIVE_BASE}/aq-data/timeline/pm25-latest.v1.ndjson`,
+    out: 'public/data/pm25-latest.v1.ndjson',
+  },
   { url: `${HF_LIVE_BASE}/aq-data/forecast.json`, out: 'public/data/predictions/cams_forecast.json' },
   ...WIND_LEVELS.map((level) => {
     const slug = windLevelSlug(level)
@@ -69,7 +74,8 @@ async function fetchOne({ url, out }) {
     }
     const text = await res.text()
     if (!text.trim()) throw new Error('empty response body')
-    JSON.parse(text) // throws on malformed JSON — validate before writing
+    // Throws on malformed JSON — validate before writing. NDJSON has one value per line.
+    for (const json of out.endsWith('.ndjson') ? text.trim().split('\n') : [text]) JSON.parse(json)
     await mkdir(dirname(dest), { recursive: true })
     await writeFile(dest, text)
     console.log(`ok    ${out}  (${(text.length / 1024).toFixed(0)} KB)`)

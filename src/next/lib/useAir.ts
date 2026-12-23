@@ -17,9 +17,8 @@ export function useAir() {
     analysis: location ? analysisAt(frame, location, now) : 'loading',
     forecast: forecastHere(cams, now),
   }
-  // The analysis leads (DESIGN.md §8), unless it is clear that only the other has a value.
-  const alone = said.analysis !== 'loading' && !known(said.analysis) && known(said.forecast)
-  const lead: Model = alone ? 'forecast' : 'analysis'
+  // The analysis leads (DESIGN.md §9-1-8), unless it is clear that it has no value here.
+  const lead: Model = said.analysis === 'loading' || known(said.analysis) ? 'analysis' : 'forecast'
 
   const fresh = known(said.forecast)?.stale === false
   const ahead = useMemo(

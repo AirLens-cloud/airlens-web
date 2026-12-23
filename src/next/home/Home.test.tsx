@@ -43,6 +43,8 @@ const analysis = (pm25: number, age = 5): Frame => ({
   columns: 4,
   tenths: new Int16Array(12).fill(pm25 * 10),
 })
+/** The cell that Tokyo lies in: the 180th meridian is closer to it than 90°E is. */
+const IN_TOKYO = 4
 
 /** The start of the hour that is `ahead` of this one. */
 const hourAhead = (ahead: number) =>
@@ -126,7 +128,7 @@ afterEach(() => {
 
 describe('First screen', () => {
   it('asks about no city, and draws no sky, until it knows the place', () => {
-    open('loading', LOADING, { choice: null, approx: { status: 'pending' } })
+    open(analysis(8), LOADING, { choice: null, approx: { status: 'pending' } })
     expect(question()).toBe('Can you see the air today?')
     expect(sky()).toBeUndefined()
     expect(reads()).toEqual(['– µg/m³Model analysis Loading…', '– µg/m³City forecast Loading…'])
@@ -165,7 +167,9 @@ describe('First screen', () => {
   })
 
   it('draws the haze, and explains the air, from the value the reader picks', () => {
-    open(analysis(8), forecast(60))
+    const frame = analysis(8)
+    frame.tenths[IN_TOKYO] = 120
+    open(frame, forecast(60))
     expect(meaning()).toBe(
       'GoodConsider limiting time outside.' +
         'The city forecast says 60, unhealthy. The advice follows the higher of the two. ' +
@@ -181,7 +185,7 @@ describe('First screen', () => {
     press('Tokyo')
     expect(question()).toBe('Can you see Tokyo today?')
     expect(radio(/Model analysis/).checked).toBe(true)
-    expect(sky()).toContain('of 8.')
+    expect(sky()).toContain('of 12.')
   })
 
   it('keeps the picked value when the rough place comes in after it', () => {
@@ -207,6 +211,10 @@ describe('First screen', () => {
   })
 
   it('leads with the forecast where there is no analysis, and names its city', () => {
+    open('failed', LOADING)
+    // Before it is in: later, the two would change places.
+    expect(reads()[0]).toContain('City forecast')
+    cleanup()
     open('failed', forecast(20, 'Incheon', 27.4))
     expect(sky()).toContain('of 20.')
     expect(reads()).toEqual([
@@ -377,11 +385,12 @@ describe('What is below the day ahead', () => {
   })
 
   it('stays, and follows, when the reader goes to another place', async () => {
-    open(analysis(8), forecast(20))
+    const frame = analysis(8)
+    frame.tenths[IN_TOKYO] = 120
+    open(frame, forecast(20))
     await come()
-    vi.mocked(useAnalysis).mockReturnValue('loading')
     press('Tokyo')
-    expect(below()).toBe('Tokyo no value')
+    expect(below()).toBe('Tokyo 12')
   })
 
   it('comes even where there is no value', async () => {

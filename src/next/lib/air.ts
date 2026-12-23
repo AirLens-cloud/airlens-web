@@ -55,7 +55,8 @@ export function analysisAt(
   if (typeof frame === 'string') return frame
   const pm25 = valueAt(frame, spot)
   if (pm25 === undefined) return 'too-far'
-  // Cells above 1,000 come empty. The clean air next to them is no value for the smoke.
+  // The cells above 1,000 come empty, and next to no others. The value of a cleaner one
+  // beside it would play down the smoke.
   if (pm25 === null || !isReportable(classifyPm25(pm25))) return 'beyond-scale'
   const ageMs = nowMs - frame.ms
   return { pm25, tier: tierFromPm25(pm25), ageMs, stale: staleAt(false, ageMs) }

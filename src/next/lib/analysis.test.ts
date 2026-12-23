@@ -1,5 +1,7 @@
+import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fetchAnalysis, valueAt, type Frame } from './analysis'
+import { clearResourceCache } from '../../lib/resourceCache'
+import { fetchAnalysis, useAnalysis, valueAt, type Frame } from './analysis'
 
 /** Two rows from 60°S on, a value every 90 degrees from the 180th meridian on. */
 const HEAD = {
@@ -16,11 +18,9 @@ const HEAD = {
 }
 const LINE = { frame: 1, base: null, steps: [12, 3, -16, 21, 0, 5, 380, -400] }
 
-const answer = (head: object, line: object) =>
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => new Response(`${JSON.stringify(head)}\n${JSON.stringify(line)}\n`)),
-  )
+const file = (head: object, line: object) => `${JSON.stringify(head)}\n${JSON.stringify(line)}\n`
+const answer = (...given: Parameters<typeof file>) =>
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(file(...given))))
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -48,16 +48,38 @@ it.each([
   ['a frame without a time', { ...HEAD, frames: [HEAD.frames[0], { validTime: '', leadHours: 0 }] }, LINE],
   ['a part of the cells', HEAD, { ...LINE, steps: LINE.steps.slice(1) }],
   ['no such frame', HEAD, { ...LINE, frame: 2 }],
+  ['what to add to another frame', HEAD, { ...LINE, base: 0 }],
 ])('does not take %s for the newest analysis', async (_, head, line) => {
   answer(head, line)
   expect(await fetchAnalysis()).toBe('failed')
 })
 
-it('says that it could not be loaded', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('gone', { status: 404 })))
-  expect(await fetchAnalysis()).toBe('failed')
+it('takes the copy that came with the site when the live file does not come', async () => {
+  const asked = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(file(HEAD, LINE), { status: 503 }))
+    .mockResolvedValueOnce(new Response(file(HEAD, LINE)))
+  vi.stubGlobal('fetch', asked)
+  expect(await fetchAnalysis()).toMatchObject({ columns: 4 })
+  expect(asked.mock.calls.map(([url]) => url)).toEqual([
+    expect.stringMatching(/^https:.+\/timeline\/pm25-latest\.v1\.ndjson$/),
+    '/data/pm25-latest.v1.ndjson',
+  ])
+})
+
+it('says that neither could be loaded', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
   expect(await fetchAnalysis()).toBe('failed')
+})
+
+it('is asked for once, however many parts of a page read it', async () => {
+  clearResourceCache()
+  answer(HEAD, LINE)
+  const { result } = renderHook(() => [useAnalysis(), useAnalysis()])
+  expect(result.current).toEqual(['loading', 'loading'])
+  await waitFor(() => expect(result.current[0]).toMatchObject({ columns: 4 }))
+  expect(result.current[1]).toBe(result.current[0])
+  expect(fetch).toHaveBeenCalledOnce()
 })
 
 it('finds the cell that a place lies in, all around the world', async () => {
