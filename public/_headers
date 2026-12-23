@@ -98,6 +98,9 @@
 /data/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=3600
 
+/mirror/data/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+
 # HTML entry point — must always revalidate to pick up new asset hashes
 /index.html
   Cache-Control: no-cache
