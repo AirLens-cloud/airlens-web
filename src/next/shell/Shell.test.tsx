@@ -1,15 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLang } from '../lib/lang'
+import { useMotion } from '../lib/motion'
 import { resolve } from '../routes'
 import Shell from './Shell'
 
 /** Sets the window width; returns a way to change it while the page is open. */
-function viewport(phone: boolean): (phone: boolean) => void {
+function viewport(phone: boolean, lessMotion = false): (phone: boolean) => void {
   let matches = phone
   const listeners = new Set<() => void>()
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
+      if (query === '(prefers-reduced-motion: reduce)') return lessMotion
       return matches && query === '(max-width: 768px)'
     },
     addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
@@ -94,6 +96,34 @@ describe('Shell', () => {
     expect(bar()).toBe('hidden')
     scrollTo(0)
     expect(bar()).toBe('top')
+  })
+})
+
+describe('Pause button', () => {
+  const button = () => screen.queryByRole('button', { name: /background motion/ })
+  afterEach(() => useMotion.setState({ onScreen: false, paused: false }))
+
+  it('is there only while a landscape can move', () => {
+    render(<Shell screen="home">x</Shell>)
+    expect(button()).toBeNull()
+    act(() => useMotion.setState({ onScreen: true }))
+    expect(button()).not.toBeNull()
+  })
+
+  it('has nothing to do where the system asks for less motion', () => {
+    viewport(false, true)
+    useMotion.setState({ onScreen: true })
+    render(<Shell screen="home">x</Shell>)
+    expect(button()).toBeNull()
+  })
+
+  it('pauses, and then offers to play', () => {
+    useMotion.setState({ onScreen: true })
+    render(<Shell screen="home">x</Shell>)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause background motion' }))
+    expect(useMotion.getState().paused).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Play background motion' }))
+    expect(useMotion.getState().paused).toBe(false)
   })
 })
 

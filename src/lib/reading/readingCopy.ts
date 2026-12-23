@@ -41,7 +41,7 @@ export function secondaryForecastLine(secondary: PrimaryReadingSecondary): strin
 
 /** One grid cell. A city forecast farther away than this is about another
  * place: it neither changes the advice for this one nor gives any. */
-const ADVICE_RADIUS_KM = 100
+export const ADVICE_RADIUS_KM = 100
 
 export interface AdviceLevel {
   /** `'unknown'` when no advice is given; `note` then says why. */

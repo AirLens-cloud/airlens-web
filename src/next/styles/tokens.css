@@ -12,14 +12,28 @@
   --nx-paper-line: #d3dde0;
   --nx-floor: #e5ecee;
   --nx-floor-line: #c7d3d7;
+  --nx-card: #ffffff;
+  --nx-glass: rgb(255 255 255 / 0.34); /* a button on the landscape */
+  --nx-glass-hover: rgb(255 255 255 / 0.6);
+  --nx-air: #cfd5d7; /* a covered sky; the canvas mixes the same colour */
   --nx-gold: #f4b942;
   --nx-mark: #ff5c00; /* the logo's crossbar and fire dots on the map, nothing else */
+
+  /* Air quality levels: for dots, bars and the map, never for text. */
+  --nx-good: #4f7a4f;
+  --nx-moderate: #b58a2e;
+  --nx-usg: #b86b2e;
+  --nx-unhealthy: #9f3a2e;
+  --nx-very-unhealthy: #6b1f1f;
+  --nx-hazardous: #4a1f4a;
 
   --nx-fs-small: 15px;
   --nx-fs-label: 16px;
   --nx-fs-body: 17px;
   --nx-fs-menu: 34px;
+  --nx-fs-question: clamp(34px, 4.3vw, 62px);
   --nx-fs-title: clamp(34px, 4.6vw, 66px);
+  --nx-fs-value: 78px;
 
   --nx-width: 1440px;
   --nx-gutter: clamp(20px, 3.9vw, 56px);
@@ -27,7 +41,11 @@
   --nx-bar-room: 88px; /* what a screen without a scene leaves above itself */
   --nx-tap: 44px;
 
+  --nx-r-panel: 28px;
   --nx-r-pill: 999px;
+
+  /* Only under what lies on a landscape. */
+  --nx-shadow: 0 1px 1px rgb(19 33 43 / 0.05), 0 24px 60px -18px rgb(19 33 43 / 0.34);
 
   --nx-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
@@ -35,6 +53,7 @@
 @media (max-width: 768px) {
   :root {
     --nx-fs-body: 16px;
+    --nx-fs-value: 64px;
     --nx-bar-room: 72px;
   }
 }

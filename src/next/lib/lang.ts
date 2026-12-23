@@ -5,29 +5,17 @@
  * Korean), then the last choice made in this browser, then English.
  */
 import { create } from 'zustand'
+import { recall, remember } from './memory'
 
 export type Lang = 'en' | 'ko'
+
+/** Ready for `t(...)`. */
+export type Both = [en: string, ko: string]
 
 const STORAGE_KEY = 'airlens-lang'
 
 const asLang = (value: string | null): Lang | null =>
   value === 'en' || value === 'ko' ? value : null
-
-function stored(): Lang | null {
-  try {
-    return asLang(window.localStorage.getItem(STORAGE_KEY))
-  } catch {
-    return null
-  }
-}
-
-function store(lang: Lang): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, lang)
-  } catch {
-    // Storage blocked: the choice lasts until this page is left.
-  }
-}
 
 /** Tells the browser and screen readers, and keeps the address shareable. */
 function announce(lang: Lang): void {
@@ -46,7 +34,7 @@ interface LangState {
 export const useLang = create<LangState>((set) => ({
   lang: 'en',
   choose: (lang) => {
-    store(lang)
+    remember(STORAGE_KEY, lang)
     announce(lang)
     set({ lang })
   },
@@ -59,10 +47,10 @@ export const useLang = create<LangState>((set) => ({
  */
 export function startLang(returning = false): void {
   const asked = asLang(new URLSearchParams(window.location.search).get('lang'))
-  const last = stored()
+  const last = asLang(recall(STORAGE_KEY))
   const lang = (returning ? (last ?? asked) : (asked ?? last)) ?? 'en'
   // Links inside the site do not carry the language, so it has to stick.
-  if (lang === asked) store(lang)
+  if (lang === asked) remember(STORAGE_KEY, lang)
   announce(lang)
   useLang.setState({ lang })
 }

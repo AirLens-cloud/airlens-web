@@ -1,0 +1,139 @@
+/* The first screen: the question in the sky, the value on the ground. */
+.nx-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  min-height: 100svh;
+  padding-block: clamp(88px, 12.2svh, 128px) 24px;
+  background: var(--nx-air);
+}
+
+.nx-ask {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.nx-ask h1 {
+  font-size: var(--nx-fs-question);
+}
+
+.nx-ask-side {
+  flex: none;
+  width: 372px;
+  padding-top: 12px;
+  font-size: var(--nx-fs-small);
+  font-weight: 520;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.nx-value {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px clamp(32px, 6vw, 96px);
+  width: calc(min(100%, var(--nx-width)) - 48px);
+  margin-inline: auto;
+  padding: 24px 32px;
+  border-radius: var(--nx-r-panel);
+  background: var(--nx-card);
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-value h2 {
+  font-size: var(--nx-fs-small);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+.nx-value-number {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1;
+}
+
+.nx-value-number b {
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-value);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  /* Digits of equal width leave air at the edge: line them up with the text. */
+  margin-left: -0.05em;
+}
+
+.nx-value-about {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+.nx-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-body);
+  font-weight: 600;
+}
+
+.nx-level::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: var(--nx-r-pill);
+  background: var(--level);
+}
+
+.nx-level[data-level='good'] {
+  --level: var(--nx-good);
+}
+
+.nx-level[data-level='moderate'] {
+  --level: var(--nx-moderate);
+}
+
+.nx-level[data-level='usg'] {
+  --level: var(--nx-usg);
+}
+
+.nx-level[data-level='unhealthy'] {
+  --level: var(--nx-unhealthy);
+}
+
+.nx-level[data-level='very-unhealthy'] {
+  --level: var(--nx-very-unhealthy);
+}
+
+.nx-level[data-level='hazardous'] {
+  --level: var(--nx-hazardous);
+}
+
+@media (max-width: 768px) {
+  .nx-stage {
+    padding-block: 72px 12px;
+  }
+
+  .nx-ask {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .nx-ask-side {
+    width: auto;
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .nx-value {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    width: calc(100% - 24px);
+    padding: 20px;
+  }
+}

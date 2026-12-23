@@ -1,0 +1,318 @@
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { useRef } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useMotion } from '../lib/motion'
+import type { PictureName } from './pictures'
+import Sky from './Sky'
+
+let decode: () => Promise<void>
+let pictures: number
+/** What the observers of the scene are told: on or off the screen, and a new size. */
+let show: (isIntersecting: boolean) => void
+let resize: () => void
+
+/** Graphics that accept everything. `given` is what the shader was last told. */
+function fakeGraphics() {
+  const given: Record<string, number> = {}
+  const drawArrays = vi.fn()
+  const loseContext = vi.fn()
+  const known: Record<string, unknown> = {
+    drawArrays,
+    getExtension: () => ({ loseContext }),
+    getUniformLocation: (_program: unknown, name: string) => name,
+    uniform1f: (name: string, value: number) => (given[name] = value),
+    uniform4f: (name: string, left: number) => (given[name] = left),
+  }
+  const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
+  const pen = {
+    measureText: () => ({ width: 244, actualBoundingBoxAscent: 72, actualBoundingBoxDescent: 1 }),
+    scale: () => {},
+    fillText: () => {},
+  }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) =>
+    type === 'webgl2' ? gl : pen) as never)
+  return { given, drawArrays, loseContext }
+}
+
+const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
+const offersPause = () => useMotion.getState().onScreen
+const canvas = () => document.querySelector('canvas')
+
+function Stage({ pm25, picture = 'hills' }: { pm25: number | null; picture?: PictureName }) {
+  const text = useRef<HTMLDivElement>(null)
+  return (
+    <>
+      <Sky picture={picture} word="Seoul" pm25={pm25} text={text} label="A landscape" />
+      <div ref={text}>Can you see Seoul today?</div>
+    </>
+  )
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  decode = () => Promise.resolve()
+  pictures = 0
+  const observer = (listen: (tell: (entries: object[]) => void) => void) =>
+    class {
+      constructor(tell: (entries: object[]) => void) {
+        listen(tell)
+      }
+      observe() {}
+      disconnect() {}
+    }
+  vi.stubGlobal(
+    'IntersectionObserver',
+    observer((tell) => (show = (isIntersecting) => tell([{ isIntersecting }]))),
+  )
+  vi.stubGlobal(
+    'ResizeObserver',
+    observer((tell) => (resize = () => tell([]))),
+  )
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  vi.stubGlobal(
+    'Image',
+    class {
+      decode = () => {
+        pictures += 1
+        return decode()
+      }
+    },
+  )
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { load: vi.fn(() => Promise.resolve([])) },
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  useMotion.setState({ paused: false })
+  Reflect.deleteProperty(document, 'fonts')
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+describe('Sky without graphics', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  })
+
+  it('is a still picture under a veil that thickens with the value', () => {
+    const { container, rerender } = render(<Stage pm25={10} />)
+    const veil = container.querySelector<HTMLElement>('.nx-sky-veil')!
+    const light = Number(veil.style.opacity)
+    rerender(<Stage pm25={150} />)
+    expect(light).toBeGreaterThan(0)
+    expect(Number(veil.style.opacity)).toBeGreaterThan(light)
+    expect(Number(veil.style.opacity)).toBeLessThan(1)
+    expect(veil.dataset.covered).toBeUndefined()
+    expect(screen.getByRole('img', { name: 'A landscape' }).querySelector('img')).not.toBeNull()
+  })
+
+  it('is covered while there is no value', () => {
+    const { container } = render(<Stage pm25={null} />)
+    const veil = container.querySelector<HTMLElement>('.nx-sky-veil')!
+    expect(veil.dataset.covered).toBe('true')
+    expect(veil.style.opacity).toBe('1')
+  })
+
+  it('has nothing to pause', async () => {
+    render(<Stage pm25={10} />)
+    await pass(1)
+    expect(canvas()).toBeNull()
+    expect(offersPause()).toBe(false)
+  })
+})
+
+describe('Sky with graphics', () => {
+  it('moves a canvas over the still once the picture has loaded', async () => {
+    const { given } = fakeGraphics()
+    render(<Stage pm25={40} />)
+    expect(canvas()).toBeNull()
+    await pass(10)
+    expect(canvas()).not.toBeNull()
+    expect(offersPause()).toBe(true)
+    expect(given).toMatchObject({ uPm25: 40, uCover: 0, uInk: 1 })
+    const { uTime } = given
+    await pass(1)
+    expect(given.uTime - uTime).toBeCloseTo(1, 1)
+  })
+
+  it('opens on clear air when the value comes after the picture', async () => {
+    const { given } = fakeGraphics()
+    const { rerender } = render(<Stage pm25={null} />)
+    await pass(1)
+    expect(given.uCover).toBe(1)
+    rerender(<Stage pm25={90} />)
+    await pass(0.4)
+    expect(given.uCover).toBeLessThan(1)
+    expect(given.uPm25).toBe(2)
+    await pass(1)
+    expect(given.uPm25).toBeGreaterThan(2)
+    expect(given.uPm25).toBeLessThan(90)
+    await pass(10)
+    expect(given).toMatchObject({ uPm25: 90, uCover: 0 })
+  })
+
+  it('takes over from the still as it is when the value was there first', async () => {
+    const { given } = fakeGraphics()
+    render(<Stage pm25={90} />)
+    await pass(0.05)
+    expect(given).toMatchObject({ uPm25: 90, uCover: 0 })
+  })
+
+  it('loads picture and letters once, however often the view changes meanwhile', async () => {
+    decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
+    fakeGraphics()
+    const { rerender } = render(<Stage pm25={null} />)
+    rerender(<Stage pm25={90} />)
+    await pass(3)
+    expect(canvas()).not.toBeNull()
+    expect(pictures).toBe(2) // the picture and its depth
+    expect(document.fonts.load).toHaveBeenCalledOnce()
+  })
+
+  it('fades in, unless the reader has paused it', async () => {
+    fakeGraphics()
+    const { unmount } = render(<Stage pm25={40} />)
+    await pass(1)
+    expect(canvas()!.style.animation).toBe('')
+    unmount()
+    useMotion.setState({ paused: true })
+    const { container } = render(<Stage pm25={40} />)
+    await pass(1)
+    expect(canvas()!.style.animation).toBe('none')
+    expect(container.querySelector<HTMLElement>('.nx-sky-veil')!.style.transition).toBe('none')
+    // Playing again must not make it fade in a second time.
+    act(() => useMotion.setState({ paused: false }))
+    await pass(1)
+    expect(canvas()!.style.animation).toBe('none')
+  })
+
+  it('draws nothing off the screen, and fits a new size once it is back', async () => {
+    const { drawArrays } = fakeGraphics()
+    render(<Stage pm25={40} />)
+    await pass(10)
+    act(() => show(false))
+    await pass(1)
+    drawArrays.mockClear()
+    canvas()!.width = 7
+    act(() => resize())
+    await pass(1)
+    expect(drawArrays).not.toHaveBeenCalled()
+    act(() => show(true))
+    await pass(1)
+    expect(drawArrays).toHaveBeenCalled()
+    expect(canvas()!.width).not.toBe(7)
+  })
+
+  it('fits a new size while paused', async () => {
+    fakeGraphics()
+    useMotion.setState({ paused: true })
+    render(<Stage pm25={40} />)
+    await pass(1)
+    canvas()!.width = 7
+    act(() => resize())
+    await pass(1)
+    expect(canvas()!.width).not.toBe(7)
+  })
+
+  it.each([
+    [390, 844, 2, 585],
+    [1440, 900, 1, 1440],
+    [2560, 1440, 2, 2667],
+    [3840, 2160, 1, 2667],
+  ])('draws no more pixels than it needs on a %d by %d screen', async (width, height, density, drawn) => {
+    fakeGraphics()
+    vi.stubGlobal('devicePixelRatio', density)
+    vi.spyOn(HTMLDivElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width,
+      height,
+    } as DOMRect)
+    render(<Stage pm25={40} />)
+    await pass(1)
+    expect(canvas()!.width).toBe(drawn)
+    expect(canvas()!.width / canvas()!.height).toBeCloseTo(width / height, 2)
+  })
+
+  it('leaves the old picture where it is until the next one covers it', async () => {
+    const { given } = fakeGraphics()
+    // The still jumps to where the next picture goes as soon as it is asked for.
+    vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLImageElement,
+    ) {
+      return { left: this.src.includes('hills') ? -700 : -240, top: 0, width: 1600, height: 900 } as DOMRect
+    })
+    const { rerender } = render(<Stage pm25={40} />)
+    await pass(10)
+    act(() => useMotion.setState({ paused: true })) // no sway
+    await pass(1)
+    expect(given.uFrame).toBe(-700)
+    act(() => useMotion.setState({ paused: false }))
+
+    rerender(<Stage pm25={40} picture="plain" />)
+    act(() => resize()) // the question now takes another line
+    await pass(0.1)
+    expect(given.uCover).toBeLessThan(0.9)
+    expect(given.uFrame).toBeCloseTo(-700, -1)
+    await pass(10)
+    expect(given.uFrame).toBeCloseTo(-240, -1)
+  })
+
+  it('stands still while paused, and still shows a new value', async () => {
+    const { given, drawArrays } = fakeGraphics()
+    const { rerender } = render(<Stage pm25={40} />)
+    await pass(10)
+    act(() => useMotion.setState({ paused: true }))
+    await pass(1)
+    drawArrays.mockClear()
+    await pass(10)
+    expect(drawArrays).not.toHaveBeenCalled()
+
+    const { uTime, uSway } = given
+    rerender(<Stage pm25={90} />)
+    await pass(1)
+    expect(given).toMatchObject({ uPm25: 90, uCover: 0, uTime, uSway })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('goes back to the still when the graphics are lost', async () => {
+    fakeGraphics()
+    const { container } = render(<Stage pm25={40} />)
+    await pass(1)
+    act(() => void canvas()!.dispatchEvent(new Event('webglcontextlost')))
+    await pass(1)
+    expect(canvas()).toBeNull()
+    expect(offersPause()).toBe(false)
+    expect(container.querySelector('.nx-sky img')).not.toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('goes back to the still when the picture cannot be loaded', async () => {
+    decode = () => Promise.reject(new Error('404'))
+    fakeGraphics()
+    render(<Stage pm25={40} />)
+    expect(offersPause()).toBe(true)
+    await pass(1)
+    expect(canvas()).toBeNull()
+    expect(offersPause()).toBe(false)
+  })
+
+  it('lets go of the graphics and the clock when the reader leaves', async () => {
+    const { loseContext } = fakeGraphics()
+    const { unmount } = render(<Stage pm25={40} />)
+    await pass(1)
+    expect(loseContext).not.toHaveBeenCalled()
+    unmount()
+    expect(loseContext).toHaveBeenCalledOnce()
+    expect(offersPause()).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

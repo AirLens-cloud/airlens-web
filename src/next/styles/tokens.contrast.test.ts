@@ -30,6 +30,9 @@ describe('colours of the redesigned screens', () => {
     ['--nx-ink-soft', '--nx-floor'],
     ['--nx-paper', '--nx-ink'],
     ['--nx-paper', '--nx-ink-hover'],
+    ['--nx-ink', '--nx-card'],
+    ['--nx-ink-soft', '--nx-card'],
+    ['--nx-ink', '--nx-air'],
   ])('%s on %s reads as small text', (text, ground) => {
     expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5)
   })

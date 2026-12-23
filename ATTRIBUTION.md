@@ -48,6 +48,16 @@ code, not just with this deployment.
 | `public/textures/earth-land-mask.png` | [Solar System Scope](https://www.solarsystemscope.com/textures/) — inverted from their `8k_earth_specular_map` | CC BY 4.0 | Textures by Solar System Scope (solarsystemscope.com), CC BY 4.0. Source and licence were stated in the commit that introduced the mask (`fix(globe): replace incomplete country-mask with Solar System Scope land mask`); confirmed by near-perfect inverse pixel correlation (r ≈ −0.99999996) against the specular map, and independently by fetching Solar System Scope's own licence page. |
 | `public/textures/earth-night-2k.jpg` | NASA Black Marble 2016 (city lights) | Public Domain (U.S. Government work) | NASA Black Marble 2016. Already credited in code (`src/lib/config/globe-presets.ts:99`) — listed here so the table matches what ships. |
 
+**AI-made scenes**
+
+Made by AirLens on 2026-12-23. They show no real place, and a screen that uses
+one says so next to it (DESIGN.md §9-1).
+
+| File | Made with | License of the tools |
+|---|---|---|
+| `src/next/scene/pictures/{hills,plain}.webp` | FLUX.2 [klein] 4B, then Wan2.2 I2V-A14B with Wan2.2-Lightning, enlarged with Real-ESRGAN general-x4v3 | Apache-2.0; Real-ESRGAN BSD-3-Clause |
+| `src/next/scene/pictures/{hills,plain}-depth.webp` | Distances estimated from the scenes with Depth Anything V2 Small | Apache-2.0 |
+
 ## Fonts bundled and redistributed
 
 All under the SIL Open Font License 1.1, which permits redistribution as part of

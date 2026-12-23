@@ -1,0 +1,80 @@
+/** The big name behind the hills: where it goes, and a picture of it. */
+
+/** Left, top, width and height in CSS pixels. */
+export type Frame = [left: number, top: number, width: number, height: number]
+
+/** The part of the sky the name can have. */
+export interface Room {
+  left: number
+  width: number
+  /** Below the text over the sky. */
+  top: number
+  /** The skyline. */
+  ridge: number
+  centred: boolean
+}
+
+/** What a word covers when it is set at a size of one pixel. */
+export interface Ink {
+  width: number
+  /** Above and below the line it is written on. */
+  ascent: number
+  descent: number
+}
+
+/** Any smaller, and the name is a smudge on the ridge (CSS pixels). */
+const SMALLEST = 24
+
+/** As large as the room allows, with its foot behind the hills. */
+export function placeWord(word: string, ink: Ink, room: Room) {
+  // Latin letters may stand knee-deep. A Korean syllable carries a consonant at
+  // its foot and turns into another one without it, so only its edge is hidden.
+  const sink = /[가-힣]/.test(word) ? 0.05 - ink.descent : 0.13
+  const largest = Math.min((room.ridge - room.top) / (ink.ascent - sink), room.width / ink.width)
+  const size = largest < SMALLEST ? 0 : largest
+  return {
+    size,
+    left: room.left + (room.centred ? (room.width - ink.width * size) / 2 : 0),
+    baseline: room.ridge + size * sink,
+  }
+}
+
+const font = (size: number) => `700 ${size}px "Wanted Sans Variable", system-ui, sans-serif`
+
+/** Korean comes in many small font files: this fetches the ones `word` needs. */
+export async function loadWordFont(word: string): Promise<void> {
+  // Without them the name is drawn in the system font.
+  await document.fonts.load(font(100), word).catch(() => {})
+}
+
+/** Draws `word` on `canvas` at `scale` pixels per CSS pixel; returns where it goes. */
+export function drawWord(canvas: HTMLCanvasElement, word: string, room: Room, scale: number): Frame {
+  const pen = canvas.getContext('2d')!
+  const setFont = (size: number) => {
+    pen.font = font(size)
+    pen.letterSpacing = `${size * -0.04}px`
+  }
+  setFont(100)
+  const ink = pen.measureText(word)
+  const { size, left, baseline } = placeWord(
+    word,
+    {
+      width: ink.width / 100,
+      ascent: ink.actualBoundingBoxAscent / 100,
+      descent: ink.actualBoundingBoxDescent / 100,
+    },
+    room,
+  )
+
+  const margin = size * 0.08
+  const above = (size * ink.actualBoundingBoxAscent) / 100 + margin
+  const width = (size * ink.width) / 100 + margin * 2
+  const height = above + (size * ink.actualBoundingBoxDescent) / 100 + margin
+  // Setting the size also wipes the canvas and its settings.
+  canvas.width = Math.max(1, Math.round(width * scale))
+  canvas.height = Math.max(1, Math.round(height * scale))
+  pen.scale(scale, scale)
+  setFont(size)
+  pen.fillText(word, margin, above)
+  return [left - margin, baseline - above, width, height]
+}
