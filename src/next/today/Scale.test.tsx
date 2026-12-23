@@ -337,6 +337,15 @@ describe('Scale', () => {
     cleanup()
     await open({ ranges: async () => band(undefined, undefined, '') })
     expect(later()).toEqual([['Later Forecast range', 'None that we can show now']])
+    cleanup()
+    await open({
+      ranges: async () => {
+        const file = band()
+        if (file.ok) file.data.cities = []
+        return file
+      },
+    })
+    expect(notes()).toBe('PM2.5 in µg/m³. The stations come through OpenAQ.')
   })
 
   it('has the ranges of the city that the forecast is for, and says which', async () => {

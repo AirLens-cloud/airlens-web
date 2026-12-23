@@ -272,6 +272,7 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
           t(' The stations come through OpenAQ.', ' 관측 지점 값은 OpenAQ에서 받습니다.')}
         {typeof band !== 'string' &&
           ranges.length === 0 &&
+          band.cities.length > 0 &&
           t(
             ` So far we forecast ${band.cities.length} cities ourselves.`,
             ` 직접 만든 예측은 아직 ${band.cities.length}개 도시에만 있습니다.`,
