@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTodayCams, type TodayCamsState } from '../../hooks/useTodayCams'
 import { useTodayGrid, type TodayGridState } from '../../hooks/useTodayGrid'
@@ -6,11 +7,19 @@ import { tierFromPm25 } from '../../lib/reading/tier'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
 import { useLang } from '../lib/lang'
 import { startScene } from '../scene/scene'
+import type Below from './Below'
 import Home from './Home'
 
 vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: vi.fn() }))
 vi.mock('../../hooks/useTodayCams', () => ({ useTodayCams: vi.fn() }))
 vi.mock('../scene/scene', { spy: true })
+vi.mock('./Below', () => ({
+  default: ({ city, analysis }: ComponentProps<typeof Below>) => (
+    <p data-testid="below">
+      {city?.[0]} {analysis?.pm25 ?? 'no value'}
+    </p>
+  ),
+}))
 vi.mock('../../lib/cityCatalog', () => ({
   loadCityCatalog: () => new Promise(() => {}),
   filterCities: () => [],
@@ -80,7 +89,24 @@ const meaning = () => document.querySelector('.nx-meaning')!.textContent
 const radio = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name })
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
+/** What waits for the reader to come near, with a way to come. */
+const waiting: { near: IntersectionObserverInit; come: (isIntersecting: boolean) => void }[] = []
+
+class Watch {
+  constructor(tell: IntersectionObserverCallback, near: IntersectionObserverInit) {
+    const come = (isIntersecting: boolean) =>
+      tell([{ isIntersecting } as IntersectionObserverEntry], this as never)
+    waiting.push({ near, come })
+  }
+  observe() {}
+  disconnect() {
+    waiting.length = 0
+  }
+}
+
 beforeEach(() => {
+  waiting.length = 0
+  vi.stubGlobal('IntersectionObserver', Watch)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   Element.prototype.scrollIntoView = vi.fn()
   useLang.setState({ lang: 'en' })
@@ -242,6 +268,14 @@ describe('First screen', () => {
     open({ ...analysis(15_868), plausibility } as TodayGridState, forecast(8))
     expect(reads()[1]).toBe('– µg/m³Model analysis Off our scale, so not used')
     expect(meaning()).toMatch(/^GoodThe other model is off the top of our scale\. Check a local source/)
+    cleanup()
+    // The advice is about the other value then, so the age of an old one is next to it.
+    open({ ...analysis(15_868), plausibility } as TodayGridState, {
+      ...forecast(8, 'Seoul', 3, 60),
+      stale: true,
+    } as TodayCamsState)
+    expect(meaning()).toMatch(/^GoodThe other model is off the top of our scale\./)
+    expect(reads()[0]).toBe('8 µg/m³City forecast made 3 days ago')
   })
 
   it('reads the same in Korean', () => {
@@ -312,6 +346,44 @@ describe('The day ahead under the first screen', () => {
       expect(day()).toBeUndefined()
       cleanup()
     }
+  })
+})
+
+describe('What is below the day ahead', () => {
+  const below = () => screen.queryByTestId('below')?.textContent
+  const come = async (near = true) => act(async () => waiting.at(-1)?.come(near))
+
+  it('comes when both values are in and the reader is near', async () => {
+    for (const [grid, cams] of [
+      [LOADING, forecast(20)],
+      [analysis(8), LOADING],
+    ] as const) {
+      open(grid, cams)
+      expect(waiting).toEqual([])
+      cleanup()
+    }
+    open(analysis(8), forecast(20))
+    await come(false)
+    expect(below()).toBeUndefined()
+    // A screen and a half ahead, so that it is there before the reader is.
+    expect(waiting[0].near.rootMargin).toBe('150%')
+    await come()
+    expect(below()).toBe('Seoul 8')
+    expect(waiting).toEqual([])
+  })
+
+  it('stays, and follows, when the reader goes to another place', async () => {
+    open(analysis(8), forecast(20))
+    await come()
+    vi.mocked(useTodayGrid).mockReturnValue(LOADING)
+    press('Tokyo')
+    expect(below()).toBe('Tokyo no value')
+  })
+
+  it('comes even where there is no value', async () => {
+    open(MISSING, MISSING)
+    await come()
+    expect(below()).toBe('Seoul no value')
   })
 })
 

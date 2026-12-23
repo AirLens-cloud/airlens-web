@@ -267,6 +267,10 @@
   letter-spacing: -0.01em;
 }
 
+.nx-foot p + p {
+  margin-top: 8px;
+}
+
 .nx-foot li a {
   display: inline-block;
   padding-block: 4px;

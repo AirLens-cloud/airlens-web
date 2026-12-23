@@ -137,6 +137,21 @@ describe('fetchBlogPostBySlug', () => {
 })
 
 describe('mapPost — field derivation', () => {
+  it("keeps the writer's own title and summaries in both languages", () => {
+    const own = { title_en: 'Cleaner air', dek_ko: '요약', dek_en: 'A summary' }
+    expect(__test.mapPost({ ...REAL_POST, ...own })).toMatchObject({
+      titleEn: 'Cleaner air',
+      dekKo: '요약',
+      dekEn: 'A summary',
+    })
+    // Older posts have none, and an empty one is none.
+    expect(__test.mapPost({ ...REAL_POST, dek_en: ' ' })).toMatchObject({
+      titleEn: null,
+      dekKo: null,
+      dekEn: null,
+    })
+  })
+
   it('coerces an unrecognized topic to news-review rather than a real bucket', () => {
     const mapped = __test.mapPost({ ...REAL_POST, topic: 'not-a-real-topic' })
     expect(mapped?.topic).toBe('news-review')
