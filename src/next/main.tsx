@@ -16,7 +16,7 @@ if (place.kind === 'moved') {
 } else {
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
   startLang(visit?.type === 'back_forward')
-  scrollBack(visit?.type === 'reload' || visit?.type === 'back_forward')
+  scrollBack(visit?.type)
   // Back can also bring the whole page out of memory, just as it was left.
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) startLang(true)

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore } from '../../store/locationChoiceStore'
+import Boundary from './Boundary'
 import Home from './Home'
 
 vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: () => ({ status: 'missing' }) }))
@@ -44,4 +45,21 @@ it('says that the rest did not load, and loads the page again when asked', async
   vi.stubGlobal('location', { reload })
   fireEvent.click(notice.querySelector('button')!)
   expect(reload).toHaveBeenCalledOnce()
+})
+
+it('stands in for a part that breaks while it is drawn, and for that part only', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const Broken = () => {
+    throw new RangeError('Invalid time value')
+  }
+  render(
+    <>
+      <h1>28 µg/m³</h1>
+      <Boundary>
+        <Broken />
+      </Boundary>
+    </>,
+  )
+  expect(screen.getByRole('alert')).toBeDefined()
+  expect(screen.getByRole('heading')).toBeDefined()
 })

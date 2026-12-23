@@ -23,31 +23,26 @@ function aboutStations(near: Nearby[] | 'loading' | 'failed', city: Both | null)
   if (near === 'failed') {
     return ['Their readings could not be loaded.', '잰 값을 불러오지 못했습니다.']
   }
+  const [name, nameKo] = city ?? ['this place', '이곳']
   const count = near.length
   if (count === 0) {
-    const [name, nameKo] = city ?? ['this place', '이곳']
     return [
-      `We have no reading from any near ${name}, so this part stays empty.`,
-      `${nameKo} 가까이에서 들어온 값이 없어 이 칸을 비워 둡니다.`,
+      `We have no reading from any near ${name}, so this part stays empty. For now our readings come from South Korea only.`,
+      `${nameKo} 가까이에서 들어온 값이 없어 이 칸을 비워 둡니다. 지금은 한국의 지점 값만 받고 있습니다.`,
     ]
   }
   const values = near.map(({ pm25 }) => pm25)
   const low = writeValue(Math.min(...values))
   const high = writeValue(Math.max(...values))
-  const here: Both = [
-    `${city ? `${city[0]} has` : 'There are'} ${count} of them within ${REACH_KM}\u00a0km`,
-    `${city ? `${city[1]}에는` : '여기서는'} ${REACH_KM}km 안에 ${count}곳이 있고`,
+  const [read, readKo] = low === high ? [low, low] : [`${low} to ${high}`, `${low}~${high}`]
+  const [from, sameHour, sameHourKo] =
+    count === 1
+      ? ['a reading from one', '', '']
+      : [`readings from ${count}`, ' in the same hour', '같은 시각에 ']
+  return [
+    `We have ${from} of them within ${REACH_KM}\u00a0km of ${name}: ${read}\u00a0µg/m³${sameHour}. Where there is no station nothing is measured. We do not mix this into the two values at the top.`,
+    `${nameKo} ${REACH_KM}km 안에서는 ${count}곳의 값을 받고 있고, ${sameHourKo}잰 값은 ${readKo}\u00a0µg/m³입니다. 지점이 없는 자리에는 잰 값이 없습니다. 맨 위의 두 값에는 섞지 않습니다.`,
   ]
-  const apart = ['We do not mix them into the two values at the top.', '맨 위의 두 값에는 섞지 않습니다.']
-  return low === high
-    ? [
-        `${here[0]}, which read ${low}\u00a0µg/m³. ${apart[0]}`,
-        `${here[1]}, 잰 값은 ${low}\u00a0µg/m³입니다. ${apart[1]}`,
-      ]
-    : [
-        `${here[0]}, which read ${low} to ${high}\u00a0µg/m³ in the same hour. Between them there is no measurement. ${apart[0]}`,
-        `${here[1]}, 같은 시각에 ${low}부터 ${high}\u00a0µg/m³까지 나왔습니다. 그 사이에는 잰 값이 없습니다. ${apart[1]}`,
-      ]
 }
 
 interface SourcesProps {

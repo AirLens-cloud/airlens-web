@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { REPORTABLE_MAX_UGM3 } from '../../lib/config/gridPlausibility'
-import { fetchReadings, REACH_KM, stationsNear } from './readings'
+import { fetchReadings, REACH_KM, stationsNear, type Readings } from './readings'
 
 const HOUR = '2026-12-23T09:00:00Z'
 const SEOUL = { lat: 37.5665, lon: 126.978 }
@@ -22,8 +22,8 @@ function publish(answer: () => Response | Promise<Response>) {
   return get
 }
 
-const file = (predictions: unknown, slot: unknown = HOUR, status = 200) =>
-  publish(() => Response.json({ observation_slot: slot, predictions }, { status }))
+const file = (predictions: unknown, status = 200) =>
+  publish(() => Response.json({ predictions }, { status }))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -45,8 +45,18 @@ describe('fetchReadings', () => {
     expect(signal).toBeInstanceOf(AbortSignal)
   })
 
+  it('goes by the hour of most stations, not by the first or the latest', async () => {
+    const at = (time: string) => row({ input_updated_at: `2026-12-23T${time}Z` })
+    const never = Array.from({ length: 4 }, () => at('unknown'))
+    file([...never, at('08:00:00'), at('08:00:00'), row(), row(), row(), at('09:02:24')])
+    const { hourMs, stations } = (await fetchReadings()) as Readings
+    expect(hourMs).toBe(Date.parse(HOUR))
+    expect(stations).toHaveLength(3)
+  })
+
   it.each([
     ['of an earlier hour', { input_updated_at: '2026-12-23T07:00:00Z' }],
+    ['of a later one', { input_updated_at: '2026-12-23T09:02:24Z' }],
     ['of no hour', { input_updated_at: undefined }],
     ['below zero', { observed_pm25: -1 }],
     ['off the top of our scale', { observed_pm25: REPORTABLE_MAX_UGM3 + 1 }],
@@ -63,10 +73,10 @@ describe('fetchReadings', () => {
 
   it.each<[string, () => void]>([
     ['cannot be reached', () => publish(() => Promise.reject(new TypeError('offline')))],
-    ['comes with an error', () => file([row()], HOUR, 503)],
+    ['comes with an error', () => file([row()], 503)],
     ['is not what it was', () => publish(() => new Response('<!doctype html>'))],
-    ['names no hour', () => file([row()], null)],
     ['has no rows', () => file(undefined)],
+    ['has no reading in it', () => file([row({ observed_pm25: null })])],
   ])('says so when the file %s', async (_what, set) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     set()

@@ -7,7 +7,8 @@ import { haversineKm } from '../../lib/today/nearestCity'
 
 /**
  * Our own prediction comes with the readings it started from, and they are
- * published nowhere else. Only the readings are taken from it.
+ * published nowhere else. Only the readings are taken from it. For now they are
+ * from South Korea only, and `Sources` says so.
  */
 const FEED = `${HF_LIVE_BASE}/aq-data/predictions/grid_latest.json`
 
@@ -20,7 +21,7 @@ interface Station {
   pm25: number
 }
 
-/** One hour, the last one published, at every station that had a value for it. */
+/** The last hour that was published, at every station that had a value for it. */
 export interface Readings {
   hourMs: number
   stations: Station[]
@@ -37,26 +38,25 @@ export async function fetchReadings(): Promise<Readings | 'failed'> {
   try {
     const response = await fetch(FEED, { signal: AbortSignal.timeout(15_000) })
     if (!response.ok) throw new Error(`status ${response.status}`)
-    const { observation_slot: slot, predictions } = (await response.json()) as {
-      observation_slot: string
-      predictions: Row[]
-    }
-    const hourMs = Date.parse(slot)
-    if (Number.isNaN(hourMs)) throw new Error(`no hour: ${slot}`)
-    return {
-      hourMs,
-      stations: predictions.flatMap(({ lat, lon, observed_pm25: pm25, input_updated_at: at }) =>
+    const { predictions } = (await response.json()) as { predictions: Row[] }
+    const hours = new Map<number, Station[]>()
+    for (const { lat, lon, observed_pm25: pm25, input_updated_at: at } of predictions) {
+      const hourMs = Date.parse(String(at))
+      if (
         typeof lat === 'number' &&
         typeof lon === 'number' &&
         typeof pm25 === 'number' &&
         pm25 >= 0 &&
         isReportable(classifyPm25(pm25)) &&
-        // A station that has fallen silent keeps its last value in the file.
-        Date.parse(String(at)) === hourMs
-          ? [{ lat, lon, pm25 }]
-          : [],
-      ),
+        !Number.isNaN(hourMs)
+      ) {
+        hours.set(hourMs, [...(hours.get(hourMs) ?? []), { lat, lon, pm25 }])
+      }
     }
+    // The hour of most of them. A few can be minutes ahead of all the others, and
+    // one that has fallen silent keeps its last value in the file.
+    const [[hourMs, stations]] = [...hours].sort(([, a], [, b]) => b.length - a.length)
+    return { hourMs, stations }
   } catch (error) {
     logger.warn('station readings unavailable:', error)
     return 'failed'

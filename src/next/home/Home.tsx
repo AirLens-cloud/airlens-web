@@ -2,28 +2,22 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { usePrimaryReading } from '../../hooks/usePrimaryReading'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
-import { logger } from '../../lib/logger'
 import type { LocationChoice } from '../../store/locationChoiceStore'
 import { estimatesHere, known, writeValue, type Model } from '../lib/air'
 import { useT } from '../lib/lang'
 import { askAbout } from '../lib/place'
 import { pictureFor } from '../scene/pictures'
 import Sky from '../scene/Sky'
+import Boundary from './Boundary'
 import Day from './Day'
 import { dayAhead, momentOf } from './dayAhead'
-import Lost from './Lost'
 import Place from './Place'
 import Value from './Value'
 import WhenNear from './WhenNear'
 import './home.css'
 
 /** Not with the first screen: on a slow connection it would hold the value up. */
-const Below = lazy(() =>
-  import('./Below').catch((error: unknown) => {
-    logger.error('the lower part of the first page did not load:', error)
-    return { default: Lost }
-  }),
-)
+const Below = lazy(() => import('./Below'))
 
 /**
  * The first screen: a view as hazy as the air of the reader's own city, and then,
@@ -145,9 +139,11 @@ export default function Home() {
       </section>
       {settled && location && (
         <WhenNear>
-          <Suspense fallback={null}>
-            <Below location={location} city={city} analysis={known(said.analysis)} now={now} />
-          </Suspense>
+          <Boundary>
+            <Suspense fallback={null}>
+              <Below location={location} city={city} analysis={known(said.analysis)} now={now} />
+            </Suspense>
+          </Boundary>
         </WhenNear>
       )}
     </>

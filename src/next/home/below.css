@@ -192,6 +192,12 @@
   overflow-wrap: anywhere;
 }
 
+.nx-service figcaption {
+  margin-top: 12px;
+  color: var(--nx-on-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
 /* Browsers give this element a font of its own. */
 .nx-service code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

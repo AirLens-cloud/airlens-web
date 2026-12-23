@@ -19,9 +19,9 @@ function without(feed: BlogFeedResult | null): Both {
 /** A story in the language of the page; none where it was not written in it. */
 function inLang({ slug, title, titleEn, dek, dekKo, dekEn, publishedAt }: BlogPostSummary, lang: Lang) {
   const heading = lang === 'ko' ? title : titleEn
-  return heading
-    ? [{ slug, heading, about: lang === 'ko' ? (dekKo ?? dek) : dekEn, publishedAt }]
-    : []
+  if (!heading) return []
+  const about = lang === 'ko' ? (dekKo ?? dek) : dekEn
+  return [{ slug, heading, about, publishedMs: Date.parse(publishedAt ?? '') }]
 }
 
 /** The last stories, the newest one large. */
@@ -38,7 +38,7 @@ export default function Stories() {
       <h2>{t('Latest stories', '최근 글')}</h2>
       {stories.length > 0 ? (
         <ul className="nx-stories">
-          {stories.map(({ slug, heading, about, publishedAt }, i) => (
+          {stories.map(({ slug, heading, about, publishedMs }, i) => (
             <li key={slug}>
               <a href={href(`/blog/${slug}`)}>
                 {i === 0 && (
@@ -57,7 +57,9 @@ export default function Stories() {
                 {about && <p>{about}</p>}
               </a>
               <p className="nx-story-foot">
-                {publishedAt && <time dateTime={publishedAt}>{day.format(new Date(publishedAt))}</time>}
+                {!Number.isNaN(publishedMs) && (
+                  <time dateTime={new Date(publishedMs).toISOString()}>{day.format(publishedMs)}</time>
+                )}
                 {i === 0 && <span>{t('AI-made picture', 'AI로 만든 그림')}</span>}
               </p>
             </li>

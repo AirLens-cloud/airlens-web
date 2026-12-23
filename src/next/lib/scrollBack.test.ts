@@ -15,17 +15,17 @@ function growTo(y: number) {
   watching.forEach((grown) => grown())
 }
 
-function leaveAt(y: number) {
-  scrollTo(y)
+function leave() {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
 /** Loads the page: short at first, and at its top. */
-function load(again: boolean) {
-  growTo(0)
+function load(visit?: NavigationTimingType) {
+  watching.clear()
+  room = 0
   scrollTo(0)
-  scrollBack(again)
+  scrollBack(visit)
 }
 
 beforeEach(() => {
@@ -55,8 +55,11 @@ beforeEach(() => {
       }
     },
   )
-  room = 9000
-  scrollBack(false)
+  // A first visit, left 6000 px down the page.
+  load('navigate')
+  growTo(9000)
+  scrollTo(6000)
+  leave()
 })
 
 afterEach(() => {
@@ -67,19 +70,48 @@ afterEach(() => {
 })
 
 describe('a page that is loaded again', () => {
-  it('goes back to where the reader was, however long the page takes to get there', () => {
-    leaveAt(6000)
-    load(true)
+  it.each(['reload', 'back_forward'] as const)('goes back to the place after a %s', (visit) => {
+    load(visit)
     growTo(800)
     expect(window.scrollY).toBe(800)
-    vi.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(19_000)
     growTo(6200)
     expect(window.scrollY).toBe(6000)
   })
 
+  it('gives up once the page has stopped growing short of it', () => {
+    load('reload')
+    growTo(800)
+    vi.advanceTimersByTime(20_000)
+    growTo(6200)
+    expect(window.scrollY).toBe(800)
+  })
+
+  it('still knows the place when it is left on the way there', () => {
+    load('reload')
+    growTo(800)
+    leave()
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(6000)
+  })
+
+  it.each([
+    ['is back', () => vi.advanceTimersByTime(2000)],
+    ['has moved', () => window.dispatchEvent(new Event('wheel'))],
+  ])('remembers the new place of a reader who %s and reads on', (_what, letGo) => {
+    load('reload')
+    growTo(6200)
+    letGo()
+    scrollTo(1500)
+    leave()
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(1500)
+  })
+
   it('holds that place while the page settles, and then leaves it alone', () => {
-    leaveAt(6000)
-    load(true)
+    load('reload')
     growTo(6200)
     for (const wait of [1900, 1900]) {
       vi.advanceTimersByTime(wait)
@@ -95,25 +127,22 @@ describe('a page that is loaded again', () => {
   })
 
   it.each(['wheel', 'touchstart', 'mousedown', 'keydown'])('lets go at the first %s', (move) => {
-    leaveAt(6000)
-    load(true)
+    load('reload')
     growTo(800)
     window.dispatchEvent(new Event(move))
     growTo(6200)
     expect(window.scrollY).toBe(800)
   })
 
-  it('stays at the top when it was opened anew', () => {
-    leaveAt(6000)
-    load(false)
+  it.each(['navigate', undefined] as const)('stays at the top on a first visit (%s)', (visit) => {
+    load(visit)
     growTo(6200)
     expect(window.scrollY).toBe(0)
   })
 
   it('does not take the place of another page', () => {
-    leaveAt(6000)
     window.history.replaceState(null, '', '/next/trust')
-    load(true)
+    load('reload')
     growTo(6200)
     expect(window.scrollY).toBe(0)
   })
@@ -123,8 +152,8 @@ describe('a page that is loaded again', () => {
       throw new Error('blocked')
     }
     vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked })
-    leaveAt(6000)
-    load(true)
+    leave()
+    load('reload')
     growTo(6200)
     expect(window.scrollY).toBe(0)
   })

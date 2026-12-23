@@ -5,7 +5,7 @@ import Sources from './Sources'
 import Stories from './Stories'
 import './below.css'
 
-/** What the address answered on 2026-12-24, shortened where the dots are. */
+/** What the address answered on 2026-12-24, shortened. */
 const ANSWER = `{
   "variable": "pm25",
   "unit": "µg/m³",
@@ -28,7 +28,7 @@ export default function Below(props: ComponentProps<typeof Sources>) {
           <div>
             <h2>
               {t(
-                'Use the same values in your own service',
+                'Use the same values in your organization’s service',
                 '같은 값을 기관의 서비스에서도 쓸 수 있습니다',
               )}
             </h2>
@@ -42,13 +42,21 @@ export default function Below(props: ComponentProps<typeof Sources>) {
               {t('Read the API guide', 'API 안내 보기')}
             </a>
           </div>
-          <pre>
-            <code>
-              <b>GET https://api.airlens.cloud/v1/grid/latest?variable=pm25</b>
-              {'\n\n'}
-              {ANSWER}
-            </code>
-          </pre>
+          <figure>
+            <pre>
+              <code>
+                <b>GET https://api.airlens.cloud/v1/grid/latest?variable=pm25</b>
+                {'\n\n'}
+                {ANSWER}
+              </code>
+            </pre>
+            <figcaption>
+              {t(
+                'An example: the answer of December 24, 2026, shortened.',
+                '예시입니다. 2026년 12월 24일에 받은 응답을 줄였습니다.',
+              )}
+            </figcaption>
+          </figure>
         </div>
       </section>
       <Stories />
