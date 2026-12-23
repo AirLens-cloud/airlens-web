@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { TodayCamsState } from '../../hooks/useTodayCams'
-import type { TodayGridState } from '../../hooks/useTodayGrid'
-import { resolvePrimaryReading } from '../../lib/reading/resolvePrimaryReading'
 import { tierFromPm25 } from '../../lib/reading/tier'
 import {
   adviseOn,
+  analysisAt,
   compare,
-  estimatesHere,
+  forecastHere,
   known,
   LEVEL_ENDS,
   writeAge,
@@ -14,6 +13,7 @@ import {
   writeValue,
   type Estimate,
 } from './air'
+import type { Frame } from './analysis'
 
 const HOUR = 3_600_000
 const NOW = Date.parse('2026-12-24T00:00:00Z')
@@ -37,14 +37,37 @@ describe('LEVEL_ENDS', () => {
   })
 })
 
-describe('estimatesHere', () => {
-  const analysis: Extract<TodayGridState, { status: 'ready' }> = {
-    status: 'ready',
-    pm25: 33.4,
-    updatedAt: hoursAgo(5),
-    stale: false,
-    distanceKm: 48,
-  }
+describe('analysisAt', () => {
+  const HERE = { lat: 37.57, lon: 126.98 }
+  /** The same value everywhere. */
+  const frame = (pm25: number, age = 5): Frame => ({
+    ms: NOW - age * HOUR,
+    south: -90,
+    west: -180,
+    size: 90,
+    columns: 4,
+    tenths: new Int16Array(12).fill(Math.round(pm25 * 10)),
+  })
+
+  it('has the value, its level and its age', () => {
+    expect(analysisAt(frame(33.4), HERE, NOW)).toEqual(estimate(33.4))
+  })
+
+  it('says why there is no value', () => {
+    expect(analysisAt('loading', HERE, NOW)).toBe('loading')
+    expect(analysisAt('failed', HERE, NOW)).toBe('failed')
+    expect(analysisAt(frame(501), HERE, NOW)).toBe('beyond-scale')
+    expect(analysisAt(frame(-0.1), HERE, NOW)).toBe('beyond-scale')
+    expect(analysisAt({ ...frame(33.4), south: 90 }, HERE, NOW)).toBe('too-far')
+  })
+
+  it('becomes an old value in a tab left open', () => {
+    expect(analysisAt(frame(33.4, 48), HERE, NOW)).toMatchObject({ stale: false })
+    expect(analysisAt(frame(33.4, 49), HERE, NOW)).toMatchObject({ stale: true })
+  })
+})
+
+describe('forecastHere', () => {
   const forecast: Extract<TodayCamsState, { status: 'ready' }> = {
     status: 'ready',
     cityName: 'Seoul',
@@ -56,77 +79,42 @@ describe('estimatesHere', () => {
     updatedAt: hoursAgo(6),
     stale: false,
   }
+  const here = (more: Partial<typeof forecast>) => forecastHere({ ...forecast, ...more }, NOW)
 
-  function here(grid: TodayGridState, cams: TodayCamsState) {
-    const location = { lat: 37.57, lon: 126.98, label: 'Seoul, KR', source: 'search' } as const
-    const reading = resolvePrimaryReading({ grid, cams, location, nowMs: NOW })
-    return estimatesHere({ reading, grid, cams }, NOW)
-  }
-
-  it('has what both models say', () => {
-    expect(here(analysis, forecast)).toEqual({
-      analysis: estimate(33.4),
-      forecast: estimate(60, { ageMs: 6 * HOUR, city: 'Seoul', km: 3 }),
-    })
-  })
-
-  it('does not hold one value back until the other is in', () => {
-    const early = here({ status: 'loading' }, forecast)
-    expect(early.analysis).toBe('loading')
-    expect(known(early.forecast)?.pm25).toBe(60)
-    const late = here(analysis, { status: 'loading' })
-    expect(known(late.analysis)?.pm25).toBe(33.4)
-    expect(late.forecast).toBe('loading')
+  it('has the value of this hour, and whose it is', () => {
+    expect(here({})).toEqual(estimate(60, { ageMs: 6 * HOUR, city: 'Seoul', km: 3 }))
   })
 
   it('says why there is no value', () => {
-    expect(here({ status: 'missing' }, { status: 'missing' })).toEqual({
-      analysis: 'failed',
-      forecast: 'failed',
-    })
-    const plausibility = { verdict: 'beyond-scale', reason: '' } as const
-    const smoke = here({ ...analysis, pm25: 15_868, plausibility }, { status: 'missing' })
-    expect(smoke.analysis).toBe('beyond-scale')
+    expect(forecastHere({ status: 'loading' }, NOW)).toBe('loading')
+    expect(forecastHere({ status: 'missing' }, NOW)).toBe('failed')
   })
 
   it('takes no value from too far away to tell', () => {
-    expect(known(here({ ...analysis, distanceKm: 100 }, forecast).analysis)).not.toBeNull()
-    expect(here({ ...analysis, distanceKm: 101 }, forecast).analysis).toBe('too-far')
-    expect(known(here(analysis, { ...forecast, distanceKm: 100 }).forecast)).not.toBeNull()
-    expect(here(analysis, { ...forecast, distanceKm: 101 }).forecast).toBe('too-far')
-    expect(here({ status: 'missing' }, { ...forecast, distanceKm: 101 }).forecast).toBe('too-far')
+    expect(here({ distanceKm: 100 })).toMatchObject({ pm25: 60 })
+    expect(here({ distanceKm: 101 })).toBe('too-far')
   })
 
   it('takes a value of unknown age for an old one', () => {
-    const said = here(
-      { ...analysis, updatedAt: '' },
-      { ...forecast, updatedAt: '', stale: null },
-    )
-    expect(said).toMatchObject({
-      analysis: { ageMs: null, stale: true },
-      forecast: { ageMs: null, stale: true },
-    })
+    expect(here({ updatedAt: '', stale: null })).toMatchObject({ ageMs: null, stale: true })
   })
 
   it('has the value of the hour it is by now in a tab left open', () => {
     const [hour] = forecast.series24h
     const open = (...hours: [ago: number, pm25: number][]) =>
-      here(analysis, {
-        ...forecast,
-        series24h: hours.map(([ago, p50]) => ({ ...hour, time: hoursAgo(ago), p50 })),
-      }).forecast
+      here({ series24h: hours.map(([ago, p50]) => ({ ...hour, time: hoursAgo(ago), p50 })) })
     expect(open([1.5, 60], [0.5, 20], [-0.5, 8])).toMatchObject({ pm25: 20, tier: 'moderate', stale: false })
     // Once it has run out, its first value is what we last knew.
     expect(open([2, 60], [1, 20])).toMatchObject({ pm25: 60, tier: 'unhealthy', stale: true })
+    // And two days after it was made, all of it is old.
+    expect(here({ updatedAt: hoursAgo(49) })).toMatchObject({ stale: true })
   })
 
-  it('passes on the range and the quality score where a model gives them', () => {
+  it('passes on the range where there is one', () => {
     const hour = { time: hoursAgo(0), p10: 41, p50: 60, p90: 88 }
-    const said = here({ ...analysis, dqss: 82 }, { ...forecast, series24h: [hour] })
-    expect(said).toMatchObject({ analysis: { quality: 82 }, forecast: { range: [41, 88] } })
+    expect(here({ series24h: [hour] })).toMatchObject({ range: [41, 88] })
     // Half a range is none.
-    const half = here(analysis, { ...forecast, series24h: [{ ...hour, p90: null }] })
-    expect(known(half.forecast)?.range).toBeUndefined()
+    expect(known(here({ series24h: [{ ...hour, p90: null }] }))?.range).toBeUndefined()
   })
 })
 
@@ -203,13 +191,10 @@ describe('compare', () => {
 
 it.each<[Partial<Estimate>, string, string]>([
   [
-    { range: [41.2, 88.6], quality: 82 },
+    { range: [41.2, 88.6] },
     'Eight times out of ten it is between 41 and 89.',
     '열 번 중 여덟 번은 41에서 89 사이입니다.',
   ],
-  [{ quality: 81.6 }, 'Data quality: 82 out of 100.', '자료 품질은 100점 중 82점입니다.'],
-  // The lowest score is a score, and not a missing one.
-  [{ quality: 0 }, 'Data quality: 0 out of 100.', '자료 품질은 100점 중 0점입니다.'],
   [
     {},
     'This model gives no range or quality score.',

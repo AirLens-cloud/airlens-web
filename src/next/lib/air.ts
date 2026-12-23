@@ -1,14 +1,16 @@
 /** What the two models say about the air here, and how the screens write it. */
 import type { TodayCamsState } from '../../hooks/useTodayCams'
-import type { UsePrimaryReadingResult } from '../../hooks/usePrimaryReading'
+import { classifyPm25, isReportable } from '../../lib/config/gridPlausibility'
 import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
 import {
   ageAt,
+  staleAt,
   type PrimaryReadingReady,
   type ReadingSource,
 } from '../../lib/reading/resolvePrimaryReading'
 import { TIER_RANK, tierFromPm25 } from '../../lib/reading/tier'
 import { computeSourceAgreement } from '../../lib/today/sourceAgreement'
+import { valueAt, type Frame, type Spot } from './analysis'
 import type { Both, Lang } from './lang'
 import { particle } from './place'
 
@@ -28,8 +30,6 @@ export interface Estimate {
   km?: number
   /** Eight times out of ten the value is in here, where a model says so. */
   range?: [low: number, high: number]
-  /** 0 to 100, where a model says so. */
-  quality?: number
 }
 
 /** Why a model says nothing about this place. */
@@ -47,40 +47,38 @@ export const hoursLeft = ({ series24h }: Extract<TodayCamsState, { status: 'read
     .map((hour) => ({ ...hour, ms: Date.parse(hour.time) }))
     .filter(({ ms }) => ms + HOUR_MS > now)
 
-function analysisHere({ reading, grid }: UsePrimaryReadingResult): Estimate | Silence {
-  if (reading.status === 'ready' && reading.source === 'analysis') {
-    // Cells above 1,000 come empty, so there can be a hole over the worst smoke,
-    // and the nearest value is then one from clean air far away.
-    if ((reading.place.distanceKm ?? 0) > ADVICE_RADIUS_KM) return 'too-far'
-    const { pm25, tier, ageMs, stale, dqss } = reading
-    return { pm25, tier, ageMs, stale, quality: dqss.available ? dqss.value : undefined }
-  }
-  if (grid.status === 'loading') return 'loading'
-  return grid.status === 'ready' ? 'beyond-scale' : 'failed'
+export function analysisAt(
+  frame: Frame | 'loading' | 'failed',
+  spot: Spot,
+  nowMs: number,
+): Estimate | Silence {
+  if (typeof frame === 'string') return frame
+  const pm25 = valueAt(frame, spot)
+  if (pm25 === undefined) return 'too-far'
+  // Cells above 1,000 come empty. The clean air next to them is no value for the smoke.
+  if (pm25 === null || !isReportable(classifyPm25(pm25))) return 'beyond-scale'
+  const ageMs = nowMs - frame.ms
+  return { pm25, tier: tierFromPm25(pm25), ageMs, stale: staleAt(false, ageMs) }
 }
 
-function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Silence {
+export function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Silence {
   if (cams.status !== 'ready') return cams.status === 'loading' ? 'loading' : 'failed'
   // Drawn as if it were the air here, the value of a faraway city could clear
   // the sky over a town in smoke.
   if (cams.distanceKm > ADVICE_RADIUS_KM) return 'too-far'
   const [hour] = hoursLeft(cams, nowMs)
   const pm25 = hour?.p50 ?? cams.current
+  const ageMs = ageAt(cams.updatedAt, nowMs)
   return {
     pm25,
     tier: tierFromPm25(pm25),
-    ageMs: ageAt(cams.updatedAt, nowMs),
+    ageMs,
     // An unknown age may be an old one, and a forecast can run out.
-    stale: cams.stale !== false || !hour,
+    stale: staleAt(cams.stale !== false, ageMs) || !hour,
     city: cams.cityName,
     km: cams.distanceKm,
     range: hour && rangeOf(hour),
   }
-}
-
-/** Both models' values for this place. Neither waits for the other. */
-export function estimatesHere(from: UsePrimaryReadingResult, nowMs: number): Estimates {
-  return { analysis: analysisHere(from), forecast: forecastHere(from.cams, nowMs) }
 }
 
 /** The estimate, if there is one. */
@@ -189,17 +187,13 @@ export function compare(shown: Estimate, other: Estimate | null, otherModel: Mod
 }
 
 /** How wrong the value may be, or that its model does not say (DESIGN.md §4). */
-export function writeDoubt({ range, quality }: Pick<Estimate, 'range' | 'quality'>): Both {
+export function writeDoubt({ range }: Pick<Estimate, 'range'>): Both {
   if (range) {
     const [low, high] = range.map(writeValue)
     return [
       `Eight times out of ten it is between ${low} and ${high}.`,
       `열 번 중 여덟 번은 ${low}에서 ${high} 사이입니다.`,
     ]
-  }
-  if (quality !== undefined) {
-    const score = Math.round(quality)
-    return [`Data quality: ${score} out of 100.`, `자료 품질은 100점 중 ${score}점입니다.`]
   }
   return [
     'This model gives no range or quality score.',

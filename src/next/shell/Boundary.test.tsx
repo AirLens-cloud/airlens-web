@@ -4,8 +4,11 @@ import { useLocationChoiceStore } from '../../store/locationChoiceStore'
 import Home from '../home/Home'
 import Boundary from './Boundary'
 
-vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: () => ({ status: 'missing' }) }))
 vi.mock('../../hooks/useTodayCams', () => ({ useTodayCams: () => ({ status: 'missing' }) }))
+vi.mock('../lib/analysis', async (load) => ({
+  ...(await load<typeof import('../lib/analysis')>()),
+  useAnalysis: () => 'failed',
+}))
 // As after a new version of the site is out: the file this page asks for is gone.
 vi.mock('../home/Below', () => {
   throw new TypeError('Failed to fetch dynamically imported module')

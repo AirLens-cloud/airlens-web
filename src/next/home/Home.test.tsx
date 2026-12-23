@@ -2,16 +2,19 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTodayCams, type TodayCamsState } from '../../hooks/useTodayCams'
-import { useTodayGrid, type TodayGridState } from '../../hooks/useTodayGrid'
 import { tierFromPm25 } from '../../lib/reading/tier'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
+import { useAnalysis, type Frame } from '../lib/analysis'
 import { useLang } from '../lib/lang'
 import { startScene } from '../scene/scene'
 import type Below from './Below'
 import Home from './Home'
 
-vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: vi.fn() }))
 vi.mock('../../hooks/useTodayCams', () => ({ useTodayCams: vi.fn() }))
+vi.mock('../lib/analysis', async (load) => ({
+  ...(await load<typeof import('../lib/analysis')>()),
+  useAnalysis: vi.fn(),
+}))
 vi.mock('../scene/scene', { spy: true })
 vi.mock('./Below', () => ({
   default: ({ city, analysis }: ComponentProps<typeof Below>) => (
@@ -31,12 +34,14 @@ const LOADING = { status: 'loading' } as const
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
 
-const analysis = (pm25: number, age = 5): TodayGridState => ({
-  status: 'ready',
-  pm25,
-  updatedAt: hoursAgo(age),
-  stale: false,
-  distanceKm: 48,
+/** The same value everywhere. */
+const analysis = (pm25: number, age = 5): Frame => ({
+  ms: Date.now() - age * 3_600_000,
+  south: -90,
+  west: -180,
+  size: 90,
+  columns: 4,
+  tenths: new Int16Array(12).fill(pm25 * 10),
 })
 
 /** The start of the hour that is `ahead` of this one. */
@@ -67,8 +72,8 @@ const withHours = (cams: TodayCamsState, count = 25): TodayCamsState => ({
 })
 
 /** Opens the first screen in Seoul, unless `place` says otherwise. */
-function open(grid: TodayGridState, cams: TodayCamsState, place = {}) {
-  vi.mocked(useTodayGrid).mockReturnValue(grid)
+function open(frame: Frame | 'loading' | 'failed', cams: TodayCamsState, place = {}) {
+  vi.mocked(useAnalysis).mockReturnValue(frame)
   vi.mocked(useTodayCams).mockReturnValue(cams)
   useLocationChoiceStore.setState({
     choice: SEOUL,
@@ -121,7 +126,7 @@ afterEach(() => {
 
 describe('First screen', () => {
   it('asks about no city, and draws no sky, until it knows the place', () => {
-    open(LOADING, LOADING, { choice: null, approx: { status: 'pending' } })
+    open('loading', LOADING, { choice: null, approx: { status: 'pending' } })
     expect(question()).toBe('Can you see the air today?')
     expect(sky()).toBeUndefined()
     expect(reads()).toEqual(['– µg/m³Model analysis Loading…', '– µg/m³City forecast Loading…'])
@@ -146,7 +151,7 @@ describe('First screen', () => {
   })
 
   it('shows the forecast in its own place while the analysis is on its way', () => {
-    open(LOADING, forecast(20))
+    open('loading', forecast(20))
     // Drawn from the first value to come in, the sky would change its mind.
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(reads()).toEqual([
@@ -202,7 +207,7 @@ describe('First screen', () => {
   })
 
   it('leads with the forecast where there is no analysis, and names its city', () => {
-    open(MISSING, forecast(20, 'Incheon', 27.4))
+    open('failed', forecast(20, 'Incheon', 27.4))
     expect(sky()).toContain('of 20.')
     expect(reads()).toEqual([
       '20 µg/m³Forecast for Incheon 27 km away, made 5 hours ago',
@@ -212,8 +217,8 @@ describe('First screen', () => {
     expect(meaning()).toContain('ModerateMost people can go about their day outside.This model')
   })
 
-  it('leads with the forecast where the nearest analysis is from too far away', () => {
-    const far = { ...analysis(3), distanceKm: 250 } as TodayGridState
+  it('leads with the forecast where the analysis does not reach', () => {
+    const far = { ...analysis(3), south: 90 }
     open(far, forecast(60))
     expect(sky()).toContain('of 60.')
     expect(reads()).toEqual([
@@ -247,7 +252,7 @@ describe('First screen', () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { reload })
     // The clean air of a city far away is no value for this one.
-    open(MISSING, forecast(5, 'Busan', 1900))
+    open('failed', forecast(5, 'Busan', 1900))
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(reads()).toEqual([])
     expect(screen.getByRole('alert').textContent).toMatch(/^We could not load the air in Seoul\.\D+$/)
@@ -259,18 +264,17 @@ describe('First screen', () => {
   })
 
   it('does not show a value its scale does not reach', () => {
-    const plausibility = { verdict: 'beyond-scale', reason: '' } as const
-    open({ ...analysis(15_868), plausibility } as TodayGridState, MISSING)
+    open(analysis(900), MISSING)
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(screen.getByRole('alert').textContent).toMatch(/^The value here is off our scale\D+$/)
     cleanup()
     // Nor does it call the day a fine one because the other value is low.
-    open({ ...analysis(15_868), plausibility } as TodayGridState, forecast(8))
+    open(analysis(900), forecast(8))
     expect(reads()[1]).toBe('– µg/m³Model analysis Off our scale, so not used')
     expect(meaning()).toMatch(/^GoodThe model analysis is off the top of our scale\. Check a local source/)
     cleanup()
     // The advice is about the other value then, so the age of an old one is next to it.
-    open({ ...analysis(15_868), plausibility } as TodayGridState, {
+    open(analysis(900), {
       ...forecast(8, 'Seoul', 3, 60),
       stale: true,
     } as TodayCamsState)
@@ -291,12 +295,12 @@ describe('First screen', () => {
         '지금 보는 곳은 한국 서울입니다.내 위치로 보기도쿄델리런던카이로',
     )
     cleanup()
-    open(MISSING, forecast(20, 'Incheon', 27.4))
+    open('failed', forecast(20, 'Incheon', 27.4))
     expect(reads()[0]).toBe('20 µg/m³인천 예보 27km 거리, 5시간 전에 계산')
   })
 
   it('says that the scene is made by AI and is no live camera', () => {
-    open(LOADING, LOADING)
+    open('loading', LOADING)
     expect(screen.getByText('AI-made scene, not a real place.')).toBeDefined()
     expect(screen.getByText('This is not a live camera.')).toBeDefined()
   })
@@ -330,7 +334,7 @@ describe('The day ahead under the first screen', () => {
   })
 
   it('says how many hours the forecast has left', () => {
-    open(MISSING, withHours(forecast(20), 21))
+    open('failed', withHours(forecast(20), 21))
     expect(day()).toBe('The next 20\u00a0hours over Seoul')
   })
 
@@ -354,11 +358,11 @@ describe('What is below the day ahead', () => {
   const come = async (near = true) => act(async () => waiting.at(-1)?.come(near))
 
   it('comes when both values are in and the reader is near', async () => {
-    for (const [grid, cams] of [
-      [LOADING, forecast(20)],
+    for (const [frame, cams] of [
+      ['loading', forecast(20)],
       [analysis(8), LOADING],
     ] as const) {
-      open(grid, cams)
+      open(frame, cams)
       expect(waiting).toEqual([])
       cleanup()
     }
@@ -375,13 +379,13 @@ describe('What is below the day ahead', () => {
   it('stays, and follows, when the reader goes to another place', async () => {
     open(analysis(8), forecast(20))
     await come()
-    vi.mocked(useTodayGrid).mockReturnValue(LOADING)
+    vi.mocked(useAnalysis).mockReturnValue('loading')
     press('Tokyo')
     expect(below()).toBe('Tokyo no value')
   })
 
   it('comes even where there is no value', async () => {
-    open(MISSING, MISSING)
+    open('failed', MISSING)
     await come()
     expect(below()).toBe('Seoul no value')
   })
@@ -440,7 +444,7 @@ describe('Another place on the first screen', () => {
     expect(panel()).toContain('Placed roughly, from your connection.')
     cleanup()
     // Offline, neither the place nor the value can be found.
-    open(MISSING, MISSING, { choice: null, approx: { status: 'failed' } })
+    open('failed', MISSING, { choice: null, approx: { status: 'failed' } })
     expect(panel()).toContain('We could not load the air in Seoul.')
     expect(panel()).toContain('Showing Seoul by default, not your location.')
   })

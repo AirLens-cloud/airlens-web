@@ -1,17 +1,20 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTodayCams, type TodayCamsState } from '../../hooks/useTodayCams'
-import { useTodayGrid, type TodayGridState } from '../../hooks/useTodayGrid'
 import { tierFromPm25 } from '../../lib/reading/tier'
 import { clearResourceCache } from '../../lib/resourceCache'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
+import { useAnalysis, type Frame } from '../lib/analysis'
 import { useLang } from '../lib/lang'
 import { useMotion } from '../lib/motion'
 import { fetchWeatherHours, type WeatherHour } from './weatherHours'
 import Today from './Today'
 
-vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: vi.fn() }))
 vi.mock('../../hooks/useTodayCams', () => ({ useTodayCams: vi.fn() }))
+vi.mock('../lib/analysis', async (load) => ({
+  ...(await load<typeof import('../lib/analysis')>()),
+  useAnalysis: vi.fn(),
+}))
 vi.mock('./weatherHours', async (load) => ({
   ...(await load<typeof import('./weatherHours')>()),
   fetchWeatherHours: vi.fn(),
@@ -30,12 +33,14 @@ const TOKYO: LocationChoice = { lat: 35.68, lon: 139.65, label: 'Tokyo, JP', sou
 const MISSING = { status: 'missing' } as const
 const LOADING = { status: 'loading' } as const
 
-const analysis = (pm25: number): TodayGridState => ({
-  status: 'ready',
-  pm25,
-  updatedAt: new Date(NOW - 5 * HOUR).toISOString(),
-  stale: false,
-  distanceKm: 48,
+/** The same value everywhere. */
+const analysis = (pm25: number): Frame => ({
+  ms: NOW - 5 * HOUR,
+  south: -90,
+  west: -180,
+  size: 90,
+  columns: 4,
+  tenths: new Int16Array(12).fill(pm25 * 10),
 })
 
 type Forecast = Extract<TodayCamsState, { status: 'ready' }>
@@ -72,11 +77,11 @@ const at = (choice: LocationChoice | null) =>
 
 /** Opens the screen in Seoul, unless `choice` says otherwise. */
 async function open(
-  grid: TodayGridState,
+  frame: Frame | 'loading' | 'failed',
   cams: TodayCamsState,
   choice: LocationChoice | null = SEOUL,
 ) {
-  vi.mocked(useTodayGrid).mockReturnValue(grid)
+  vi.mocked(useAnalysis).mockReturnValue(frame)
   vi.mocked(useTodayCams).mockReturnValue(cams)
   useLocationChoiceStore.setState({
     choice,
@@ -168,7 +173,7 @@ describe('Today', () => {
   })
 
   it('waits under a covered sky until it knows the place', async () => {
-    await open(LOADING, LOADING, null)
+    await open('loading', LOADING, null)
     expect(title()).toBe('The air today')
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(screen.getByRole('status').textContent).toBe('Loading the hours ahead…')
@@ -178,12 +183,12 @@ describe('Today', () => {
 
   it('keeps a line free for the time while it waits, and only then', async () => {
     const line = () => document.querySelector('.nx-today-head h1 + p')?.textContent
-    const { rerender } = await open(LOADING, LOADING)
+    const { rerender } = await open('loading', LOADING)
     expect(line()).toBe('\u00a0')
     vi.mocked(useTodayCams).mockReturnValue(forecast())
     rerender(<Today />)
     expect(line()).toMatch(/08:20/)
-    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useAnalysis).mockReturnValue(analysis(28))
     vi.mocked(useTodayCams).mockReturnValue(MISSING)
     rerender(<Today />)
     expect(line()).toBeUndefined()
@@ -196,7 +201,7 @@ describe('Today', () => {
   })
 
   it('waits for the other value where the forecast has none for here', async () => {
-    await open(LOADING, forecast(30, { distanceKm: 400 }))
+    await open('loading', forecast(30, { distanceKm: 400 }))
     expect(screen.getByRole('status').textContent).toBe('Loading the hours ahead…')
   })
 
@@ -355,7 +360,7 @@ describe('Today', () => {
   })
 
   it('shows an old forecast as the one value, with its age', async () => {
-    await open(MISSING, forecast(30, { stale: true, updatedAt: new Date(NOW - 40 * HOUR).toISOString() }))
+    await open('failed', forecast(30, { stale: true, updatedAt: new Date(NOW - 40 * HOUR).toISOString() }))
     expect(says()).toEqual(['City forecast, made 40 hours ago', '10 µg/m³', 'Good'])
     expect(notes()[2]).toBe(
       'This model gives no range or quality score. Model analysis: Could not be loaded.',
@@ -363,7 +368,7 @@ describe('Today', () => {
   })
 
   it('says so when there is no value at all', async () => {
-    await open(MISSING, MISSING)
+    await open('failed', MISSING)
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(find('.nx-slices-blank h2')!.textContent).toBe('We could not load the air in Seoul.')
     expect(notes()).toEqual([])
@@ -372,9 +377,9 @@ describe('Today', () => {
 
   it('has every value and what to do below, once it is clear which there are', async () => {
     const scale = () => screen.queryByRole('heading', { name: 'Every value on one scale' })
-    const { rerender } = await open(LOADING, forecast())
+    const { rerender } = await open('loading', forecast())
     expect(scale()).toBeNull()
-    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useAnalysis).mockReturnValue(analysis(28))
     vi.mocked(useTodayCams).mockReturnValue(LOADING)
     rerender(<Today />)
     expect(scale()).toBeNull()
@@ -382,7 +387,7 @@ describe('Today', () => {
     rerender(<Today />)
     expect(scale()).not.toBeNull()
     expect(screen.getByRole('heading', { name: 'Two values, two answers' })).toBeDefined()
-    vi.mocked(useTodayGrid).mockReturnValue(MISSING)
+    vi.mocked(useAnalysis).mockReturnValue('failed')
     vi.mocked(useTodayCams).mockReturnValue(MISSING)
     rerender(<Today />)
     expect(scale()).toBeNull()
@@ -392,7 +397,7 @@ describe('Today', () => {
     const asked = vi.fn((_url: string) => new Promise(() => {}))
     vi.stubGlobal('fetch', asked)
     clearResourceCache()
-    const { rerender } = await open(LOADING, LOADING)
+    const { rerender } = await open('loading', LOADING)
     expect(asked).not.toHaveBeenCalled()
     vi.mocked(useTodayCams).mockReturnValue(forecast())
     rerender(<Today />)
@@ -401,15 +406,14 @@ describe('Today', () => {
       expect.stringMatching(/grid_latest\.json$/),
       expect.stringMatching(/forecast-band/),
     ])
-    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useAnalysis).mockReturnValue(analysis(28))
     rerender(<Today />)
     expect(find('.nx-scale')).not.toBeNull()
     expect(asked).toHaveBeenCalledTimes(2)
   })
 
   it('says the same in both parts below while the analysis is off the scale', async () => {
-    const smoke = { ...analysis(1200), plausibility: { verdict: 'beyond-scale', reason: '' } }
-    await open(smoke as TodayGridState, forecast(30, { stale: true }))
+    await open(analysis(900), forecast(30, { stale: true }))
     const below = [...document.querySelectorAll('.nx-section')].map((part) => part.textContent)
     expect(below).toHaveLength(2)
     expect(below[0]).toContain('so the two models cannot be compared.')
