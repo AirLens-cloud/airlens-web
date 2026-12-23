@@ -1,0 +1,169 @@
+/* The day ahead: its text lies on the scene, which stays put behind it. */
+.nx-day {
+  position: relative;
+}
+
+.nx-day-view {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100dvh; /* down to the edge of the screen as a phone's bars come and go */
+}
+
+.nx-day-shade {
+  --fade: min(28svh, 280px);
+
+  padding-block: var(--fade) 24px;
+  /* It sets in slowly, or it would cut the hills in two. */
+  background: linear-gradient(
+    rgb(var(--nx-shade) / 0),
+    rgb(var(--nx-shade) / 0.06) calc(var(--fade) * 0.2),
+    rgb(var(--nx-shade) / 0.21) calc(var(--fade) * 0.4),
+    rgb(var(--nx-shade) / 0.39) calc(var(--fade) * 0.6),
+    rgb(var(--nx-shade) / 0.54) calc(var(--fade) * 0.8),
+    rgb(var(--nx-shade) / 0.6) var(--fade),
+    rgb(var(--nx-shade) / 0.82)
+  );
+  color: var(--nx-on-shade);
+}
+
+.nx-day-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px 40px;
+}
+
+.nx-day h2 {
+  max-width: 16em;
+  margin-bottom: 8px;
+  font-size: var(--nx-fs-day);
+}
+
+.nx-day p {
+  max-width: 40em;
+  font-size: var(--nx-fs-label);
+  line-height: 1.45;
+}
+
+.nx-day-value {
+  text-align: right;
+}
+
+.nx-day-number b {
+  font-size: var(--nx-fs-hour);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+}
+
+.nx-day-when b {
+  font-weight: 600;
+}
+
+/* One bar an hour, with the time under every sixth. */
+.nx-bars {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 3px;
+  height: 72px;
+  margin-bottom: 24px;
+  cursor: ew-resize;
+  touch-action: pan-y; /* sideways it is ours, up and down it scrolls the page */
+}
+
+.nx-bars span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.nx-bars i {
+  width: 100%;
+  border-radius: var(--nx-r-bar) var(--nx-r-bar) 0 0;
+  background: var(--nx-bar);
+}
+
+.nx-bars [data-now] i {
+  background: var(--nx-gold);
+}
+
+.nx-bars small {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  font-size: var(--nx-fs-small);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+.nx-bars span:first-of-type small {
+  left: 0;
+  transform: none;
+}
+
+.nx-bars span:last-of-type small {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+/* For the keyboard and screen readers. A finger or a mouse is on the bars. */
+.nx-bars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nx-bars:has(:focus-visible) {
+  outline: 3px solid var(--nx-gold);
+  outline-offset: 6px;
+}
+
+@media (max-width: 768px) {
+  .nx-day-shade {
+    --fade: min(14.5svh, 96px);
+
+    padding-bottom: 16px;
+  }
+
+  .nx-day-text {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .nx-day p {
+    font-size: var(--nx-fs-small);
+  }
+
+  /* The hour beside its number: the hills need the room. On two lines it is no
+     taller than the number, and the text keeps its height from hour to hour. */
+  .nx-day-value {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    gap: 4px 16px;
+    text-align: left;
+  }
+
+  .nx-day-when span {
+    display: block;
+  }
+
+  .nx-day-value p:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .nx-bars {
+    gap: 2px;
+    height: 56px;
+  }
+}

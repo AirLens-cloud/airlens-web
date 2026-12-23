@@ -11,7 +11,7 @@ export type PictureName = 'hills' | 'plain'
 
 interface Picture {
   src: string
-  /** Same size as the picture. Red is how far away, green is sky. */
+  /** Same size as the picture. Red is how far away, green is sky, blue is walls. */
   depth: string
   /** How far down the picture the skyline runs, 0 to 1. */
   ridge: number

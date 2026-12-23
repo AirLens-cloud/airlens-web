@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SkyState, type View } from './skyState'
+import { SkyState, type Moment, type View } from './skyState'
 
 const LOADED = { picture: true, word: true }
 const SEOUL: View = { picture: 'hills', word: 'Seoul', pm25: 40 }
@@ -86,4 +86,73 @@ describe('SkyState', () => {
     sky.step(Infinity, { picture: false, word: false })
     expect(values(sky)).toMatchObject({ cover: 1, ink: 0 })
   })
+})
+
+describe('SkyState over the day ahead', () => {
+  const at = (moment: Partial<Moment>): View => ({
+    ...SEOUL,
+    moment: () => ({ light: 1, sun: 30, pm25: 90, clock: '14:00', sunk: 0, ...moment }),
+  })
+
+  it('takes on the haze of the hour as its light comes in', () => {
+    const sky = new SkyState()
+    run(sky, at({ light: 0 }))
+    expect(sky.haze.value).toBe(40)
+    run(sky, at({ light: 0.5 }))
+    expect(sky.haze.value).toBe(65)
+    run(sky, at({}))
+    expect(sky.haze.value).toBe(90)
+    // The page has no hours for this place yet, or no longer.
+    run(sky, { ...SEOUL, moment: () => null })
+    expect(sky).toMatchObject({ word: 'Seoul', moment: { light: 0, sunk: 0 } })
+    expect(sky.haze.value).toBe(40)
+  })
+
+  it('writes the time over the name, and the next one over that, without a fade', () => {
+    const sky = new SkyState()
+    run(sky, SEOUL)
+    for (const [moment, word] of [
+      [{ sunk: 1 }, '14:00'],
+      [{}, '14:00'],
+      [{ clock: '15:00' }, '15:00'],
+      [{ clock: null, sunk: 1 }, 'Seoul'],
+    ] as const) {
+      sky.view = at(moment)
+      sky.step(1 / 60, LOADED)
+      expect(sky.word).toBe(word)
+      expect(sky.ink.value).toBe(1)
+    }
+  })
+
+  it('waits for the letters of the clock', () => {
+    const sky = new SkyState()
+    run(sky, SEOUL)
+    run(sky, at({}), { picture: true, word: false })
+    expect(sky.word).toBe('Seoul')
+  })
+
+  it('keeps up with a reader who goes from hour to hour', () => {
+    /** The haze half a second after `view` took the place of the same one in clear air. */
+    const soon = (view: View) => {
+      const sky = new SkyState()
+      run(sky, { ...view, pm25: 0, moment: view.moment && at({ pm25: 0 }).moment })
+      sky.view = view
+      for (let i = 0; i < 30; i++) sky.step(1 / 60, LOADED)
+      return sky.haze.value
+    }
+    expect(soon(at({ pm25: 100 }))).toBeGreaterThan(75)
+    expect(soon({ ...SEOUL, pm25: 100 })).toBeLessThan(60)
+  })
+
+  it.each<Partial<Moment>>([{ light: 0.4 }, { sun: 12 }, { sunk: 0.3 }])(
+    'is moving while the reader scrolls it to %j',
+    (moment) => {
+      const sky = new SkyState()
+      run(sky, at({ pm25: SEOUL.pm25! })) // so that the haze has nowhere to go
+      expect(sky.step(1 / 60, LOADED)).toBe(false)
+      sky.view = at({ pm25: SEOUL.pm25!, ...moment })
+      expect(sky.step(1 / 60, LOADED)).toBe(true)
+      expect(sky.step(1 / 60, LOADED)).toBe(false)
+    },
+  )
 })

@@ -40,6 +40,17 @@ const forecast = (pm25: number, cityName = 'Seoul', distanceKm = 3, age = 5): To
   stale: false,
 })
 
+/** The same forecast with values for the next `count` hours, this one included. */
+const withHours = (cams: TodayCamsState, count = 25): TodayCamsState => ({
+  ...(cams as Extract<TodayCamsState, { status: 'ready' }>),
+  series24h: Array.from({ length: count }, (_, i) => ({
+    time: new Date((Math.floor(Date.now() / 3_600_000) + i) * 3_600_000).toISOString(),
+    p10: null,
+    p50: 20 + i,
+    p90: null,
+  })),
+})
+
 /** Opens the first screen in Seoul, unless `place` says otherwise. */
 function open(grid: TodayGridState, cams: TodayCamsState, place = {}) {
   vi.mocked(useTodayGrid).mockReturnValue(grid)
@@ -149,6 +160,15 @@ describe('First screen', () => {
     expect(radio(/City forecast/).checked).toBe(true)
   })
 
+  it('goes back to the leading value when the picked one is gone', () => {
+    open(analysis(8), forecast(60))
+    fireEvent.click(radio(/City forecast/))
+    vi.mocked(useTodayCams).mockReturnValue(MISSING)
+    act(() => useLocationChoiceStore.setState({ denied: true })) // whatever draws it anew
+    expect(radio(/Model analysis/).checked).toBe(true)
+    expect(sky()).toContain('of 8.')
+  })
+
   it('leads with the forecast where there is no analysis, and names its city', () => {
     open(MISSING, forecast(20, 'Incheon', 27.4))
     expect(sky()).toContain('of 20.')
@@ -242,6 +262,38 @@ describe('First screen', () => {
   })
 })
 
+describe('The day ahead under the first screen', () => {
+  const day = () => screen.queryByRole('heading', { name: /hours over/ })?.textContent
+  const hour = () => document.querySelector('.nx-day-number')!.textContent
+
+  it('goes on with the hours of the forecast, whichever value is picked', () => {
+    open(analysis(8), withHours(forecast(20, 'Incheon', 27.4)))
+    expect(day()).toBe('The next 24\u00a0hours over Incheon')
+    expect(hour()).toBe('20 µg/m³')
+    fireEvent.click(radio(/Incheon/))
+    expect(day()).toBe('The next 24\u00a0hours over Incheon')
+  })
+
+  it('says how many hours the forecast has left', () => {
+    open(MISSING, withHours(forecast(20), 21))
+    expect(day()).toBe('The next 20\u00a0hours over Seoul')
+  })
+
+  it('leaves the day out where the forecast cannot tell', () => {
+    for (const cams of [
+      LOADING,
+      MISSING,
+      withHours(forecast(20), 2), // nearly over
+      withHours(forecast(20, 'Busan', 320)), // the air of another place
+      withHours({ ...forecast(20), stale: true } as TodayCamsState),
+    ]) {
+      open(analysis(8), cams)
+      expect(day()).toBeUndefined()
+      cleanup()
+    }
+  })
+})
+
 describe('Another place on the first screen', () => {
   it('leads from the city in the question to the search', async () => {
     open(analysis(8), MISSING)
@@ -274,12 +326,12 @@ describe('Another place on the first screen', () => {
     expect(getCurrentPosition).not.toHaveBeenCalled()
     press('Use my location')
     press('Finding you…')
-    const [found, refused] = getCurrentPosition.mock.calls[0]
-    act(() => refused())
+    expect(getCurrentPosition).toHaveBeenCalledOnce()
+    act(() => getCurrentPosition.mock.calls[0][1]())
     expect(panel()).toContain('Your browser did not share your location.')
     press('Use my location')
     expect(panel()).not.toContain('did not share')
-    act(() => found({ coords: { latitude: 35.2, longitude: 129.1 } }))
+    act(() => getCurrentPosition.mock.calls[1][0]({ coords: { latitude: 35.2, longitude: 129.1 } }))
     expect(question()).toBe('Can you see far from here today?')
     expect(panel()).toMatch(/^PM2.5 where you are.*Showing your location\.Use my location/)
   })

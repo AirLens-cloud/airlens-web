@@ -129,7 +129,8 @@ describe('adviseOn', () => {
       'The other model is off the top of our scale. Check a local source before you go out.',
       '다른 모델의 값은 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
     ])
-    expect(adviseOn(estimate(8, { stale: true }), 'beyond-scale')[0]).toMatch(/^This value is old/)
+    // How old the value is stands next to it. The warning is nowhere else.
+    expect(adviseOn(estimate(8, { stale: true }), 'beyond-scale')[0]).toMatch(/^The other model is off/)
   })
 })
 

@@ -1,0 +1,77 @@
+/** The time zones of the cities with a forecast, which does not say. */
+
+/** Countries that keep one time. */
+const COUNTRIES: Record<string, string> = {
+  AD: 'Europe/Andorra',
+  AE: 'Asia/Dubai',
+  AF: 'Asia/Kabul',
+  AL: 'Europe/Tirane',
+  AM: 'Asia/Yerevan',
+  AO: 'Africa/Luanda',
+  AR: 'America/Argentina/Buenos_Aires',
+  AT: 'Europe/Vienna',
+  AZ: 'Asia/Baku',
+  BA: 'Europe/Sarajevo',
+  BD: 'Asia/Dhaka',
+  BE: 'Europe/Brussels',
+  BG: 'Europe/Sofia',
+  BH: 'Asia/Bahrain',
+  BJ: 'Africa/Porto-Novo',
+  BN: 'Asia/Brunei',
+  BO: 'America/La_Paz',
+  BT: 'Asia/Thimphu',
+  BW: 'Africa/Gaborone',
+  BY: 'Europe/Minsk',
+  CF: 'Africa/Bangui',
+  CG: 'Africa/Brazzaville',
+  CH: 'Europe/Zurich',
+  CI: 'Africa/Abidjan',
+  CM: 'Africa/Douala',
+  CN: 'Asia/Shanghai',
+  DE: 'Europe/Berlin',
+  EG: 'Africa/Cairo',
+  FR: 'Europe/Paris',
+  GB: 'Europe/London',
+  HK: 'Asia/Hong_Kong',
+  IN: 'Asia/Kolkata',
+  IT: 'Europe/Rome',
+  JP: 'Asia/Tokyo',
+  KE: 'Africa/Nairobi',
+  KR: 'Asia/Seoul',
+  NG: 'Africa/Lagos',
+  NL: 'Europe/Amsterdam',
+  PH: 'Asia/Manila',
+  SA: 'Asia/Riyadh',
+  TH: 'Asia/Bangkok',
+  TR: 'Europe/Istanbul',
+  VN: 'Asia/Ho_Chi_Minh',
+}
+
+/** Cities in countries that keep more than one, by the name the forecast uses. */
+const CITIES: Record<string, string> = {
+  Auckland: 'Pacific/Auckland',
+  Brasília: 'America/Sao_Paulo',
+  Brisbane: 'Australia/Brisbane',
+  Calgary: 'America/Edmonton',
+  Jakarta: 'Asia/Jakarta',
+  Kinshasa: 'Africa/Kinshasa',
+  'Los Angeles': 'America/Los_Angeles',
+  Melbourne: 'Australia/Melbourne',
+  'Mexico City': 'America/Mexico_City',
+  Montreal: 'America/Toronto',
+  Moscow: 'Europe/Moscow',
+  'New York': 'America/New_York',
+  Ottawa: 'America/Toronto',
+  Perth: 'Australia/Perth',
+  'Rio de Janeiro': 'America/Sao_Paulo',
+  Santiago: 'America/Santiago',
+  'São Paulo': 'America/Sao_Paulo',
+  Sydney: 'Australia/Sydney',
+  Toronto: 'America/Toronto',
+  Vancouver: 'America/Vancouver',
+}
+
+/** `undefined` for a city we have no zone for. */
+export function zoneOf(city: string, countryCode: string): string | undefined {
+  return CITIES[city] ?? COUNTRIES[countryCode]
+}

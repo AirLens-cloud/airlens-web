@@ -24,6 +24,8 @@ export type TodayCamsState =
       distanceKm: number
       current: number
       tier: AqiTier
+      /** From the current hour to the same one tomorrow: 25 points, or as many as
+       * the feed has left. It ends with the day (UTC) after the one it was made on. */
       series24h: CapsuleSeriesPoint[]
       updatedAt: string
       /** Same 48h threshold `gridSnapshot.ts` judges GRID staleness by
@@ -91,7 +93,7 @@ export function useTodayCams(lat: number | null, lon: number | null): TodayCamsS
     if (!nearest || !now || !Number.isFinite(now.pm25)) return { status: 'missing' }
 
     const series24h: CapsuleSeriesPoint[] = []
-    for (const hour of nearest.city.hourly.slice(0, 24)) {
+    for (const hour of nearest.city.hourly.slice(0, 25)) {
       if (!Number.isFinite(hour.pm25)) continue
       series24h.push({
         time: hour.time,
