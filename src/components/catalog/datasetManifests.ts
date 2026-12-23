@@ -7,7 +7,7 @@
  * 불가"). This module builds the closest honest substitute from the two
  * artifacts this app already reads and can describe accurately —
  * `fetchGlobalGridSnapshot` (the PM2.5 grid) and `fetchCountrySeries`/
- * `fetchCountryCoverage` (the annual country panel).
+ * `fetchPanelCoverage` (the annual country panel).
  *
  * Fields the real manifest would carry but this codebase does not publish
  * (hash, license) are marked `NOT_PUBLISHED` rather than invented — the same
@@ -20,7 +20,7 @@
  * 카탈로그 판").
  */
 import { fetchGlobalGridSnapshot } from '../../api/gridSnapshot'
-import { fetchCountryCoverage, fetchCountrySeries } from '../../api/countrySeries'
+import { fetchCountrySeries, fetchPanelCoverage } from '../../api/countrySeries'
 import { feedPipeline } from '../../lib/config/globeOntology'
 
 export const NOT_PUBLISHED = 'Not published'
@@ -84,38 +84,33 @@ async function buildGridProduct(): Promise<DatasetProduct> {
 }
 
 async function buildCountryPanelProduct(): Promise<DatasetProduct> {
-  const coverage = await fetchCountryCoverage()
-  if (coverage.length === 0) throw new Error('country coverage index empty')
-  const sampleCode = coverage.find((c) => c.code === 'KR')?.code ?? coverage[0].code
-  const panel = await fetchCountrySeries(sampleCode)
-  if (!panel || panel.points.length === 0) throw new Error(`no published panel for ${sampleCode}`)
-  const totalStations = coverage.reduce((sum, c) => sum + (c.totalStations || 0), 0)
+  const sampleCode = 'KR'
+  const [coverage, panel] = await Promise.all([fetchPanelCoverage(), fetchCountrySeries(sampleCode)])
+  if (!panel) throw new Error(`no published panel for ${sampleCode}`)
   return {
     id: 'country-annual-panel',
     title: 'Country annual PM2.5 panel',
-    question: 'How has a country\'s observed PM2.5 changed year over year, and how tight is the observed spread?',
-    nature: 'Observation panel (per-country annual mean, station-day spread)',
-    coverage: `${coverage.length} countries published, ${totalStations} stations total`,
+    question: 'How has a country\'s PM2.5 changed year over year, estimated the same way for every country?',
+    nature: 'Satellite-based estimate (annual mean, weighted by population) — not a measurement',
+    coverage: `${coverage.countries} countries, ${coverage.firstYear}–${coverage.lastYear}; level adjusted to ground stations in ${coverage.calibratedCountries} of them`,
     freshness: panel.generatedAt
-      ? `Ready — sample country ${panel.countryCode} last generated ${panel.generatedAt}`
-      : `Ready — sample country ${panel.countryCode} (no generatedAt published)`,
+      ? `Ready — last generated ${panel.generatedAt}`
+      : 'Ready (no generatedAt published)',
     license: NOT_PUBLISHED,
     hash: NOT_PUBLISHED,
     schema: [
       { name: 'year', unit: 'calendar year' },
       { name: 'pm25', unit: 'µg/m³, annual mean' },
-      { name: 'p10', unit: 'µg/m³, observed spread (may be null)' },
-      { name: 'p90', unit: 'µg/m³, observed spread (may be null)' },
-      { name: 'stationCount', unit: 'contributing stations' },
+      { name: 'p10', unit: 'µg/m³, low end of the estimate’s range (may be null)' },
+      { name: 'p90', unit: 'µg/m³, high end of the estimate’s range (may be null)' },
     ],
     sample: panel.points.slice(-SAMPLE_ROW_LIMIT).map((p) => ({
       year: String(p.year),
       pm25: p.pm25.toFixed(1),
       p10: p.p10 !== null ? p.p10.toFixed(1) : '—',
       p90: p.p90 !== null ? p.p90.toFixed(1) : '—',
-      stationCount: p.stationCount !== null ? String(p.stationCount) : '—',
     })),
-    sourceLabel: `${panel.sourcesUsed.join(', ') || 'unpublished sources'} (sample: ${sampleCode})`,
+    sourceLabel: `WashU ACAG V6 (sample: ${sampleCode})`,
   }
 }
 

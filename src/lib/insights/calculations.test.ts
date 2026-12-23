@@ -13,8 +13,6 @@ const obs = (year: number, pm25: number): CountryPanelPoint => ({
   pm25,
   p10: null,
   p90: null,
-  stationCount: null,
-  sources: [],
 })
 
 describe('meanObserved', () => {
@@ -67,10 +65,7 @@ describe('findPanelObservation', () => {
     countryName: countryCode,
     flag: null,
     points: points.map(([year, pm25]) => obs(year, pm25)),
-    sourcesUsed: [],
-    totalStations: null,
-    treatmentYear: null,
-    policyName: null,
+    calibrated: false,
     generatedAt: null,
   })
 

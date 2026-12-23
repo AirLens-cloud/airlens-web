@@ -13,8 +13,8 @@
  * 2. **No fabricated band.** The source turned each synthetic-control point
  *    into `p10 = pm25 × 0.8 / p90 = pm25 × 1.25` from a constant, and fed that
  *    to the trend chart as an uncertainty interval. Those multipliers measured
- *    nothing. The real per-year interval lives in `insights-data/by_country/`
- *    and is read by `api/countrySeries.ts`; this module no longer emits
+ *    nothing. The published per-year range is read by `api/countrySeries.ts`
+ *    (`insights-data/policy/panel_acag.json`); this module no longer emits
  *    before/after series at all.
  *
  * 3. **`cross_check` is surfaced.** The re-estimation publishes what two

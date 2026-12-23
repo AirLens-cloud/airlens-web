@@ -10,17 +10,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import CountryProfile from './CountryProfile'
+import { resetCountryPanelCache } from '../api/countrySeries'
 import { resetPolicyIndexCache } from '../api/policy'
 
-function seriesBody() {
-  return {
-    country: 'KR',
-    yearRange: [2019, 2019],
-    series: [{ year: 2019, pm25Mean: 22.4, p10: 10.1, p90: 38.2, stationCount: 200, sources: ['acag_v6'] }],
-    sourcesUsed: ['acag_v6'],
-    totalStations: 200,
-    generatedAt: '2026-08-26T00:00:00Z',
-  }
+const PANEL = {
+  rows: [{ country_code: 'KR', year: 2023, pm25: 25.9, pm25_p10: 21.4, pm25_p90: 37.5, calibrated: false }],
+  generatedAt: '2026-08-26T00:00:00Z',
 }
 
 const POLICY_INDEX = [
@@ -44,7 +39,7 @@ function gatedPolicyBody() {
 
 function installFetch() {
   const spy = vi.fn(async (url: string) => {
-    if (url.includes('by_country/KR.json')) return { ok: true, status: 200, json: async () => seriesBody() } as unknown as Response
+    if (url.includes('panel_acag.json')) return { ok: true, status: 200, json: async () => PANEL } as unknown as Response
     if (url.includes('policy-impact/index.json')) return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
     if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody() } as unknown as Response
     // The city catalogue's sources (live feed, then the build-time copy) — both
@@ -59,6 +54,7 @@ function installFetch() {
 beforeEach(() => {
   vi.unstubAllGlobals()
   resetPolicyIndexCache()
+  resetCountryPanelCache()
 })
 
 afterEach(() => {

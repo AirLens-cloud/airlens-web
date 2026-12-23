@@ -27,18 +27,33 @@ describe('ArticleEvidenceBlock', () => {
     expect(screen.getByLabelText('AirLens analysis')).toBeTruthy()
   })
 
-  it('renders the observed PM2.5 block even when the policy-effect fetch fails (independent-failure)', async () => {
+  it('renders the yearly PM2.5 as an estimate even when the policy-effect fetch fails (independent-failure)', async () => {
     vi.mocked(fetchCountrySeries).mockResolvedValue({
-      countryCode: 'KR', countryName: null, flag: null,
-      points: [{ year: 2026, pm25: 20, p10: 15, p90: 25, stationCount: 10, sources: ['acag_v6'] }],
-      sourcesUsed: [], totalStations: 10, treatmentYear: null, policyName: null, generatedAt: null,
+      countryCode: 'JP', countryName: null, flag: null,
+      points: [{ year: 2023, pm25: 13.4, p10: 11.1, p90: 19.4 }],
+      calibrated: false, generatedAt: null,
     })
+    vi.mocked(fetchCountryPolicyImpact).mockRejectedValue(new Error('policy feed down'))
+
+    render(<ArticleEvidenceBlock countryCode="JP" />)
+
+    const label = await screen.findByText(/satellite-based pm2\.5 — JP, 2023/i)
+    expect(label.closest('[data-nature]')?.getAttribute('data-nature')).toBe('satellite-derived')
+    expect(screen.getByText(/13\.4 µg\/m³ \(p10 11\.1 – p90 19\.4\)/)).toBeTruthy()
+    expect(screen.getByText(/could not be read/i)).toBeTruthy()
+    expect(screen.queryByText(/measured|observed/i)).toBeNull()
+  })
+
+  it('puts the government station average first, and still shows it when both feeds fail', async () => {
+    vi.mocked(fetchCountrySeries).mockRejectedValue(new Error('panel down'))
     vi.mocked(fetchCountryPolicyImpact).mockRejectedValue(new Error('policy feed down'))
 
     render(<ArticleEvidenceBlock countryCode="KR" />)
 
-    expect(await screen.findByText(/observed pm2\.5/i)).toBeTruthy()
-    expect(screen.getByText(/20\.0 µg\/m³/)).toBeTruthy()
+    const label = await screen.findByText(/measured pm2\.5 — KR, 2024/i)
+    expect(label.closest('[data-nature]')?.getAttribute('data-nature')).toBe('observation')
+    expect(screen.getByText('16 µg/m³')).toBeTruthy()
+    expect(screen.queryByText(/withheld/i)).toBeNull()
   })
 
   it('renders withheld when neither feed has anything for this country', async () => {
@@ -47,6 +62,17 @@ describe('ArticleEvidenceBlock', () => {
 
     render(<ArticleEvidenceBlock countryCode="ZZ" />)
 
-    expect(await screen.findByText(/no published air-quality panel or policy estimate/i)).toBeTruthy()
+    expect(await screen.findByText(/no yearly PM2\.5 or policy estimate is published for ZZ/i)).toBeTruthy()
+    expect(screen.queryByText(/could not be read/i)).toBeNull()
+  })
+
+  it('never calls a failed read "not published"', async () => {
+    vi.mocked(fetchCountrySeries).mockRejectedValue(new Error('panel down'))
+    vi.mocked(fetchCountryPolicyImpact).mockResolvedValue(null)
+
+    render(<ArticleEvidenceBlock countryCode="ZZ" />)
+
+    expect(await screen.findByText(/data linked to ZZ could not be read/i)).toBeTruthy()
+    expect(screen.queryByText(/is published for ZZ/i)).toBeNull()
   })
 })

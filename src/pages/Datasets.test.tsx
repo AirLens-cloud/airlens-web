@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import Datasets from './Datasets'
+import { resetCountryPanelCache } from '../api/countrySeries'
 
 function gridBody() {
   return {
@@ -13,33 +14,24 @@ function gridBody() {
   }
 }
 
-function coverageBody() {
+function panelBody() {
   return {
-    countries: [
-      { code: 'KR', yearRange: [2018, 2019], years: 2, totalStations: 200, sourcesUsed: ['acag_v6'] },
+    rows: [
+      { country_code: 'KR', year: 2022, pm25: 24.2, pm25_p10: 20, pm25_p90: 35, calibrated: false },
+      { country_code: 'KR', year: 2023, pm25: 25.9, pm25_p10: 21.4, pm25_p90: 37.5, calibrated: false },
+      { country_code: 'IN', year: 2023, pm25: 59.8, pm25_p10: 50.8, pm25_p90: 80.8, calibrated: true },
     ],
-  }
-}
-
-function seriesBody() {
-  return {
-    country: 'KR',
-    yearRange: [2019, 2019],
-    series: [{ year: 2019, pm25Mean: 22.4, p10: 10.1, p90: 38.2, stationCount: 200, sources: ['acag_v6'] }],
-    sourcesUsed: ['acag_v6'],
-    totalStations: 200,
     generatedAt: '2026-08-26T00:00:00Z',
   }
 }
 
-function installFetch(opts: { coverageFails?: boolean } = {}) {
+function installFetch(opts: { panelFails?: boolean } = {}) {
   const spy = vi.fn(async (url: string) => {
     if (url.includes('current-pm25-grid.json')) return { ok: true, status: 200, json: async () => gridBody() } as unknown as Response
-    if (url.includes('insights-data/index.json')) {
-      if (opts.coverageFails) return { ok: false, status: 500 } as Response
-      return { ok: true, status: 200, json: async () => coverageBody() } as unknown as Response
+    if (url.includes('panel_acag.json')) {
+      if (opts.panelFails) return { ok: false, status: 500 } as Response
+      return { ok: true, status: 200, json: async () => panelBody() } as unknown as Response
     }
-    if (url.includes('by_country/KR.json')) return { ok: true, status: 200, json: async () => seriesBody() } as unknown as Response
     return { ok: false, status: 404 } as Response
   })
   vi.stubGlobal('fetch', spy)
@@ -48,6 +40,7 @@ function installFetch(opts: { coverageFails?: boolean } = {}) {
 
 beforeEach(() => {
   vi.unstubAllGlobals()
+  resetCountryPanelCache()
 })
 
 afterEach(() => {
@@ -74,9 +67,22 @@ describe('Datasets', () => {
     expect(document.body.textContent).not.toMatch(/dqss/i)
   })
 
+  it('describes the country panel as an estimate and counts what it covers', async () => {
+    // Arrange
+    installFetch()
+    // Act
+    render(<Datasets />)
+    await waitFor(() => expect(screen.getByTestId('dataset-grid')).toBeTruthy())
+    // Assert
+    const text = screen.getByTestId('dataset-grid').textContent ?? ''
+    expect(text).toContain('2 countries, 2022–2023; level adjusted to ground stations in 1 of them')
+    expect(text).toMatch(/satellite-based estimate.*not a measurement/i)
+    expect(text).not.toMatch(/observed|stations total/i)
+  })
+
   it('withholds a product whose live fetch fails, and counts it instead of rendering a broken card', async () => {
-    // Arrange — the country panel product's coverage index is unreadable.
-    installFetch({ coverageFails: true })
+    // Arrange — the country panel is unreadable.
+    installFetch({ panelFails: true })
     // Act
     render(<Datasets />)
     // Assert

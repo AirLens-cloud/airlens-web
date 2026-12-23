@@ -119,22 +119,19 @@ export interface PolicyIndexEntry {
 }
 
 /**
- * One country-year of the observed PM2.5 panel.
+ * One country-year of the satellite-based PM2.5 panel (WashU ACAG V6, weighted
+ * by population). An ESTIMATE — never label it observed or measured.
  *
- * p10/p90 are the 10th and 90th percentiles of that year's station-day
- * observations inside the country (`scripts/etl/organize_data.py`) — the
- * OBSERVED SPREAD across stations and days, not a predictive uncertainty
- * interval. They are published values, never a multiplier applied to the mean,
- * and they collapse to the mean on a year with a single contributing station:
- * a zero-width spread is a real state and must not be drawn as a band.
+ * p10/p90 say how far ground-station annual means have sat from the satellite
+ * value in the country-years that have both (airlens-ml
+ * `models/scripts/build_acag_panel.py`). They are the uncertainty of the
+ * estimate, not how much the air varied inside the country.
  */
 export interface CountryPanelPoint {
   year: number
   pm25: number
   p10: number | null
   p90: number | null
-  stationCount: number | null
-  sources: string[]
 }
 
 export interface CountryPanel {
@@ -142,11 +139,7 @@ export interface CountryPanel {
   countryName: string | null
   flag: string | null
   points: CountryPanelPoint[]
-  /** Sources contributing anywhere in the series (e.g. acag_v6, openaq). */
-  sourcesUsed: string[]
-  totalStations: number | null
-  /** Treatment year the SDID design used for this country, when one exists. */
-  treatmentYear: number | null
-  policyName: string | null
+  /** True when the level was adjusted to this country's own ground stations. */
+  calibrated: boolean
   generatedAt: string | null
 }

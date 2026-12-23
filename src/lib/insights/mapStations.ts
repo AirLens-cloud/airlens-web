@@ -2,8 +2,7 @@
  * Country panels → dotted-map station points for one year.
  *
  * Adapted from AirLens-platform `apps/web/src/api/policyComparison.ts`
- * (`buildYearStations`). Same contract, new panel shape: the point now carries
- * a source list rather than a single source string.
+ * (`buildYearStations`).
  *
  * Every exclusion is counted and returned, because the map's honesty depends on
  * the reader knowing what is missing: a country with no observation that year
@@ -21,15 +20,12 @@ export interface YearStations {
   droppedNoAnchor: string[]
   /** Countries with a panel but no observation for this year. */
   droppedNoObservation: string[]
-  /** Distinct source tags behind the plotted points. */
-  sources: string[]
 }
 
 export function buildYearStations(panels: CountryPanel[], year: number): YearStations {
   const stations: StationData[] = []
   const noAnchor = new Set<string>()
   const noObservation = new Set<string>()
-  const sources = new Set<string>()
 
   for (const panel of panels) {
     const cc = panel.countryCode.toUpperCase()
@@ -44,16 +40,12 @@ export function buildYearStations(panels: CountryPanel[], year: number): YearSta
       continue
     }
     stations.push({ latitude: center[0], longitude: center[1], pm25: point.pm25 })
-    for (const s of point.sources) {
-      if (s && s !== 'unknown') sources.add(s)
-    }
   }
 
   return {
     stations,
     droppedNoAnchor: [...noAnchor].sort(),
     droppedNoObservation: [...noObservation].sort(),
-    sources: [...sources].sort(),
   }
 }
 

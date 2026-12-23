@@ -86,8 +86,7 @@ export default function AttHeadline({
           <p className="ins-headline-gate">{attGateReason(summary.status)}</p>
           <p className="ins-headline-gate-note">
             This is the pipeline declining to estimate, not a measured effect of
-            zero. The observed series below is unaffected — it is data, not a
-            model output.
+            zero. The yearly PM2.5 series below is unaffected.
           </p>
         </>
       ) : (

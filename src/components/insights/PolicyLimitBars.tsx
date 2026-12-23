@@ -149,7 +149,7 @@ export default function PolicyLimitBars({
       <p className="ins-note">
         Annual mean limits as legislated, against the WHO 2021 guideline of{' '}
         {WHO_PM25_ANNUAL_GUIDELINE} {unit}. A limit is what a country permits,
-        not what it measures — the observed series is the band below.
+        not what it measures — its yearly PM2.5 is in the bands below.
         {missing > 0 ? ` ${missing} of these countries publish no annual standard in the catalogue.` : ''}
         {omitted > 0 ? ` ${omitted} further countries with a standard are not shown.` : ''}
       </p>

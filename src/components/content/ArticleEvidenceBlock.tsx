@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchCountrySeries } from '../../api/countrySeries'
 import { attGateReason, attReliability, fetchCountryPolicyImpact } from '../../api/policy'
+import { officialAnnualPm25 } from '../../content/officialAnnualPm25'
 import type { CountryPanel, PolicyImpact } from '../../types/policy'
 import WfStamp from '../wireframe/WfStamp'
 
@@ -19,11 +20,12 @@ type LoadState = 'no-country' | 'loading' | 'ready'
  * block, and this block's own failure never blocks anything else (§5
  * independent-failure principle).
  *
- * Observed PM2.5 (`fetchCountrySeries`) renders with `nature: observation`
- * (crisp border) — its p10/p90 is the measured station-day spread. The SDID
- * policy effect (`fetchCountryPolicyImpact`) renders with `nature: inferred`
- * (dashed border) — an estimate with a gate reason when the honesty gate
- * declined it. The two are never presented as the same kind of number.
+ * A government's own station average (`officialAnnualPm25`) renders with
+ * `nature: observation` (crisp border). The satellite-based yearly PM2.5
+ * (`fetchCountrySeries`) and the SDID policy effect
+ * (`fetchCountryPolicyImpact`) are estimates and get the dashed border — the
+ * latter with a gate reason when the honesty gate declined it. A measured and
+ * an estimated number are never presented as the same kind of number.
  *
  * `state` is derived from `resolvedFor` rather than set synchronously in the
  * effect body (react-hooks/set-state-in-effect) — `no-country` is a pure
@@ -34,6 +36,7 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
   const [resolvedFor, setResolvedFor] = useState<string | null>(null)
   const [panel, setPanel] = useState<CountryPanel | null>(null)
   const [policy, setPolicy] = useState<PolicyImpact | null>(null)
+  const [unread, setUnread] = useState(false)
 
   useEffect(() => {
     if (!countryCode) return
@@ -43,6 +46,7 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
         if (cancelled) return
         setPanel(panelResult.status === 'fulfilled' ? panelResult.value : null)
         setPolicy(policyResult.status === 'fulfilled' ? policyResult.value : null)
+        setUnread(panelResult.status === 'rejected' || policyResult.status === 'rejected')
         setResolvedFor(countryCode)
       },
     )
@@ -52,7 +56,9 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
   }, [countryCode])
 
   const state: LoadState = !countryCode ? 'no-country' : resolvedFor === countryCode ? 'ready' : 'loading'
-  const latestPoint = panel && panel.points.length > 0 ? panel.points[panel.points.length - 1] : null
+  const latestPoint = panel?.points.at(-1) ?? null
+  const official = countryCode ? officialAnnualPm25(countryCode) : null
+  const measured = official?.points.at(-1) ?? null
 
   return (
     <section className="content-evidence" aria-label="AirLens analysis">
@@ -66,26 +72,39 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
 
       {state === 'loading' && <p className="content-evidence__loading t-caption">Loading linked evidence…</p>}
 
-      {state === 'ready' && !latestPoint && !policy && (
+      {state === 'ready' && unread && (
         <p className="content-evidence__withheld t-caption">
-          Withheld — no published air-quality panel or policy estimate resolved for {countryCode}, either because
-          none exists or because the read failed.
+          Some of the data linked to {countryCode} could not be read, so it may be missing here.
         </p>
       )}
 
-      {state === 'ready' && latestPoint && (
+      {state === 'ready' && !unread && !measured && !latestPoint && !policy && (
+        <p className="content-evidence__withheld t-caption">
+          Withheld — no yearly PM2.5 or policy estimate is published for {countryCode}.
+        </p>
+      )}
+
+      {state === 'ready' && official && measured && (
         <div className="content-evidence__block content-evidence__block--observation" data-nature="observation">
-          <p className="t-micro">Observed PM2.5 — {countryCode}, {latestPoint.year}</p>
+          <p className="t-micro">Measured PM2.5 — {countryCode}, {measured.year}</p>
+          <p className="t-data">{measured.pm25} µg/m³</p>
+          <p className="t-caption">
+            Annual mean at government stations. Source:{' '}
+            <a href={official.sourceUrl} target="_blank" rel="noopener noreferrer">{official.sourceName}</a>
+          </p>
+        </div>
+      )}
+
+      {state === 'ready' && latestPoint && (
+        <div className="content-evidence__block content-evidence__block--inferred" data-nature="satellite-derived">
+          <p className="t-micro">Satellite-based PM2.5 — {countryCode}, {latestPoint.year}</p>
           <p className="t-data">
             {latestPoint.pm25.toFixed(1)} µg/m³
             {latestPoint.p10 !== null && latestPoint.p90 !== null
               ? ` (p10 ${latestPoint.p10.toFixed(1)} – p90 ${latestPoint.p90.toFixed(1)})`
               : ''}
           </p>
-          <p className="t-caption">
-            {latestPoint.stationCount !== null ? `${latestPoint.stationCount} stations · ` : ''}
-            source: {latestPoint.sources.join(', ') || 'unattributed'}
-          </p>
+          <p className="t-caption">Annual mean, estimated (WashU ACAG V6) — not a station reading.</p>
         </div>
       )}
 
