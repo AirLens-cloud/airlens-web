@@ -4,9 +4,9 @@
  * Six bands, in the order the approved I0 layout gate fixed:
  *   1. headline ATT for the selected country
  *   2. cross-check lanes + national standards (one band, two panels)
- *   3. the regional observation map, full width
+ *   3. the regional map of yearly estimates, full width
  *   4. the synthetic-control curve
- *   5. the observed trend with its measured spread
+ *   5. the yearly trend with the range of its estimate
  *   6. the model prediction and the sentiment lane, side by side
  *
  * Space division: hybrid — the page is a capped fluid shell, and band 3 is the
@@ -193,7 +193,7 @@ export default function Insights() {
         ) : mapAnchor ? (
             <PolicyMap
               // The map owns a `pickedYear`, and a year picked for the previous
-              // country is not a year this one observed. Today the remount is
+              // country may not be a year this one has. Today the remount is
               // already guaranteed by the branch above: switching country changes
               // the detail key, which returns `status: 'loading'` for a frame and
               // swaps in the placeholder, unmounting the map. This `key` is the
@@ -207,11 +207,10 @@ export default function Insights() {
               focusYear={detail.impact?.status === 'ok' ? (selected.summary.treatmentYear ?? null) : null}
               peersWithoutAnchor={detail.peersWithoutAnchor}
               peersOmitted={detail.peersOmitted}
-              peersUnreadable={detail.peersUnreadable}
             />
         ) : (
           <section className="ins-map-band">
-            <h2 className="ins-band-title">Observed PM2.5</h2>
+            <h2 className="ins-band-title">Satellite-based PM2.5</h2>
             <p className="ins-empty">
               {selected.name} has no map coordinate in this build, so it cannot
               be placed. The series below is unaffected.
@@ -232,10 +231,10 @@ export default function Insights() {
         )}
         </div>
 
-        {/* 5 — observed trend with the measured spread */}
+        {/* 5 — yearly trend with the range of its estimate */}
         <div className="fluid-enter" style={{ '--enter-i': 4 } as CSSProperties}>
         {detail.status === 'loading' ? (
-          <WfPlaceholder height={320} label="Loading the observed series…" />
+          <WfPlaceholder height={320} label="Loading the yearly series…" />
         ) : (
             <PolicyTrendLines
               panels={detail.panel ? [detail.panel, ...detail.peerPanels.filter((p) => p.countryCode !== selected.countryCode)] : detail.peerPanels}

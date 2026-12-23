@@ -2,7 +2,7 @@
  * useInsightsData — everything the Insights hub reads, in load order.
  *
  * Two effects, not one: the catalogue (summary + index) loads once and never
- * again, while the country detail (impact curve + observed panel + regional
+ * again, while the country detail (impact curve + yearly panel + regional
  * peers) reloads on selection. Keeping them apart means switching country never
  * re-fetches the catalogue, and a failed detail load never blanks the picker.
  *
@@ -26,7 +26,7 @@ import type {
   PolicySummaryRow,
 } from '../types/policy'
 
-/** Regional peers fetched for the map/trend bands. Europe alone has 37. */
+/** Regional peers drawn on the map/trend bands. Europe alone has 37. */
 const MAP_PEER_LIMIT = 24
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
@@ -59,17 +59,8 @@ export interface InsightsDetail {
   peerPanels: CountryPanel[]
   /** Region peers dropped for want of a map anchor — surfaced, not hidden. */
   peersWithoutAnchor: string[]
-  /** Peers beyond MAP_PEER_LIMIT that were never requested. */
+  /** Peers beyond MAP_PEER_LIMIT, left off the map. */
   peersOmitted: number
-  /**
-   * Peers that WERE requested and whose read failed (5xx, network, bad JSON).
-   * Counted apart from the two above because it is a different fact: those
-   * peers are absent from the comparison because we could not read them, not
-   * because nothing was published for them. Without this the map shrinks
-   * silently and looks identical to a region that was only ever measured that
-   * sparsely — the same swallowing the primary-country readers stopped doing.
-   */
-  peersUnreadable: number
 }
 
 function joinCountries(
@@ -138,13 +129,12 @@ const EMPTY_DETAIL: InsightsDetail = {
   peerPanels: [],
   peersWithoutAnchor: [],
   peersOmitted: 0,
-  peersUnreadable: 0,
 }
 
 /**
  * One country's detail, plus the regional peers the map and the trend band
- * draw. A peer that fails to load is dropped rather than retried — the map is
- * a comparison surface, and one missing neighbour degrades it honestly.
+ * draw. Every country's series is in one file, so a peer cannot fail to load on
+ * its own: either all of them were read or the whole detail is an error.
  */
 export function useInsightsDetail(
   selected: AnalysedCountry | null,
@@ -179,28 +169,19 @@ export function useInsightsDetail(
     Promise.all([
       fetchCountryPolicyImpact(selected.countryCode),
       fetchCountrySeries(selected.countryCode, meta),
-      // Peers are settled, not all-or-nothing: one neighbour that fails to load
-      // should thin the comparison, not fail the country the reader asked for.
-      Promise.allSettled(codes.map((cc) => fetchCountrySeries(cc))),
+      Promise.all(codes.map((cc) => fetchCountrySeries(cc))),
     ])
       .then(([impact, panel, peers]) => {
         if (cancelled) return
-        // A rejected peer and a peer that resolved to null are different facts:
-        // the first failed to read, the second published nothing. Both leave
-        // the map, but only one of them is worth telling the reader about.
-        const fulfilled = peers.filter(
-          (r): r is PromiseFulfilledResult<CountryPanel | null> => r.status === 'fulfilled',
-        )
         setSettled({
           key,
           detail: {
             status: 'ready',
             impact,
             panel,
-            peerPanels: fulfilled.map((r) => r.value).filter((p): p is CountryPanel => p !== null),
+            peerPanels: peers.filter((p): p is CountryPanel => p !== null),
             peersWithoutAnchor: unanchored,
             peersOmitted: Math.max(0, anchored.length - codes.length),
-            peersUnreadable: peers.length - fulfilled.length,
           },
         })
       })

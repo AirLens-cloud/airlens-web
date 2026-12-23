@@ -1,21 +1,21 @@
 /**
- * PolicyTrendLines — band 5. Observed annual PM2.5 for the selected country and
- * its peers, with the measured spread drawn behind the selected line.
+ * PolicyTrendLines — band 5. Satellite-based annual PM2.5 for the selected
+ * country and its peers, with the range of the estimate behind the selected line.
  *
  * Adapted from AirLens-platform `apps/web/src/components/insights/PolicyTrendLines.tsx`.
  * The source drew a pastel area from each line down to the axis — decoration
  * that read as a magnitude. This version replaces it with the one band the data
- * supports: the p10–p90 range of that year's station-day observations, as
- * published, for the selected country only.
+ * supports: the published p10–p90 range, for the selected country only.
  *
  * Two rules that band lives by:
- *  - It is SPREAD, not uncertainty. It says how much readings varied across the
- *    country's stations and days, not how confident anyone is in the mean.
- *  - It is drawn only where p90 > p10. A year with one contributing station
- *    publishes p10 == p90 == mean; painting that as a zero-width band would
- *    imply a precision measurement rather than a single sensor.
+ *  - It is the UNCERTAINTY of the estimate: how far ground-station averages have
+ *    sat from the satellite value. It does not say how much the air varied
+ *    inside the country.
+ *  - It is drawn only where p90 > p10. A zero-width band would imply a precision
+ *    no estimate has.
  */
 import { useMemo } from 'react'
+import { officialAnnualPm25 } from '../../content/officialAnnualPm25'
 import type { CountryPanel, CountryPanelPoint } from '../../types/policy'
 
 export interface PolicyTrendLinesProps {
@@ -151,8 +151,15 @@ export default function PolicyTrendLines({
       flush()
     }
 
+    // Where the government publishes its own station average, name the latest
+    // year both exist — the estimate alone can miss a change the stations saw.
+    const measured = officialAnnualPm25(selectedCode)?.points.findLast((m) =>
+      primary?.points.some((pt) => pt.year === m.year),
+    )
+    const estimated = primary?.points.find((pt) => pt.year === measured?.year)
+
     return {
-      years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears,
+      years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, measured, estimated,
       primaryYears: primary?.points.length ?? 0,
       primaryName: primary?.countryName ?? selectedCode,
       omitted: Math.max(0, withPoints.length - shown.length),
@@ -162,13 +169,16 @@ export default function PolicyTrendLines({
   if (!data) {
     return (
       <section className="ins-trend" aria-labelledby="ins-trend-title">
-        <h2 id="ins-trend-title" className="ins-band-title">Observed trend</h2>
-        <p className="ins-empty">No observed PM2.5 series is published for these countries.</p>
+        <h2 id="ins-trend-title" className="ins-band-title">Yearly trend</h2>
+        <p className="ins-empty">No yearly PM2.5 series is published for these countries.</p>
       </section>
     )
   }
 
-  const { years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, primaryYears, primaryName, omitted } = data
+  const {
+    years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, measured, estimated,
+    primaryYears, primaryName, omitted,
+  } = data
   // Years with a spread that no polygon could be built from — an isolated year
   // between two that published none. Named rather than folded into "the rest".
   const isolatedSpreadYears = spreadYears - bandYears
@@ -177,10 +187,10 @@ export default function PolicyTrendLines({
 
   return (
     <section className="ins-trend" aria-labelledby="ins-trend-title">
-      <h2 id="ins-trend-title" className="ins-band-title">Observed trend</h2>
+      <h2 id="ins-trend-title" className="ins-band-title">Yearly trend</h2>
 
       <div className="ins-chart">
-        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} role="img" aria-label="Observed annual PM2.5 by year, by country">
+        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} role="img" aria-label="Satellite-based annual PM2.5 by year, by country">
           {ticks.map((tk) => (
             <g key={tk}>
               <line x1={PAD_L} x2={VB_W - PAD_R} y1={toY(tk)} y2={toY(tk)} stroke="currentColor" strokeOpacity={0.1} strokeWidth={0.5} />
@@ -231,18 +241,24 @@ export default function PolicyTrendLines({
           </span>
         ))}
         {bandRuns.length > 0 ? (
-          <span className="ins-legend-row"><span className="ins-swatch ins-swatch--spread" /> p10–p90 spread</span>
+          <span className="ins-legend-row"><span className="ins-swatch ins-swatch--spread" /> p10–p90 range</span>
         ) : null}
       </div>
 
       <p className="ins-note">
-        {bandYears > 0
-          ? `The shaded band is the 10th–90th percentile of ${primaryName}'s station-day readings for that year — how much observations varied across the country, not how uncertain the mean is. It is drawn on ${bandYears} of ${primaryYears} years; the rest published no spread, which is what a year with a single contributing station looks like.`
-          : `No band is drawn: no two adjacent years in ${primaryName}'s series both published a spread, and a single year cannot form one.`}
-        {isolatedSpreadYears > 0
-          ? ` ${isolatedSpreadYears} further ${isolatedSpreadYears === 1 ? 'year has' : 'years have'} a measured spread but no adjacent year to draw it against, so ${isolatedSpreadYears === 1 ? 'it is' : 'they are'} left undrawn rather than shown as a point.`
+        Every line is the same satellite-based estimate (WashU ACAG V6), weighted by where people live — not a station reading.
+        {measured && estimated
+          ? ` ${primaryName}'s own government stations averaged ${measured.pm25} ${unit} in ${measured.year}, against ${estimated.pm25.toFixed(1)} estimated here.`
           : ''}
-        {' '}Series from different countries can rest on different source mixes and are not strictly comparable year for year.
+        {bandYears > 0
+          ? ` The shaded band is the p10–p90 range of ${primaryName}'s estimate: how far ground-station averages have sat from the satellite value where both exist, not how much the air varied within the country.`
+          : ` No band is drawn: no two adjacent years in ${primaryName}'s series both published a range, and a single year cannot form one.`}
+        {bandYears > 0 && bandYears < primaryYears
+          ? ` It is drawn on ${bandYears} of ${primaryYears} years.`
+          : ''}
+        {isolatedSpreadYears > 0
+          ? ` ${isolatedSpreadYears} further ${isolatedSpreadYears === 1 ? 'year has' : 'years have'} a published range but no adjacent year to draw it against, so ${isolatedSpreadYears === 1 ? 'it is' : 'they are'} left undrawn rather than shown as a point.`
+          : ''}
         {omitted > 0 ? ` ${omitted} further peer countries are not plotted.` : ''}
       </p>
     </section>

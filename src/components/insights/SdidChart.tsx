@@ -1,5 +1,5 @@
 /**
- * SdidChart — band 4. Observed PM2.5 against the synthetic counterfactual, with
+ * SdidChart — band 4. The country's PM2.5 against the synthetic counterfactual, with
  * the post-treatment gap shaded.
  *
  * Geometry comes from `lib/insights/insightsAttScale`, ported verbatim from the
@@ -66,7 +66,7 @@ export default function SdidChart({ series, treatmentYear, unit = 'µg/m³' }: S
         <h2 id="ins-sdid-title" className="ins-band-title">Synthetic control</h2>
         <p className="ins-empty">
           No synthetic-control curve was published for this country — there is no
-          counterfactual to draw against the observed series.
+          counterfactual to draw against its yearly series.
         </p>
       </section>
     )
@@ -85,7 +85,7 @@ export default function SdidChart({ series, treatmentYear, unit = 'µg/m³' }: S
       <h2 id="ins-sdid-title" className="ins-band-title">Synthetic control</h2>
 
       <div className="ins-chart">
-        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} role="img" aria-label="Observed PM2.5 against the synthetic counterfactual, by year">
+        <svg viewBox={`0 0 ${VB_W} ${VB_H}`} role="img" aria-label="This country's yearly PM2.5 against the synthetic counterfactual">
           {effect ? (
             <defs>
               {/* Grammar rule 2 (area fill) applied to the one area this chart
@@ -185,7 +185,7 @@ export default function SdidChart({ series, treatmentYear, unit = 'µg/m³' }: S
       </div>
 
       <div className="ins-legend">
-        <span className="ins-legend-row"><span className="ins-swatch ins-swatch--observed" /> Observed</span>
+        <span className="ins-legend-row"><span className="ins-swatch ins-swatch--observed" /> This country</span>
         <span className="ins-legend-row"><span className="ins-swatch ins-swatch--synthetic" /> Synthetic control</span>
         {effect ? (
           <span className="ins-legend-row"><span className="ins-swatch ins-swatch--effect" /> Estimated effect</span>
@@ -198,7 +198,7 @@ export default function SdidChart({ series, treatmentYear, unit = 'µg/m³' }: S
       <p className="ins-note">
         {boundary === null
           ? 'No treatment year was analysed for this country, so nothing is shaded — the two lines are shown for their divergence only, which is descriptive and not a causal effect.'
-          : 'Before the needle, the gap between the lines is model fit error and carries no causal meaning. After it, the shaded gap is the estimated effect: observed minus synthetic control.'}
+          : 'Before the needle, the gap between the lines is model fit error and carries no causal meaning. After it, the shaded gap is the estimated effect: this country minus its synthetic control.'}
       </p>
     </section>
   )

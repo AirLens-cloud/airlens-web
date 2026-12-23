@@ -1,26 +1,28 @@
 /**
- * CountryProfile — code prop wiring, honest zero-city rendering, and the
- * no-coverage vs unavailable distinction (AAA).
+ * CountryProfile — code prop wiring, measured vs estimated headline, honest
+ * zero-city rendering, and the not-covered vs unreadable distinction (AAA).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import CountryProfile from './CountryProfile'
+import { resetCountryPanelCache } from '../api/countrySeries'
 import { resetPolicyIndexCache } from '../api/policy'
 
-function seriesBody(code: string) {
-  return {
-    country: code,
-    yearRange: [2018, 2019],
-    series: [{ year: 2019, pm25Mean: 22.4, p10: 10.1, p90: 38.2, stationCount: 200, sources: ['acag_v6'] }],
-    sourcesUsed: ['acag_v6'],
-    totalStations: 200,
-    generatedAt: '2026-08-26T00:00:00Z',
-  }
+// Taiwan is in the policy list below but not here — the one country the
+// satellite-based panel does not cover that the site has other data for.
+const PANEL = {
+  rows: [
+    { country_code: 'KR', year: 2022, pm25: 24.2, pm25_p10: 20.0, pm25_p90: 35.0, calibrated: false },
+    { country_code: 'KR', year: 2023, pm25: 25.9, pm25_p10: 21.4, pm25_p90: 37.5, calibrated: false },
+    { country_code: 'MN', year: 2023, pm25: 22.4, pm25_p10: 10.1, pm25_p90: 38.2, calibrated: true },
+  ],
+  generatedAt: '2026-08-26T00:00:00Z',
 }
 
 const POLICY_INDEX = [
   { country: 'South Korea', countryCode: 'KR', region: 'East Asia', flag: '🇰🇷', policyCount: 1, lastUpdated: '2026-08-01', pm25AnnualStandard: 15 },
   { country: 'Mongolia', countryCode: 'MN', region: 'East Asia', flag: '🇲🇳', policyCount: 0, lastUpdated: '2026-08-01' },
+  { country: 'Taiwan', countryCode: 'TW', region: 'East Asia', flag: '🇹🇼', policyCount: 4, lastUpdated: '2026-08-01', pm25AnnualStandard: 15 },
 ]
 
 function gatedPolicyBody(code: string) {
@@ -46,14 +48,16 @@ const FORECAST_BODY = {
   cities: [{ name: 'Seoul', lat: 37.5, lon: 127.0, country_code: 'KR', hourly: [] }],
 }
 
-function installFetch() {
+function installFetch(opts: { panelStatus?: number } = {}) {
   const spy = vi.fn(async (url: string) => {
-    if (url.includes('by_country/KR.json')) return { ok: true, status: 200, json: async () => seriesBody('KR') } as unknown as Response
-    if (url.includes('by_country/MN.json')) return { ok: true, status: 200, json: async () => seriesBody('MN') } as unknown as Response
-    if (url.includes('by_country/ZZ.json')) return { ok: false, status: 404 } as Response
+    if (url.includes('panel_acag.json')) {
+      if (opts.panelStatus) return { ok: false, status: opts.panelStatus } as Response
+      return { ok: true, status: 200, json: async () => PANEL } as unknown as Response
+    }
     if (url.includes('policy-impact/index.json')) return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
     if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('KR') } as unknown as Response
     if (url.includes('policy-impact/MN.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('MN') } as unknown as Response
+    if (url.includes('policy-impact/TW.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('TW') } as unknown as Response
     if (url.includes('aq-data/forecast.json')) return { ok: true, status: 200, json: async () => FORECAST_BODY } as unknown as Response
     return { ok: false, status: 404 } as Response
   })
@@ -64,6 +68,7 @@ function installFetch() {
 beforeEach(() => {
   vi.unstubAllGlobals()
   resetPolicyIndexCache()
+  resetCountryPanelCache()
 })
 
 afterEach(() => {
@@ -82,18 +87,77 @@ describe('CountryProfile', () => {
     expect(screen.getByTestId('country-city-list').textContent).toContain('Seoul')
   })
 
-  it('renders TrustLine with a year-based age label and the real p10/p90 from the panel', async () => {
+  it('leads with the government station average and sets the estimate beneath it', async () => {
     // Arrange
     installFetch()
     // Act
-    render(<CountryProfile code="KR" />)
-    // Assert
+    const { container } = render(<CountryProfile code="KR" />)
+    await waitFor(() => expect(screen.getByTestId('country-official')).toBeTruthy())
+    // Assert — the published whole number, not "16.0", and labelled as measured.
+    expect(container.querySelector('.cat-value')?.textContent).toBe('16 µg/m³')
+    expect(container.querySelector('.cat-subtitle')?.textContent).toContain('2024 · measured at stations')
+    expect(screen.getByTestId('country-official').textContent).toContain('It was 26 in 2015')
+    // The comparison names the SAME year on both sides.
+    expect(screen.getByTestId('country-estimate-comparison').textContent).toContain(
+      'a satellite-based estimate puts 2023 at 25.9 µg/m³ (p10–p90 21.4–37.5); the stations averaged 19 that year.',
+    )
+    // The estimate's range is never offered as the station average's.
+    const trust = screen.getByTestId('trust-line').textContent ?? ''
+    expect(trust).toMatch(/data age.*as of 2024/)
+    expect(trust).not.toContain('37.5')
+  })
+
+  it('labels a satellite-only country as an estimate, with its published range', async () => {
+    // Arrange
+    installFetch()
+    // Act
+    const { container } = render(<CountryProfile code="MN" />)
     await waitFor(() => expect(screen.getByTestId('trust-line')).toBeTruthy())
-    const text = screen.getByTestId('trust-line').textContent ?? ''
-    expect(text).toMatch(/data age.*as of 2019/)
-    expect(text).toMatch(/10\.1–38\.2/)
-    // No DQSS field exists on CountryPanelPoint — always withheld, honestly.
-    expect(text).toMatch(/DQSS.*withheld/)
+    // Assert
+    expect(container.querySelector('.cat-value')?.textContent).toBe('22.4 µg/m³')
+    expect(container.querySelector('.cat-subtitle')?.textContent).toContain('2023 · satellite-based estimate')
+    const trust = screen.getByTestId('trust-line').textContent ?? ''
+    expect(trust).toMatch(/data age.*as of 2023/)
+    expect(trust).toMatch(/10\.1–38\.2/)
+    // No DQSS exists for this series — always withheld, honestly.
+    expect(trust).toMatch(/DQSS.*withheld/)
+    expect(container.textContent).toContain('Its level is adjusted to ground stations in Mongolia.')
+    expect(container.textContent).not.toMatch(/observation|measured/i)
+  })
+
+  it('still shows the name and policy of a country the panel does not cover', async () => {
+    // Arrange
+    installFetch()
+    // Act
+    const { container } = render(<CountryProfile code="TW" />)
+    // Assert — a missing number must not blank the whole page.
+    await waitFor(() => expect(screen.getByTestId('country-no-estimate')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Taiwan')
+    expect(screen.getByRole('heading', { name: 'Policy evidence' })).toBeTruthy()
+    expect(container.querySelector('.cat-value')).toBeNull()
+    expect(screen.queryByTestId('trust-line')).toBeNull()
+  })
+
+  it('says the estimate could not be read, rather than that there is none', async () => {
+    // Arrange
+    installFetch({ panelStatus: 503 })
+    // Act
+    render(<CountryProfile code="MN" />)
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('country-estimate-error')).toBeTruthy())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Mongolia')
+    expect(screen.queryByTestId('country-no-estimate')).toBeNull()
+  })
+
+  it('keeps the government average when the estimate cannot be read', async () => {
+    // Arrange
+    installFetch({ panelStatus: 503 })
+    // Act
+    const { container } = render(<CountryProfile code="KR" />)
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('country-estimate-error')).toBeTruthy())
+    expect(container.querySelector('.cat-value')?.textContent).toBe('16 µg/m³')
+    expect(screen.queryByTestId('country-estimate-comparison')).toBeNull()
   })
 
   it('renders an honest zero-city message rather than an empty grid when the country has no catalogued cities', async () => {
@@ -106,13 +170,13 @@ describe('CountryProfile', () => {
     expect(screen.queryByTestId('country-city-list')).toBeNull()
   })
 
-  it('distinguishes "no reference observations published" from a read failure', async () => {
-    // Arrange — ZZ has no published panel (404), not a broken read.
+  it('says there is no record for a code neither list knows', async () => {
+    // Arrange — ZZ is in neither the panel nor the policy list; both were read.
     installFetch()
     // Act
     render(<CountryProfile code="ZZ" />)
     // Assert
     await waitFor(() => expect(screen.getByTestId('country-no-coverage')).toBeTruthy())
-    expect(screen.getByTestId('country-no-coverage').textContent).toContain('no reference observations published')
+    expect(screen.getByTestId('country-no-coverage').textContent).toContain('no yearly PM2.5 or policy record')
   })
 })

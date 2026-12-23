@@ -8,24 +8,14 @@ import { describe, it, expect } from 'vitest'
 import { buildYearStations, panelYears } from './mapStations'
 import type { CountryPanel, CountryPanelPoint } from '../../types/policy'
 
-const pt = (year: number, pm25: number, sources: string[] = ['acag_v6']): CountryPanelPoint => ({
-  year,
-  pm25,
-  p10: null,
-  p90: null,
-  stationCount: null,
-  sources,
-})
+const pt = (year: number, pm25: number): CountryPanelPoint => ({ year, pm25, p10: null, p90: null })
 
 const panel = (countryCode: string, points: CountryPanelPoint[]): CountryPanel => ({
   countryCode,
   countryName: countryCode,
   flag: null,
   points,
-  sourcesUsed: [],
-  totalStations: null,
-  treatmentYear: null,
-  policyName: null,
+  calibrated: false,
   generatedAt: null,
 })
 
@@ -66,18 +56,6 @@ describe('buildYearStations', () => {
     const result = buildYearStations([panel('KR', [pt(2020, Number.NaN)])], 2020)
     expect(result.stations).toEqual([])
     expect(result.droppedNoObservation).toEqual(['KR'])
-  })
-
-  it('collects the distinct source tags behind the plotted points', () => {
-    // Arrange
-    const panels = [
-      panel('KR', [pt(2020, 19.1, ['acag_v6', 'openaq'])]),
-      panel('JP', [pt(2020, 11.2, ['openaq', 'unknown'])]),
-    ]
-    // Act
-    const result = buildYearStations(panels, 2020)
-    // Assert — 'unknown' is not a source anyone can check, so it is not claimed.
-    expect(result.sources).toEqual(['acag_v6', 'openaq'])
   })
 
   it('matches the country code case-insensitively against the anchor table', () => {

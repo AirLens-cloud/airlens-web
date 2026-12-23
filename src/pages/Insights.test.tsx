@@ -20,26 +20,14 @@ import type { PolicyImpact, PolicyIndexEntry, PolicySummary } from '../types/pol
 const stub = vi.hoisted(() => ({ mapMounts: [] as string[] }))
 vi.mock('../components/insights/PolicyMap', async () => {
   const { useEffect } = await vi.importActual<typeof import('react')>('react')
-  function PolicyMapStub({
-    selectedCode,
-    peersUnreadable,
-  }: {
-    selectedCode: string
-    peersUnreadable: number
-  }) {
+  function PolicyMapStub({ selectedCode }: { selectedCode: string }) {
     // Empty deps on purpose: this must fire once per INSTANCE, not per change
     // of selectedCode — that is the whole signal being recorded.
     useEffect(() => {
       stub.mapMounts.push(selectedCode)
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
-    return (
-      <div
-        data-testid="band-map"
-        data-country={selectedCode}
-        data-unreadable={String(peersUnreadable)}
-      />
-    )
+    return <div data-testid="band-map" data-country={selectedCode} />
   }
   return { default: PolicyMapStub }
 })
@@ -105,14 +93,10 @@ const IMPACT: Partial<PolicyImpact> & Record<string, unknown> = {
 }
 
 const PANEL = {
-  country: 'KR',
-  series: [
-    { year: 2016, pm25Mean: 26, p10: 14, p90: 40, stationCount: 20, sources: ['acag_v6'] },
-    { year: 2019, pm25Mean: 21, p10: 11, p90: 35, stationCount: 21, sources: ['openaq'] },
-  ],
-  sourcesUsed: ['acag_v6', 'openaq'],
-  totalStations: 32,
-  policy: { treatment_year: 2018, policy_name: 'Fine Dust Act' },
+  rows: ['KR', 'JP'].flatMap((country_code) => [
+    { country_code, year: 2016, pm25: 26, pm25_p10: 14, pm25_p90: 40, calibrated: false },
+    { country_code, year: 2019, pm25: 21, pm25_p10: 11, pm25_p90: 35, calibrated: false },
+  ]),
   generatedAt: '2026-08-26T00:00:00Z',
 }
 
@@ -156,14 +140,15 @@ const FULL_FEED = {
   'policy-impact/index.json': INDEX,
   'policy-impact/KR.json': IMPACT,
   'policy-impact/JP.json': { ...IMPACT, country: 'JP', att: -0.4 },
-  'by_country/KR.json': PANEL,
-  'by_country/JP.json': { ...PANEL, country: 'JP' },
+  'panel_acag.json': PANEL,
 }
 
 async function renderPage(path = '/insights') {
   window.history.pushState({}, '', path)
   const { resetPolicyIndexCache } = await import('../api/policy')
   resetPolicyIndexCache()
+  const { resetCountryPanelCache } = await import('../api/countrySeries')
+  resetCountryPanelCache()
   const { default: Insights } = await import('./Insights')
   return render(<Insights />)
 }
@@ -324,31 +309,16 @@ describe('Insights — failure states', () => {
   })
 })
 
-describe('Insights — a peer that could not be read', () => {
-  it('counts it apart from peers that published nothing', async () => {
-    // Arrange — JP's panel 503s; everything else serves.
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('by_country/JP.json')) return { ok: false, status: 503 } as Response
-      const hit = Object.entries(FULL_FEED).find(([path]) => url.includes(path))
-      if (!hit) return { ok: false, status: 404 } as Response
-      return { ok: true, status: 200, json: async () => hit[1] } as unknown as Response
-    }))
-    // Act
-    await renderPage()
-    // Assert — a failed neighbour must not shrink the map silently; it is a
-    // different fact from a neighbour with no published panel.
-    await waitFor(() =>
-      expect(screen.getByTestId('band-map').getAttribute('data-unreadable')).toBe('1'),
-    )
-    expect(screen.getByTestId('band-map').getAttribute('data-country')).toBe('KR')
-  })
-
-  it('reports zero unreadable peers when every peer answers', async () => {
+describe('Insights — the yearly series', () => {
+  it('never calls the satellite-based series an observation', async () => {
+    // Arrange
     mockFetch(FULL_FEED)
-    await renderPage()
-    await waitFor(() =>
-      expect(screen.getByTestId('band-map').getAttribute('data-unreadable')).toBe('0'),
-    )
+    // Act
+    const { container } = await renderPage()
+    await waitFor(() => expect(container.querySelector('.ins-trend')).toBeTruthy())
+    // Assert — across the trend chart, the counterfactual chart and the headline.
+    expect(container.textContent).not.toMatch(/observed/i)
+    expect(container.querySelector('.ins-trend')?.textContent).toMatch(/satellite-based estimate/i)
   })
 })
 

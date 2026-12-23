@@ -1,15 +1,14 @@
 /**
- * PolicyMap — band 3. The selected country's region, coloured by observed
- * annual PM2.5 for one year, with the year scrubbable.
+ * PolicyMap — band 3. The selected country's region, coloured by the
+ * satellite-based annual PM2.5 estimate for one year, with the year scrubbable.
  *
- * The map is an OBSERVATION surface, not a model output: what it colours is the
- * published annual mean per country, interpolated between anchor points for
- * legibility. It carries no ATT and no uncertainty, and the caption says which
- * feeds produced the numbers.
+ * What it colours is the published annual estimate per country, interpolated
+ * between anchor points for legibility. It carries no ATT and no uncertainty,
+ * and the caption says where the numbers come from.
  *
  * Hover copy lives here rather than in DottedMap because this page owns the
- * meaning of the number. `null` from `findPanelObservation` is "not observed
- * this year" — rendered as exactly that, never as zero.
+ * meaning of the number. `null` from `findPanelObservation` is "the panel has
+ * no value this year" — rendered as exactly that, never as zero.
  */
 import { useMemo, useState } from 'react'
 import { DottedMap } from '../dotted-map'
@@ -29,8 +28,6 @@ export interface PolicyMapProps {
   /** Region peers with no coordinate in COUNTRY_CENTERS — reported, not hidden. */
   peersWithoutAnchor: string[]
   peersOmitted: number
-  /** Peers whose read failed — absent because unreadable, not because unmeasured. */
-  peersUnreadable: number
   unit?: string
 }
 
@@ -42,7 +39,6 @@ export default function PolicyMap({
   focusYear,
   peersWithoutAnchor,
   peersOmitted,
-  peersUnreadable,
   unit = 'µg/m³',
 }: PolicyMapProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('flat')
@@ -58,7 +54,7 @@ export default function PolicyMap({
   const years = useMemo(() => panelYears(panels), [panels])
 
   // The scrubber is uncontrolled after first paint; `year` falls back to the
-  // treatment year, then to the latest observed year, so it never lands on a
+  // treatment year, then to the latest year in the panel, so it never lands on a
   // year with nothing in it.
   const [pickedYear, setPickedYear] = useState<number | null>(null)
   const year = useMemo(() => {
@@ -98,7 +94,7 @@ export default function PolicyMap({
     <section className="ins-map-band" aria-labelledby="ins-map-title">
       <div className="ins-map-head">
         <h2 id="ins-map-title" className="ins-band-title">
-          Observed PM2.5{regionName ? ` — ${regionName}` : ''}
+          Satellite-based PM2.5{regionName ? ` — ${regionName}` : ''}
         </h2>
         <div className="ins-map-controls">
           <label className="m ins-year-label">
@@ -154,8 +150,8 @@ export default function PolicyMap({
             <span className="ins-map-tooltip-name">{selectedName}</span>
             <span className="ins-map-tooltip-val num">
               {activeReadout.pm25 === null
-                ? `${activeReadout.year} — not observed`
-                : `${activeReadout.year} annual mean ${activeReadout.pm25.toFixed(1)} ${unit}`}
+                ? `${activeReadout.year} — no estimate`
+                : `${activeReadout.year} estimated annual mean ${activeReadout.pm25.toFixed(1)} ${unit}`}
             </span>
             {pinned ? <span className="ins-map-tooltip-hint m">CLICK TO UNPIN</span> : null}
           </div>
@@ -163,29 +159,24 @@ export default function PolicyMap({
 
         {noCoverage ? (
           <p className="ins-map-overlay-empty" role="status">
-            No country in this region has an observation published for {year}.
+            No country in this region has an estimate published for {year}.
             The map is empty because the data is, not because it failed to load.
           </p>
         ) : null}
       </div>
 
       <p className="ins-note">
-        Each dot is coloured by the nearest countries' published annual mean,
-        anchored at capital-city coordinates — the shading between anchors is
-        interpolation for legibility, not measurement.
-        {yearStations && yearStations.sources.length > 0
-          ? ` Sources for ${year}: ${yearStations.sources.join(', ')}.`
-          : ''}
+        Each dot is coloured by the nearest countries' annual mean — a
+        satellite-based estimate (WashU ACAG V6) weighted by where people live,
+        not a station reading. Values are anchored at capital-city coordinates,
+        and the shading between anchors is interpolation for legibility.
         {yearStations && yearStations.droppedNoObservation.length > 0
-          ? ` ${yearStations.droppedNoObservation.length} countries in this region have no ${year} observation.`
+          ? ` ${yearStations.droppedNoObservation.length} countries in this region have no ${year} estimate.`
           : ''}
         {peersWithoutAnchor.length > 0
           ? ` ${peersWithoutAnchor.length} more (${peersWithoutAnchor.join(', ')}) have no map coordinate in this build and are absent from the map entirely.`
           : ''}
-        {peersOmitted > 0 ? ` ${peersOmitted} further peers were not requested.` : ''}
-        {peersUnreadable > 0
-          ? ` ${peersUnreadable} more could not be read — their panels may exist; this map simply failed to fetch them.`
-          : ''}
+        {peersOmitted > 0 ? ` ${peersOmitted} further peers are not drawn.` : ''}
       </p>
     </section>
   )

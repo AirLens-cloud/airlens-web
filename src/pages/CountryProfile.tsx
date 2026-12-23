@@ -8,14 +8,18 @@
  *
  * Order (§2/§4 of `country-profile-regional-evidence-portrait.md`): summary
  * → city distribution → source coverage / policy evidence → dataset link.
- * Reversing this — leading with a policy verdict before the observed summary
+ * Reversing this — leading with a policy verdict before the air-quality summary
  * — is the one thing the spec calls a design violation, so it is preserved
  * here even though this page has no shell to enforce it structurally yet.
  *
- * `fetchCountrySeries` already distinguishes "this country has no published
- * panel" (404 → null) from "the panel could not be read" (5xx → throw) —
- * this page renders those as different states rather than collapsing both
- * into one empty screen, per the spec's non-negotiable principle.
+ * The headline is a government's own station average where we have one
+ * (`content/officialAnnualPm25.ts`), with the satellite-based estimate beneath
+ * it for comparison; everywhere else the estimate leads and says it is one.
+ *
+ * `fetchCountrySeries` already distinguishes "the panel does not cover this
+ * country" (null) from "the panel could not be read" (throw) — this page
+ * renders those as different states rather than collapsing both into one empty
+ * screen, per the spec's non-negotiable principle.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import { fetchCountrySeries } from '../api/countrySeries'
@@ -25,6 +29,7 @@ import {
   attGateReason,
   attReliability,
 } from '../api/policy'
+import { officialAnnualPm25 } from '../content/officialAnnualPm25'
 import { loadCityCatalog, type WeatherCity } from '../lib/cityCatalog'
 import { WHO_PM25_ANNUAL_GUIDELINE } from '../lib/config/countryCenters'
 import type { CountryPanel } from '../types/policy'
@@ -38,7 +43,13 @@ export interface CountryProfileProps {
   code: string
 }
 
-type PageStatus = 'loading' | 'ready' | 'no-coverage' | 'unavailable'
+type PageStatus = 'loading' | 'ready' | 'no-coverage'
+
+/** `ready` with a null panel means the panel was read and has no such country. */
+interface PanelSection {
+  status: 'ready' | 'error'
+  panel: CountryPanel | null
+}
 
 interface PolicySection {
   status: 'ready' | 'no-estimate' | 'error'
@@ -60,7 +71,7 @@ interface CitiesSection {
 
 interface ProfileState {
   status: PageStatus
-  panel: CountryPanel | null
+  panelSection: PanelSection
   indexEntry: PolicyIndexEntry | null
   citiesSection: CitiesSection
   policy: PolicySection
@@ -68,7 +79,7 @@ interface ProfileState {
 
 const INITIAL: ProfileState = {
   status: 'loading',
-  panel: null,
+  panelSection: { status: 'ready', panel: null },
   indexEntry: null,
   citiesSection: { status: 'ready', cities: [] },
   policy: { status: 'ready', impact: null },
@@ -98,28 +109,27 @@ export default function CountryProfile({ code }: CountryProfileProps) {
     let cancelled = false
 
     async function load() {
-      let panel: CountryPanel | null
-      try {
-        panel = await fetchCountrySeries(cc)
-      } catch {
-        if (!cancelled) setSettled({ code: cc, state: { ...INITIAL, status: 'unavailable' } })
-        return
-      }
-      if (cancelled) return
-      if (panel === null) {
-        setSettled({ code: cc, state: { ...INITIAL, status: 'no-coverage' } })
-        return
-      }
-
-      const [indexResult, citiesResult, impactResult] = await Promise.allSettled([
+      const [panelResult, indexResult, citiesResult, impactResult] = await Promise.allSettled([
+        fetchCountrySeries(cc),
         fetchPolicyIndex(),
         loadCityCatalog(),
         fetchCountryPolicyImpact(cc),
       ])
       if (cancelled) return
 
+      const panelSection: PanelSection =
+        panelResult.status === 'fulfilled'
+          ? { status: 'ready', panel: panelResult.value }
+          : { status: 'error', panel: null }
+
       const index = indexResult.status === 'fulfilled' ? indexResult.value : []
       const indexEntry = index.find((e) => e.countryCode.toUpperCase() === cc) ?? null
+
+      // Neither list knows this code and both were read: there is nothing to show.
+      if (panelSection.status === 'ready' && !panelSection.panel && !indexEntry && !officialAnnualPm25(cc)) {
+        setSettled({ code: cc, state: { ...INITIAL, status: 'no-coverage' } })
+        return
+      }
 
       const citiesSection: CitiesSection =
         citiesResult.status === 'fulfilled'
@@ -135,7 +145,7 @@ export default function CountryProfile({ code }: CountryProfileProps) {
         policy = { status: 'ready', impact: impactResult.value }
       }
 
-      setSettled({ code: cc, state: { status: 'ready', panel, indexEntry, citiesSection, policy } })
+      setSettled({ code: cc, state: { status: 'ready', panelSection, indexEntry, citiesSection, policy } })
     }
 
     void load()
@@ -156,37 +166,36 @@ export default function CountryProfile({ code }: CountryProfileProps) {
     )
   }
 
-  if (state.status === 'unavailable') {
-    return (
-      <PublicPageContainer tier="hub" className="cat-page">
-        <div className="cat-shell">
-          <h1 className="cat-title">{cc}</h1>
-          <p className="cat-error">
-            This country's panel could not be read. This is a failure to read it, not a
-            statement that {cc} has no reference observations.
-          </p>
-        </div>
-      </PublicPageContainer>
-    )
-  }
-
   if (state.status === 'no-coverage') {
     return (
       <PublicPageContainer tier="hub" className="cat-page">
         <div className="cat-shell">
           <h1 className="cat-title">{cc}</h1>
           <p className="cat-empty" data-testid="country-no-coverage">
-            This country has no reference observations published.
+            AirLens has no yearly PM2.5 or policy record for this country code.
           </p>
         </div>
       </PublicPageContainer>
     )
   }
 
-  const { panel, indexEntry, citiesSection, policy } = state
-  const latest = panel!.points[panel!.points.length - 1]
+  const { panelSection, indexEntry, citiesSection, policy } = state
+  const { panel } = panelSection
+  const name = indexEntry?.country ?? panel?.countryName ?? cc
+  const official = officialAnnualPm25(cc)
+  const measured = official?.points.at(-1) ?? null
+  const estimate = panel?.points.at(-1) ?? null
+  const headline = measured ?? estimate
+  // The government publishes whole numbers; "16.0" would claim a digit it does not.
+  const headlineText = measured ? String(measured.pm25) : (estimate?.pm25.toFixed(1) ?? null)
+  const measuredInEstimateYear = official?.points.find((p) => p.year === estimate?.year) ?? null
   const legalStandard = indexEntry?.pm25AnnualStandard ?? null
-  const maxBar = Math.max(latest.pm25, legalStandard ?? 0, WHO_PM25_ANNUAL_GUIDELINE)
+  const maxBar = Math.max(
+    measured?.pm25 ?? 0,
+    estimate?.pm25 ?? 0,
+    legalStandard ?? 0,
+    WHO_PM25_ANNUAL_GUIDELINE,
+  )
 
   return (
     <PublicPageContainer tier="hub" className="cat-page">
@@ -196,36 +205,74 @@ export default function CountryProfile({ code }: CountryProfileProps) {
           <div>
             <h1 className="cat-title">
               {indexEntry?.flag ? <span aria-hidden="true">{indexEntry.flag} </span> : null}
-              {indexEntry?.country ?? panel!.countryName ?? cc}
+              {name}
             </h1>
-            <p className="cat-subtitle">
-              PM2.5 annual mean, {latest.year} · <span className="cat-nature-badge">observation</span>
-            </p>
+            {headline ? (
+              <p className="cat-subtitle">
+                PM2.5 annual mean, {headline.year} ·{' '}
+                <span className="cat-nature-badge">{measured ? 'measured at stations' : 'satellite-based estimate'}</span>
+              </p>
+            ) : null}
           </div>
-          <span className="cat-value num">{latest.pm25.toFixed(1)} µg/m³</span>
+          {headline ? <span className="cat-value num">{headlineText} µg/m³</span> : null}
         </header>
 
-        {/* UI Tier-1 P3-B: annual-aggregate data has no hourly timestamp, so
-            `ageLabel` (not `ageMs`) states the real granularity ("as of
-            {year}") rather than a misleading hour count. No DQSS field
-            exists on `CountryPanelPoint` — withheld, honestly, not guessed. */}
-        <TrustLine
-          ageLabel={`as of ${latest.year}`}
-          dqss={{ available: false, reason: 'not computed for this data source' }}
-          uncertainty={
-            latest.p10 !== null && latest.p90 !== null
-              ? { available: true, p10: latest.p10, p90: latest.p90, unit: 'µg/m³' }
-              : { available: false, reason: 'not published for this country/year' }
-          }
-        />
+        {official && measured ? (
+          <p className="cat-note" data-testid="country-official">
+            Averaged from {name}'s own government stations: the {official.basis}. It was{' '}
+            {official.points[0].pm25} in {official.points[0].year}. Source:{' '}
+            <a className="cat-link" href={official.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {official.sourceName}
+            </a>{' '}
+            (page updated {official.sourceUpdated}).
+          </p>
+        ) : null}
+        {official && estimate ? (
+          <p className="cat-note" data-testid="country-estimate-comparison">
+            For comparison, a satellite-based estimate puts {estimate.year} at {estimate.pm25.toFixed(1)} µg/m³
+            {estimate.p10 !== null && estimate.p90 !== null
+              ? ` (p10–p90 ${estimate.p10.toFixed(1)}–${estimate.p90.toFixed(1)})`
+              : ''}
+            {measuredInEstimateYear ? `; the stations averaged ${measuredInEstimateYear.pm25} that year.` : '.'}
+          </p>
+        ) : null}
+        {panelSection.status === 'error' ? (
+          <p className="cat-error" data-testid="country-estimate-error">
+            The satellite-based yearly estimate could not be read. This is a failure to read it, not a
+            statement that {name} has none.
+          </p>
+        ) : !panel && !official ? (
+          <p className="cat-note" data-testid="country-no-estimate">
+            The satellite-based yearly panel does not cover {name}, so there is no yearly PM2.5 to show here.
+          </p>
+        ) : null}
 
-        <div className="cat-bars" role="img" aria-label={`${cc} annual mean vs WHO guideline and national standard`}>
-          <BarRow label={`${cc} mean`} value={latest.pm25} max={maxBar} active />
-          <BarRow label="WHO guideline" value={WHO_PM25_ANNUAL_GUIDELINE} max={maxBar} />
-          {legalStandard !== null ? <BarRow label="National standard" value={legalStandard} max={maxBar} /> : null}
-        </div>
-        {legalStandard === null ? (
-          <p className="cat-note">No national annual PM2.5 standard is published for {cc} in the catalogue.</p>
+        {headline ? (
+          <>
+            {/* UI Tier-1 P3-B: annual-aggregate data has no hourly timestamp, so
+                `ageLabel` (not `ageMs`) states the real granularity ("as of
+                {year}") rather than a misleading hour count. No DQSS field
+                exists for either series — withheld, honestly, not guessed. */}
+            <TrustLine
+              ageLabel={`as of ${headline.year}`}
+              dqss={{ available: false, reason: 'not computed for this data source' }}
+              uncertainty={
+                !measured && estimate && estimate.p10 !== null && estimate.p90 !== null
+                  ? { available: true, p10: estimate.p10, p90: estimate.p90, unit: 'µg/m³' }
+                  : { available: false, reason: measured ? 'not published with the station average' : 'not published for this country/year' }
+              }
+            />
+
+            <div className="cat-bars" role="img" aria-label={`${cc} annual mean vs WHO guideline and national standard`}>
+              {measured ? <BarRow label={`Measured ${measured.year}`} value={measured.pm25} max={maxBar} active /> : null}
+              {estimate ? <BarRow label={`Estimated ${estimate.year}`} value={estimate.pm25} max={maxBar} active={!measured} /> : null}
+              <BarRow label="WHO guideline" value={WHO_PM25_ANNUAL_GUIDELINE} max={maxBar} />
+              {legalStandard !== null ? <BarRow label="National standard" value={legalStandard} max={maxBar} /> : null}
+            </div>
+            {legalStandard === null ? (
+              <p className="cat-note">No national annual PM2.5 standard is published for {cc} in the catalogue.</p>
+            ) : null}
+          </>
         ) : null}
 
         {/* ② city distribution */}
@@ -264,17 +311,16 @@ export default function CountryProfile({ code }: CountryProfileProps) {
           <section aria-labelledby="cat-sources-title">
             <h2 id="cat-sources-title" className="cat-band-title">Source coverage</h2>
             <div className="cat-chip-row">
-              {panel!.sourcesUsed.length > 0 ? (
-                panel!.sourcesUsed.map((s) => (
-                  <span key={s} className="cat-chip">{s}</span>
-                ))
-              ) : (
-                <span className="cat-chip cat-chip--muted">not published</span>
-              )}
+              {official ? <span className="cat-chip">government stations</span> : null}
+              {panel ? <span className="cat-chip">WashU ACAG V6, satellite-based</span> : null}
+              {!official && !panel ? <span className="cat-chip cat-chip--muted">not published</span> : null}
             </div>
-            <p className="cat-note num">
-              {panel!.totalStations ?? '—'} stations · {panel!.points[0]?.year}–{latest.year}
-            </p>
+            {panel && estimate ? (
+              <p className="cat-note">
+                The satellite-based estimate runs {panel.points[0].year}–{estimate.year} and is weighted by where
+                people live. Its level is {panel.calibrated ? '' : 'not '}adjusted to ground stations in {name}.
+              </p>
+            ) : null}
           </section>
 
           <section aria-labelledby="cat-policy-title">
@@ -311,7 +357,7 @@ function BarRow({ label, value, max, active }: { label: string; value: number; m
       <div className="cat-bar-track">
         <div className={`cat-bar-fill${active ? ' cat-bar-fill--active' : ''}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="cat-bar-value num">{value.toFixed(1)}</span>
+      <span className="cat-bar-value num">{Number.isInteger(value) ? value : value.toFixed(1)}</span>
     </div>
   )
 }
