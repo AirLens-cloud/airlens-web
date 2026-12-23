@@ -32,6 +32,11 @@
   height: var(--high);
 }
 
+/* Where it goes is known once its place is. */
+.nx-sky img:not([src]) {
+  display: none;
+}
+
 /* The haze of the still: thick in the sky and on the hills, thin up close. */
 .nx-sky-veil {
   inset: 0;

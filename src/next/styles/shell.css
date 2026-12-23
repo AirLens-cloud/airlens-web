@@ -6,6 +6,11 @@
   padding-inline: var(--nx-gutter);
 }
 
+/* The footer starts out of sight: it would jump away when a screen comes in. */
+main {
+  min-height: 100svh;
+}
+
 /* A part of a screen, under the one it opens with. */
 .nx-section {
   padding-block: var(--nx-section);

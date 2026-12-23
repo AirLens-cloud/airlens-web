@@ -175,6 +175,19 @@ describe('Today', () => {
     expect(fetchWeatherHours).not.toHaveBeenCalled()
   })
 
+  it('keeps a line free for the time while it waits, and only then', async () => {
+    const line = () => document.querySelector('.nx-today-head h1 + p')?.textContent
+    const { rerender } = await open(LOADING, LOADING)
+    expect(line()).toBe('\u00a0')
+    vi.mocked(useTodayCams).mockReturnValue(forecast())
+    rerender(<Today />)
+    expect(line()).toMatch(/08:20/)
+    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useTodayCams).mockReturnValue(MISSING)
+    rerender(<Today />)
+    expect(line()).toBeUndefined()
+  })
+
   it('waits for the forecast, though there is another value', async () => {
     await open(analysis(28), LOADING)
     expect(screen.getByRole('status').textContent).toBe('Loading the hours ahead…')

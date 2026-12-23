@@ -82,10 +82,11 @@ export default function Today() {
       <section className="nx-wrap nx-today-head">
         <div>
           <h1>{title}</h1>
-          {ahead && (
+          {(ahead || waiting) && (
+            // Nothing moves down when it comes.
             <p>
-              {writeNow(now, lang, ahead.timeZone)}
-              {!ahead.timeZone && t(' in your own time zone', ' (내 기기 시간대)')}
+              {ahead ? writeNow(now, lang, ahead.timeZone) : '\u00a0'}
+              {ahead && !ahead.timeZone && t(' in your own time zone', ' (내 기기 시간대)')}
             </p>
           )}
         </div>
