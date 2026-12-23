@@ -10,14 +10,17 @@
  * never analysed", which is the one thing the honesty gate's copy exists to
  * say truthfully.
  *
- * Glass-box: the ATT never appears without its 95% interval, its p-value and
- * the panel-fit grade. A country the gate stopped shows the reason it stopped,
- * in place of the number — never a zero, never a dash on its own.
+ * Glass-box: the ATT never appears without its 95% interval and its p-value. A
+ * country the gate stopped shows the reason it stopped, in place of the number —
+ * never a zero, never a dash on its own.
+ *
+ * The panel-fit grade is withheld. All 119 published scores were computed with
+ * `station_count: 0` and `data_source: "sample"`, the batch's defaults for a
+ * panel that carries neither column, so the letter said nothing real.
  */
 import CountryFlag from './CountryFlag'
-import DqssBadge, { type DqssGrade } from '../wireframe/DqssBadge'
+import DqssBadge from '../wireframe/DqssBadge'
 import { attGateReason, attReliability, type AttReliability } from '../../api/policy'
-import { POLICY_FIT_GRADE_CUTOFFS } from '../../lib/config/policy'
 import { formatAtt, formatCi, formatP } from '../../lib/insights/format'
 import type { PolicyImpact, PolicySummaryRow } from '../../types/policy'
 
@@ -49,15 +52,6 @@ const RELIABILITY_LABEL: Record<AttReliability, string> = {
   insignificant: 'INCONCLUSIVE',
   unstable: 'UNSTABLE',
   no_data: 'NOT ESTIMATED',
-}
-
-/** Panel-fit score → grade, on the same cutoffs `api/policy` uses. */
-function fitGrade(score: number | null): DqssGrade {
-  if (score === null || !Number.isFinite(score)) return 'unknown'
-  for (const [floor, grade] of POLICY_FIT_GRADE_CUTOFFS) {
-    if (score >= floor) return grade
-  }
-  return 'F'
 }
 
 export default function AttHeadline({
@@ -124,10 +118,10 @@ export default function AttHeadline({
       )}
 
       <footer className="ins-headline-foot">
-        <DqssBadge dqss={fitGrade(summary.fitScore)} variant="default" label="Panel fit" className="ins-fit-badge" />
+        <DqssBadge dqss="unknown" variant="default" label="Panel fit" className="ins-fit-badge" />
         <span className="ins-headline-fit-note">
-          Panel fit — how well the synthetic control tracked this country before
-          treatment. Not the sensor DQSS scale.
+          Panel fit — not graded yet. The score counts ground stations, and this
+          panel does not record them. Not the sensor DQSS scale.
         </span>
         {summary.panelSource ? (
           <span className="m ins-headline-source">SOURCE {summary.panelSource}</span>

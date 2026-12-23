@@ -26,8 +26,8 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
   JSON-LD.
 - [Insights](https://airlens.cloud/insights): causal estimates of air-quality
   policy effects — synthetic difference-in-differences (SDID), reported as ATT
-  with 95% confidence intervals and a panel-fit grade. Also a p10-p90 PM2.5
-  forecast range for 45 cities.
+  with 95% confidence intervals. Also a p10-p90 PM2.5 forecast range for
+  45 cities.
 - [Country hubs](https://airlens.cloud/country): per-country air quality +
   policy registry pages with Dataset JSON-LD.
 - [Blog](https://airlens.cloud/blog) · [Methodology](https://airlens.cloud/methodology)

@@ -145,6 +145,14 @@ describe('AttHeadline — panel fit', () => {
     expect(screen.getByText(/Not the sensor DQSS scale/i)).toBeTruthy()
   })
 
+  it('withholds the grade, whatever score the batch published', () => {
+    // Arrange / Act — the row carries fitScore 72, computed on placeholder inputs.
+    const { container } = renderHeadline(estimatedRow)
+    // Assert
+    expect(container.querySelector('.ins-fit-badge')?.getAttribute('data-dqss')).toBe('unknown')
+    expect(screen.getByText(/not graded yet/i)).toBeTruthy()
+  })
+
   it('labels the fit badge itself "Panel fit", never the sensor "DQSS" prefix (F05)', () => {
     // Arrange / Act
     const { container } = renderHeadline(estimatedRow)
