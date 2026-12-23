@@ -1,0 +1,128 @@
+/**
+ * Addresses of the redesigned screens.
+ *
+ * The screens are built at `/next/…` while the current site keeps every plain
+ * address. When the two switch places the same table answers the plain ones,
+ * so no screen writes an address by hand: every link goes through `href()`.
+ */
+import { LEGACY_REDIRECTS } from '../app/redirects'
+import { matchRoute, type Route } from '../app/router'
+
+export type Screen =
+  | 'home'
+  | 'today'
+  | 'map'
+  | 'countries'
+  | 'country'
+  | 'stories'
+  | 'story'
+  | 'trust'
+  | 'methods'
+  | 'about'
+
+/** [English, Korean] — the words the menu, the footer and the tab title use. */
+export const SCREEN_NAMES: Record<Screen, [en: string, ko: string]> = {
+  home: ['AirLens', 'AirLens'],
+  today: ['Today', '오늘'],
+  map: ['Map', '지도'],
+  countries: ['Countries', '나라별'],
+  country: ['Country', '나라'],
+  stories: ['Stories', '글'],
+  story: ['Story', '글'],
+  trust: ['Trust', '신뢰'],
+  methods: ['Methods', '방법'],
+  about: ['Who we are', '소개'],
+}
+
+/** The address a menu uses for each screen it can point at. */
+export const SCREEN_PATHS = {
+  today: '/today',
+  map: '/globe',
+  countries: '/insights',
+  stories: '/blog',
+  trust: '/trust',
+  methods: '/methodology',
+  about: '/about',
+} as const satisfies Partial<Record<Screen, string>>
+
+/** What an address leads to. */
+export type Place =
+  | { kind: 'screen'; screen: Screen; params: Record<string, string> }
+  | { kind: 'moved'; to: string }
+  | { kind: 'missing' }
+
+const screenAt = (path: string, screen: Screen): Route<Place> => ({
+  path,
+  render: (params) => ({ kind: 'screen', screen, params }),
+})
+
+const SCREENS: Route<Place>[] = [
+  screenAt('/', 'home'),
+  screenAt('/today', 'today'),
+  screenAt('/globe', 'map'),
+  screenAt('/insights', 'countries'),
+  screenAt('/country/:code', 'country'),
+  screenAt('/blog', 'stories'),
+  screenAt('/dispatch', 'stories'),
+  screenAt('/blog/:slug', 'story'),
+  screenAt('/news/:slug', 'story'),
+  screenAt('/trust', 'trust'),
+  screenAt('/methodology', 'methods'),
+  screenAt('/glossary', 'methods'),
+  screenAt('/about', 'about'),
+  screenAt('/legal/:doc', 'about'),
+]
+
+/** Pages of the current site that became a part of another screen. */
+const FOLDED = [
+  { from: '/data-sources', to: '/trust#sources' },
+  { from: '/datasets', to: '/trust#api' },
+  { from: '/research', to: '/methodology#papers' },
+  { from: '/learn', to: '/methodology#reading' },
+  { from: '/faq', to: '/about#faq' },
+]
+
+const PREVIEW = /^\/next(?=\/|$)/
+
+/** `to` as a link from the page at `from`: kept inside `/next` when it is there. */
+export function href(to: string, from: string = window.location.pathname): string {
+  if (!PREVIEW.test(from)) return to
+  return `/next${to}`.replace(/^\/next\/(?=$|[?#])/, '/next')
+}
+
+type Address = Pick<Location, 'pathname' | 'search' | 'hash'>
+
+/** The page the current site shows for this address. */
+export function currentSiteHref({ pathname, search, hash }: Address): string {
+  return (pathname.replace(PREVIEW, '') || '/') + search + hash
+}
+
+/** `to`, carrying over the query and the `#` of the address that led here. */
+function moved(to: string, query: URLSearchParams, { pathname, hash }: Address): Place {
+  const target = new URL(to, 'https://airlens.cloud')
+  const own = new Set(target.searchParams.keys())
+  query.forEach((value, key) => {
+    if (!own.has(key)) target.searchParams.append(key, value)
+  })
+  return {
+    kind: 'moved',
+    to: href(target.pathname + target.search + (target.hash || hash), pathname),
+  }
+}
+
+export function resolve(address: Address): Place {
+  const path = address.pathname.replace(PREVIEW, '').replace(/\/+$/, '') || '/'
+  const query = new URLSearchParams(address.search)
+
+  // Posts, country pages and search results link to one country this way.
+  const country = path === '/insights' ? query.get('country') : null
+  if (country && /^[a-z]{2,3}$/i.test(country)) {
+    query.delete('country')
+    return moved(`/country/${country.toUpperCase()}`, query, address)
+  }
+
+  const old = [...LEGACY_REDIRECTS, ...FOLDED].find(({ from }) => from === path)
+  if (old) return moved(old.to, query, address)
+
+  return matchRoute(path, SCREENS) ?? { kind: 'missing' }
+}

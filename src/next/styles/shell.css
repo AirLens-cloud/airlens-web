@@ -1,0 +1,299 @@
+/* Header, phone menu, footer, and the notice a screen shows before it is built. */
+.nx-wrap {
+  width: 100%;
+  max-width: var(--nx-width);
+  margin-inline: auto;
+  padding-inline: var(--nx-gutter);
+}
+
+.nx-skip {
+  position: fixed;
+  z-index: 30;
+  top: 8px;
+  left: 8px;
+  padding: 12px 20px;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+  transform: translateY(-200%);
+}
+
+.nx-skip:focus {
+  transform: none;
+}
+
+/* ---- Header ----
+   data-bar: top     where the page starts, scrolls away with it
+             away    just left the top: jumps out of sight, no animation
+             shown   the reader scrolled up
+             hidden  the reader scrolled down again */
+.nx-top {
+  position: absolute;
+  z-index: 20;
+  inset: 0 0 auto;
+}
+
+.nx-bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.6vw, 36px);
+  padding-block: 20px;
+}
+
+.nx-top:not([data-bar='top']) {
+  position: fixed;
+  background: var(--nx-paper);
+  box-shadow: 0 1px 0 var(--nx-paper-line);
+}
+
+.nx-top:not([data-bar='top']) .nx-bar {
+  padding-block: 8px;
+}
+
+.nx-top:is([data-bar='away'], [data-bar='hidden']) {
+  transform: translateY(-104%);
+}
+
+.nx-top:is([data-bar='shown'], [data-bar='hidden']) {
+  transition: transform 0.38s var(--nx-ease);
+}
+
+/* Reached with the keyboard while out of sight: come back. */
+.nx-top:has(:focus-visible) {
+  transform: none;
+}
+
+/* A transform would tie the phone menu to the header instead of the screen. */
+.nx-top[data-menu='open'] {
+  transform: none;
+  transition: none;
+}
+
+.nx-logo {
+  display: flex;
+  align-items: center;
+  min-height: var(--nx-tap);
+  margin-right: auto;
+}
+
+.nx-logo svg {
+  display: block;
+  width: auto;
+  height: 27px;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.nx-logo-line {
+  fill: var(--nx-mark);
+}
+
+.nx-nav {
+  display: flex;
+  gap: clamp(16px, 2.2vw, 32px);
+}
+
+.nx-nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--nx-tap);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.nx-nav a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 8px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--nx-ease);
+}
+
+.nx-nav a:hover::after,
+.nx-nav a[aria-current]::after {
+  transform: none;
+}
+
+.nx-lang {
+  display: flex;
+  gap: 2px;
+  font-size: var(--nx-fs-small);
+  font-weight: 560;
+}
+
+.nx-lang button {
+  min-width: var(--nx-tap);
+  min-height: var(--nx-tap);
+  padding-inline: 8px;
+}
+
+.nx-lang button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.34em;
+}
+
+.nx-menu {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .nx-bar {
+    gap: 8px;
+    padding-block: 12px;
+  }
+
+  .nx-logo svg {
+    height: 23px;
+  }
+
+  .nx-menu {
+    display: grid;
+    order: 1;
+    place-items: center;
+    width: var(--nx-tap);
+    height: var(--nx-tap);
+  }
+
+  .nx-menu svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  /* Behind the logo and the buttons, over the page. */
+  .nx-nav {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 80px var(--nx-gutter) 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--nx-paper);
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  /* Fades in only. A fade on the closed state would also run, over the whole
+     screen, every time a wide window is made narrow. */
+  .nx-top[data-menu='open'] .nx-nav {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.3s var(--nx-ease);
+  }
+
+  .nx-nav a {
+    min-height: 56px;
+    font-size: var(--nx-fs-menu);
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  /* Centred while it fits; scrolls from its first line when it does not. */
+  .nx-nav a:first-child {
+    margin-top: auto;
+  }
+
+  .nx-nav a:last-child {
+    margin-bottom: auto;
+  }
+}
+
+/* ---- Footer ---- */
+.nx-foot {
+  padding-block: 64px 40px;
+  background: var(--nx-floor);
+  font-size: var(--nx-fs-small);
+}
+
+.nx-foot-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1.4fr;
+  gap: 36px 48px;
+}
+
+.nx-foot h2 {
+  margin-bottom: 8px;
+  font-size: var(--nx-fs-label);
+  font-weight: 620;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.nx-foot li a {
+  display: inline-block;
+  padding-block: 4px;
+  text-decoration: none;
+}
+
+.nx-foot li a:hover {
+  text-decoration: underline;
+}
+
+.nx-foot-small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--nx-floor-line);
+  color: var(--nx-ink-soft);
+}
+
+@media (max-width: 1024px) {
+  .nx-foot-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-foot-grid {
+    gap: 28px 24px;
+  }
+
+  .nx-foot-grid > :is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Shared pieces ---- */
+.nx-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 24px;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+  font-weight: 560;
+  text-decoration: none;
+  transition: background-color 0.25s;
+}
+
+.nx-button:hover {
+  background: var(--nx-ink-hover);
+}
+
+.nx-notice {
+  padding-top: var(--nx-bar-room);
+  padding-bottom: var(--nx-section);
+}
+
+.nx-notice h1 {
+  margin-top: 40px;
+  font-size: var(--nx-fs-title);
+}
+
+.nx-notice p {
+  margin-block: 20px 28px;
+  color: var(--nx-ink-soft);
+}

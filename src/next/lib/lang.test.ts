@@ -1,0 +1,68 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startLang, useLang } from './lang'
+
+const open = (address: string) => window.history.replaceState(null, '', address)
+const current = () => window.location.pathname + window.location.search + window.location.hash
+
+/** The test browser has no working localStorage (see useResolvedLocation.test.ts). */
+function memoryStorage() {
+  const kept = new Map<string, string>()
+  return {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', memoryStorage())
+  useLang.setState({ lang: 'en' })
+  open('/next')
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('language', () => {
+  it('is English until someone chooses', () => {
+    startLang()
+    expect(useLang.getState().lang).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(current()).toBe('/next')
+  })
+
+  it('remembers the last choice and puts it in the address, ready to share', () => {
+    useLang.getState().choose('ko')
+    open('/next/today?city=seoul#now')
+    startLang()
+    expect(useLang.getState().lang).toBe('ko')
+    expect(document.documentElement.lang).toBe('ko')
+    expect(current()).toBe('/next/today?city=seoul&lang=ko#now')
+  })
+
+  it('follows the address over the last choice', () => {
+    useLang.getState().choose('ko')
+    open('/next?lang=en')
+    startLang()
+    expect(useLang.getState().lang).toBe('en')
+    expect(current()).toBe('/next')
+    // Links inside the site do not carry the language, so it has to stick.
+    open('/next/today')
+    startLang()
+    expect(useLang.getState().lang).toBe('en')
+  })
+
+  it('ignores a language it does not have', () => {
+    open('/next?lang=fr')
+    startLang()
+    expect(useLang.getState().lang).toBe('en')
+  })
+
+  it('still switches when the browser blocks storage', () => {
+    const blocked = () => {
+      throw new DOMException('blocked', 'SecurityError')
+    }
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
+    startLang()
+    useLang.getState().choose('ko')
+    expect(useLang.getState().lang).toBe('ko')
+  })
+})
