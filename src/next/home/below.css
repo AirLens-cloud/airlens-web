@@ -207,7 +207,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
-  gap: 0 clamp(32px, 5.4vw, 84px);
+  gap: 0 clamp(32px, 5.4vw, 80px);
   margin-top: 56px;
 }
 
