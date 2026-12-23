@@ -1,4 +1,4 @@
-/* The first screen: the question in the sky, the value on the ground. */
+/* The first screen: the question in the sky, the values on the ground. */
 .nx-stage {
   position: relative;
   display: flex;
@@ -22,6 +22,38 @@
   font-size: var(--nx-fs-question);
 }
 
+/* A Korean particle belongs to the name before it and never starts a line. */
+.nx-ask-city {
+  white-space: nowrap;
+}
+
+/* The city in the question leads to the search. */
+.nx-ask h1 button {
+  max-width: calc(100% - 1em);
+  border-bottom: 3px solid currentcolor;
+  line-height: 1.02;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: border-color 0.25s;
+}
+
+.nx-ask h1 button:hover {
+  border-color: var(--nx-gold);
+}
+
+.nx-ask h1 svg {
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.16em;
+  vertical-align: 0.08em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .nx-ask-side {
   flex: none;
   width: 372px;
@@ -32,11 +64,17 @@
   text-align: right;
 }
 
+.nx-ask-side span {
+  display: block;
+}
+
+/* The panel: the two values, what they mean, and where they are for. */
 .nx-value {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(330px, 1.15fr) minmax(230px, 0.9fr) minmax(320px, 1.1fr);
   align-items: center;
-  gap: 24px clamp(32px, 6vw, 96px);
+  gap: 20px clamp(28px, 4vw, 64px);
   width: calc(min(100%, var(--nx-width)) - 48px);
   margin-inline: auto;
   padding: 24px 32px;
@@ -51,25 +89,90 @@
   letter-spacing: -0.01em;
 }
 
+.nx-reads {
+  display: grid;
+  /* However long the name of a forecast's city, the other value keeps its room. */
+  grid-template-columns: fit-content(60%) 1fr;
+  gap: 8px 24px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nx-reads legend {
+  padding: 0;
+}
+
+/* The two numbers stand on one line, and the names below them start on one,
+   however many lines a name takes. */
+.nx-read {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  grid-template-columns: 18px auto;
+  column-gap: 8px;
+  cursor: pointer;
+}
+
+.nx-read:has(:disabled) {
+  cursor: default;
+}
+
+.nx-read input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  border-radius: var(--nx-r-pill);
+  accent-color: var(--nx-ink);
+  cursor: inherit;
+}
+
+.nx-read-source {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.nx-read-source > * {
+  display: block;
+  font-weight: inherit;
+}
+
+.nx-read :checked + .nx-read-source > b {
+  color: var(--nx-ink);
+  font-weight: 600;
+}
+
 .nx-value-number {
+  grid-column: 1 / -1;
+  align-self: baseline;
   color: var(--nx-ink-soft);
   font-size: var(--nx-fs-small);
   line-height: 1;
+  white-space: nowrap;
 }
 
 .nx-value-number b {
   color: var(--nx-ink);
-  font-size: var(--nx-fs-value);
+  font-size: var(--nx-fs-value-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 0.9;
   letter-spacing: -0.05em;
   /* Digits of equal width leave air at the edge: line them up with the text. */
   margin-left: -0.05em;
 }
 
-.nx-value-about {
+.nx-read:first-of-type .nx-value-number b {
+  font-size: var(--nx-fs-value);
+}
+
+.nx-meaning,
+.nx-place-where {
   color: var(--nx-ink-soft);
   font-size: var(--nx-fs-small);
+  line-height: 1.45;
 }
 
 .nx-level {
@@ -83,6 +186,7 @@
 
 .nx-level::before {
   content: '';
+  flex: none;
   width: 12px;
   height: 12px;
   border-radius: var(--nx-r-pill);
@@ -113,6 +217,77 @@
   --level: var(--nx-hazardous);
 }
 
+.nx-answer {
+  margin-block: 4px 8px;
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-answer);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.nx-lost {
+  grid-column: span 2;
+}
+
+.nx-lost h2 {
+  font-size: var(--nx-fs-lost);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.nx-lost p {
+  max-width: 46ch;
+  margin-block: 8px 16px;
+  color: var(--nx-ink-soft);
+}
+
+.nx-place {
+  display: grid;
+  gap: 8px;
+}
+
+.nx-place-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-place-quick button {
+  min-height: var(--nx-tap);
+  font-weight: 540;
+  text-decoration: underline;
+  text-decoration-color: var(--nx-floor-line);
+  text-underline-offset: 0.28em;
+  transition: text-decoration-color 0.25s;
+}
+
+.nx-place-quick button:hover {
+  text-decoration-color: currentcolor;
+}
+
+@media (max-width: 1024px) {
+  /* The panel is tall here, and can be longer than the screen. The ridge keeps to
+     the question, so that the name and the hills show above the panel. */
+  .nx-stage {
+    gap: 28svh;
+  }
+
+  .nx-stage .nx-sky {
+    --horizon: max(43svh, 200px + 17svh);
+  }
+
+  .nx-value {
+    grid-template-columns: 1fr 1fr;
+    padding: 24px;
+  }
+
+  .nx-place {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 768px) {
   .nx-stage {
     padding-block: 72px 12px;
@@ -129,11 +304,35 @@
     text-align: left;
   }
 
+  .nx-ask-side span {
+    display: inline;
+  }
+
   .nx-value {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: 1fr;
     gap: 12px;
     width: calc(100% - 24px);
     padding: 20px;
+  }
+
+  .nx-lost {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  /* One row, not two. */
+  .nx-place-quick button:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .nx-reads {
+    column-gap: 12px;
+  }
+
+  .nx-place-quick {
+    column-gap: 16px;
   }
 }

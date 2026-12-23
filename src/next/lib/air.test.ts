@@ -1,7 +1,174 @@
 import { describe, expect, it } from 'vitest'
-import type { PrimaryReading, PrimaryReadingReady } from '../../lib/reading/resolvePrimaryReading'
+import type { TodayCamsState } from '../../hooks/useTodayCams'
+import type { TodayGridState } from '../../hooks/useTodayGrid'
+import { resolvePrimaryReading } from '../../lib/reading/resolvePrimaryReading'
 import { tierFromPm25 } from '../../lib/reading/tier'
-import { readingHere, writeAge, writeValue } from './air'
+import {
+  adviseOn,
+  compare,
+  estimatesHere,
+  known,
+  writeAge,
+  writeDoubt,
+  writeValue,
+  type Estimate,
+} from './air'
+
+const HOUR = 3_600_000
+const NOW = Date.parse('2026-12-24T00:00:00Z')
+const hoursAgo = (hours: number) => new Date(NOW - hours * HOUR).toISOString()
+
+const estimate = (pm25: number, more: Partial<Estimate> = {}): Estimate => ({
+  pm25,
+  tier: tierFromPm25(pm25),
+  ageMs: 5 * HOUR,
+  stale: false,
+  ...more,
+})
+
+describe('estimatesHere', () => {
+  const analysis: Extract<TodayGridState, { status: 'ready' }> = {
+    status: 'ready',
+    pm25: 33.4,
+    updatedAt: hoursAgo(5),
+    stale: false,
+    distanceKm: 48,
+  }
+  const forecast: Extract<TodayCamsState, { status: 'ready' }> = {
+    status: 'ready',
+    cityName: 'Seoul',
+    countryCode: 'KR',
+    distanceKm: 3,
+    current: 60,
+    tier: 'unhealthy',
+    series24h: [],
+    updatedAt: hoursAgo(6),
+    stale: false,
+  }
+
+  function here(grid: TodayGridState, cams: TodayCamsState) {
+    const location = { lat: 37.57, lon: 126.98, label: 'Seoul, KR', source: 'search' } as const
+    const reading = resolvePrimaryReading({ grid, cams, location, nowMs: NOW })
+    return estimatesHere({ reading, grid, cams }, NOW)
+  }
+
+  it('has what both models say', () => {
+    expect(here(analysis, forecast)).toEqual({
+      analysis: estimate(33.4),
+      forecast: estimate(60, { ageMs: 6 * HOUR, city: 'Seoul', km: 3 }),
+    })
+  })
+
+  it('does not hold one value back until the other is in', () => {
+    const early = here({ status: 'loading' }, forecast)
+    expect(early.analysis).toBe('loading')
+    expect(known(early.forecast)?.pm25).toBe(60)
+    const late = here(analysis, { status: 'loading' })
+    expect(known(late.analysis)?.pm25).toBe(33.4)
+    expect(late.forecast).toBe('loading')
+  })
+
+  it('says why there is no value', () => {
+    expect(here({ status: 'missing' }, { status: 'missing' })).toEqual({
+      analysis: 'failed',
+      forecast: 'failed',
+    })
+    const plausibility = { verdict: 'beyond-scale', reason: '' } as const
+    const smoke = here({ ...analysis, pm25: 15_868, plausibility }, { status: 'missing' })
+    expect(smoke.analysis).toBe('beyond-scale')
+  })
+
+  it('takes no forecast from a city too far away to tell', () => {
+    expect(known(here(analysis, { ...forecast, distanceKm: 100 }).forecast)).not.toBeNull()
+    expect(here(analysis, { ...forecast, distanceKm: 101 }).forecast).toBe('too-far')
+    expect(here({ status: 'missing' }, { ...forecast, distanceKm: 101 }).forecast).toBe('too-far')
+  })
+
+  it('takes a value of unknown age for an old one', () => {
+    const said = here(
+      { ...analysis, updatedAt: '' },
+      { ...forecast, updatedAt: '', stale: null },
+    )
+    expect(said).toMatchObject({
+      analysis: { ageMs: null, stale: true },
+      forecast: { ageMs: null, stale: true },
+    })
+  })
+
+  it('passes on the range and the quality score where a model gives them', () => {
+    const hour = { time: hoursAgo(0), p10: 41, p50: 60, p90: 88 }
+    const said = here({ ...analysis, dqss: 82 }, { ...forecast, series24h: [hour] })
+    expect(said).toMatchObject({ analysis: { quality: 82 }, forecast: { range: [41, 88] } })
+    // Half a range is none.
+    const half = here(analysis, { ...forecast, series24h: [{ ...hour, p90: null }] })
+    expect(known(half.forecast)?.range).toBeUndefined()
+  })
+})
+
+describe('adviseOn', () => {
+  it('follows the higher value, whichever is shown', () => {
+    const higher = ['Consider limiting time outside.', '밖에 있는 시간을 줄이는 편이 좋습니다.']
+    expect(adviseOn(estimate(8), estimate(60))).toEqual(higher)
+    expect(adviseOn(estimate(60), estimate(8))).toEqual(higher)
+    expect(adviseOn(estimate(60), null)).toEqual(higher)
+  })
+
+  it('does not listen to an old value', () => {
+    expect(adviseOn(estimate(8), estimate(60, { stale: true }))).toEqual(
+      adviseOn(estimate(8), null),
+    )
+    expect(adviseOn(estimate(8, { stale: true }), estimate(60))[0]).toBe(
+      'This value is old. The air may be different now.',
+    )
+  })
+})
+
+describe('compare', () => {
+  it('names the other value when it is on another level', () => {
+    expect(compare(estimate(8), estimate(60), 'forecast')).toEqual([
+      'The city forecast says 60, unhealthy. The advice follows the higher of the two.',
+      '도시 예보는 60, ‘나쁨’입니다. 조언은 둘 중 높은 쪽을 따릅니다.',
+    ])
+    expect(compare(estimate(60), estimate(8), 'analysis')).toEqual([
+      'The model analysis says 8, good. The advice follows the higher of the two.',
+      '모델 분석은 8, ‘좋음’입니다. 조언은 둘 중 높은 쪽을 따릅니다.',
+    ])
+  })
+
+  it('says how far apart they are on the same level', () => {
+    expect(compare(estimate(20), estimate(25), 'forecast')?.[0]).toBe(
+      'The two models are within 5 of each other.',
+    )
+    expect(compare(estimate(18), estimate(33.4), 'forecast')).toEqual([
+      'The two models are 15 apart but on the same level.',
+      '두 모델이 15만큼 다르지만 등급은 같습니다.',
+    ])
+  })
+
+  it('compares nothing with an old value, or with none', () => {
+    expect(compare(estimate(8), null, 'forecast')).toBeNull()
+    expect(compare(estimate(8), estimate(60, { stale: true }), 'forecast')).toBeNull()
+    expect(compare(estimate(8, { stale: true }), estimate(60), 'forecast')).toBeNull()
+  })
+})
+
+it.each<[Partial<Estimate>, string, string]>([
+  [
+    { range: [41.2, 88.6], quality: 82 },
+    'Eight times out of ten it is between 41 and 89.',
+    '열 번 중 여덟 번은 41에서 89 사이입니다.',
+  ],
+  [{ quality: 81.6 }, 'Data quality: 82 out of 100.', '자료 품질은 100점 중 82점입니다.'],
+  // The lowest score is a score, and not a missing one.
+  [{ quality: 0 }, 'Data quality: 0 out of 100.', '자료 품질은 100점 중 0점입니다.'],
+  [
+    {},
+    'This model gives no range or quality score.',
+    '이 모델은 값의 범위나 품질 점수를 주지 않습니다.',
+  ],
+])('writes how wrong a value with %j may be', (more, en, ko) => {
+  expect(writeDoubt(estimate(60, more))).toEqual([en, ko])
+})
 
 it.each([
   [0, '0'],
@@ -23,27 +190,12 @@ it.each([15, 35, 55, 75, 150])('never writes a value above %d as if it were on t
   expect(writeValue(limit - 0.4)).toBe(String(limit))
 })
 
-describe('readingHere', () => {
-  const from = (distanceKm: number | null) =>
-    ({ status: 'ready', place: { distanceKm } }) as PrimaryReadingReady
-
-  it.each<[string, PrimaryReading]>([
-    ['a value from close by', from(100)],
-    ['a value from an unknown distance', from(null)],
-    ['no reading yet', { status: 'loading' }],
-  ])('keeps %s', (_, given) => expect(readingHere(given)).toBe(given))
-
-  it('takes a value from far away for no value at all', () => {
-    expect(readingHere(from(101))).toEqual({ status: 'unavailable' })
-  })
-})
-
 it.each([
   [0.1, '1 hour ago', '1시간 전'],
   [5.4, '5 hours ago', '5시간 전'],
   [47, '47 hours ago', '47시간 전'],
   [50, '2 days ago', '2일 전'],
 ])('writes an age of %d hours in both languages', (hours, en, ko) => {
-  const age = hours * 3_600_000
+  const age = hours * HOUR
   expect([writeAge(age, 'en'), writeAge(age, 'ko')]).toEqual([en, ko])
 })

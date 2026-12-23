@@ -30,10 +30,13 @@
   --nx-fs-small: 15px;
   --nx-fs-label: 16px;
   --nx-fs-body: 17px;
+  --nx-fs-answer: 19px;
+  --nx-fs-lost: 24px;
   --nx-fs-menu: 34px;
   --nx-fs-question: clamp(34px, 4.3vw, 62px);
   --nx-fs-title: clamp(34px, 4.6vw, 66px);
   --nx-fs-value: 78px;
+  --nx-fs-value-small: 40px;
 
   --nx-width: 1440px;
   --nx-gutter: clamp(20px, 3.9vw, 56px);
@@ -42,6 +45,8 @@
   --nx-tap: 44px;
 
   --nx-r-panel: 28px;
+  --nx-r-card: 22px;
+  --nx-r-item: 14px;
   --nx-r-pill: 999px;
 
   /* Only under what lies on a landscape. */
@@ -53,7 +58,9 @@
 @media (max-width: 768px) {
   :root {
     --nx-fs-body: 16px;
+    --nx-fs-answer: 17px;
     --nx-fs-value: 64px;
+    --nx-fs-value-small: 34px;
     --nx-bar-room: 72px;
   }
 }

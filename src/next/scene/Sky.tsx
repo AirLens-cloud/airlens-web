@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useMotion, usePlaying } from '../lib/motion'
 import { lightLeft } from './haze'
-import { PICTURES } from './pictures'
+import { PICTURES, type PictureName } from './pictures'
 import { startScene, type Scene } from './scene'
 import type { View } from './skyState'
 import './sky.css'
@@ -33,10 +33,10 @@ export default function Sky({ picture, word, pm25, text, label }: SkyProps) {
 
   const [begun, setBegun] = useState(false)
   if (pm25 !== null && !begun) setBegun(true)
-  const [loaded, setLoaded] = useState(false)
+  const [loaded, setLoaded] = useState<PictureName | null>(null)
   // Under the canvas too, or the still would show for a moment before it.
   const hasCanvas = useMotion((s) => s.onScreen)
-  const covered = pm25 === null || !loaded || hasCanvas
+  const covered = pm25 === null || loaded !== picture || hasCanvas
 
   useEffect(() => {
     if (!begun) return
@@ -65,7 +65,7 @@ export default function Sky({ picture, word, pm25, text, label }: SkyProps) {
         src={begun ? src : undefined}
         alt=""
         fetchPriority="high"
-        onLoad={() => setLoaded(true)}
+        onLoad={() => setLoaded(picture)}
         style={{ '--ridge': ridge, '--phone-focus': phoneFocus } as CSSProperties}
       />
       <div

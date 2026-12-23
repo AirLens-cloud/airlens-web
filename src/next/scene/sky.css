@@ -1,7 +1,7 @@
 /* The landscape behind a screen. CSS alone decides where the picture lies; the
    canvas measures the still and draws in the same place. */
 .nx-sky {
-  --skyline: 0.515; /* how far down the screen the ridge of the picture goes */
+  --horizon: calc(100cqh * 0.515); /* where the ridge of the picture goes */
 
   position: absolute;
   inset: 0;
@@ -14,7 +14,7 @@
   position: absolute;
 }
 
-/* A 16:9 picture that covers the sky with its ridge on the skyline, and leaves
+/* A 16:9 picture that covers the sky with its ridge on the horizon, and leaves
    28px at either side for the camera to drift. */
 .nx-sky img {
   --ridge: 0.6;
@@ -22,11 +22,11 @@
   --focus: 0.5;
   --high: max(
     (100cqw + 56px) * 9 / 16,
-    100cqh * (1 - var(--skyline)) / (1 - var(--ridge)) + 8px
+    (100cqh - var(--horizon)) / (1 - var(--ridge)) + 8px
   );
   --wide: calc(var(--high) * 16 / 9);
 
-  top: calc(100cqh * var(--skyline) - var(--high) * var(--ridge));
+  top: calc(var(--horizon) - var(--high) * var(--ridge));
   left: clamp(100cqw - var(--wide) + 28px, 50cqw - var(--wide) * var(--focus), -28px);
   width: var(--wide);
   height: var(--high);
@@ -57,10 +57,6 @@
 }
 
 @media (max-width: 768px) {
-  .nx-sky {
-    --skyline: 0.43;
-  }
-
   .nx-sky img {
     --focus: var(--phone-focus);
   }

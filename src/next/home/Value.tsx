@@ -1,108 +1,115 @@
-import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
-import type {
-  PrimaryReading,
-  PrimaryReadingReady,
-} from '../../lib/reading/resolvePrimaryReading'
-import { LEVEL_NAMES, writeAge, writeValue } from '../lib/air'
+import {
+  adviseOn,
+  compare,
+  known,
+  LEVEL_NAMES,
+  MODEL_NAMES,
+  writeAge,
+  writeDoubt,
+  writeValue,
+  type Estimate,
+  type Estimates,
+  type Model,
+  type Silence,
+} from '../lib/air'
 import { useLang, useT, type Both } from '../lib/lang'
-import { cityName, cityOf } from '../lib/place'
+import { cityName } from '../lib/place'
 
-/** Which model the number comes from, how old it is, and what it is for. */
-function useSource({ source, place, ageMs }: PrimaryReadingReady, city: Both | null): string {
-  const t = useT()
-  const lang = useLang((s) => s.lang)
-  const age = ageMs === null ? '' : writeAge(ageMs, lang)
-  if (source === 'analysis') return t('Model analysis', '모델 분석') + (age && `, ${age}`)
-  // Its number is for now: the age is that of the forecast.
-  const made = age && t(`, made ${age}`, `, ${age}에 계산`)
-  if (place.label === city?.[0]) return t('City forecast', '도시 예보') + made
-  const [en, ko] = cityName(place.label)
-  const km = Math.round(place.distanceKm ?? 0)
-  return t(`City forecast for ${en}, ${km} km away`, `${km}km 떨어진 ${ko}의 도시 예보`) + made
+const WHY_SILENT: Record<Silence, Both> = {
+  loading: ['Loading…', '불러오는 중…'],
+  failed: ['Could not be loaded', '불러오지 못함'],
+  'beyond-scale': ['Off our scale, so not used', '눈금을 벗어나 쓰지 않음'],
+  'too-far': [`None within ${ADVICE_RADIUS_KM} km`, `${ADVICE_RADIUS_KM}km 안에 없음`],
 }
 
-/** The source, and what the reader should know before trusting the number. */
-function About({ reading, city }: { reading: PrimaryReadingReady; city: Both | null }) {
+/** Which model this is, and how old its value is or why it has none. */
+function useSource(model: Model, said: Estimate | Silence, city: Both | null): [string, string] {
   const t = useT()
-  const source = useSource(reading, city)
-  const { stale, secondary: other } = reading
+  const lang = useLang((s) => s.lang)
+  const name = t(...MODEL_NAMES[model])
+  if (typeof said === 'string') return [name, t(...WHY_SILENT[said])]
 
+  const age = said.ageMs === null ? null : writeAge(said.ageMs, lang)
+  const unknown = t('age unknown', '시각 모름')
+  if (!said.city) return [name, age ?? unknown]
+  // A forecast is for now: the age is that of its calculation.
+  const made = age ? t(`made ${age}`, `${age}에 계산`) : unknown
+  if (said.city === city?.[0]) return [name, made]
+  const [en, ko] = cityName(said.city)
+  const km = Math.round(said.km ?? 0)
+  return [t(`Forecast for ${en}`, `${ko} 예보`), t(`${km} km away, ${made}`, `${km}km 거리, ${made}`)]
+}
+
+interface ReadProps {
+  model: Model
+  said: Estimate | Silence
+  city: Both | null
+  picked: boolean
+  onPick: (model: Model) => void
+}
+
+/** One model's value. Picking it draws the haze from it. */
+function Read({ model, said, city, picked, onPick }: ReadProps) {
+  const value = known(said)
+  const [name, detail] = useSource(model, said, city)
   return (
-    <>
-      <p>{source}</p>
-      {stale && (
-        <p>
-          {t(
-            'This value is old. The air may be different now.',
-            '오래된 값입니다. 지금 공기와 다를 수 있습니다.',
-          )}
-        </p>
-      )}
-      {other &&
-        other.stale === false &&
-        other.distanceKm <= ADVICE_RADIUS_KM &&
-        other.tier !== reading.tier && (
-          <p>
-            {t(
-              `The city forecast says ${writeValue(other.pm25)}, ${LEVEL_NAMES[other.tier][0].toLowerCase()}.`,
-              `도시 예보는 ${writeValue(other.pm25)}, ‘${LEVEL_NAMES[other.tier][1]}’입니다.`,
-            )}
-          </p>
-        )}
-    </>
+    <label className="nx-read">
+      <span className="nx-value-number">
+        <b>{value ? writeValue(value.pm25) : '–'}</b> µg/m³
+      </span>
+      <input
+        type="radio"
+        name="nx-model"
+        checked={picked}
+        disabled={!value}
+        onChange={() => onPick(model)}
+      />
+      <span className="nx-read-source">
+        <b>{name}</b> <span>{detail}</span>
+      </span>
+    </label>
   )
 }
 
-/** Whose place this is, when the reader has not chosen one. */
-function PlaceNote({ location }: { location: ResolvedLocation | null }) {
-  const t = useT()
-  if (location?.source === 'default') {
-    return (
-      <p>
-        {t(
-          'Showing Seoul by default, not your location.',
-          '기본으로 서울을 보여 줍니다. 내 위치가 아닙니다.',
-        )}
-      </p>
-    )
-  }
-  if (location?.source === 'approx') {
-    return <p>{t('Placed roughly, from your connection.', '접속한 곳으로 어림한 위치입니다.')}</p>
-  }
-  return null
-}
-
 interface ValueProps {
-  reading: PrimaryReading
-  location: ResolvedLocation | null
+  said: Estimates
+  /** The model with the large number. */
+  lead: Model
+  /** The model the haze and the advice follow. */
+  model: Model
+  onPick: (model: Model) => void
+  city: Both | null
 }
 
-/** The value the haze is drawn from. */
-export default function Value({ reading, location }: ValueProps) {
+/** Both models' values, and what the picked one means for someone going out. */
+export default function Value({ said, lead, model, onPick, city }: ValueProps) {
   const t = useT()
-  const city = location && cityOf(location)
-  const ready = reading.status === 'ready' ? reading : null
+  const second: Model = lead === 'analysis' ? 'forecast' : 'analysis'
+  const otherModel: Model = model === 'analysis' ? 'forecast' : 'analysis'
+  const shown = known(said[model])
+  const other = known(said[otherModel])
+  const waiting = said.analysis === 'loading' || said.forecast === 'loading'
 
-  if (reading.status === 'unavailable') {
+  if (!shown && !waiting) {
     return (
-      <div className="nx-value" role="alert">
-        <div>
-          <h2>
-            {city
+      <div className="nx-lost" role="alert">
+        <h2>
+          {said.analysis === 'beyond-scale'
+            ? t(
+                'The value here is off our scale, so we do not show it.',
+                '이곳의 값이 눈금을 벗어나 보여 드리지 않습니다.',
+              )
+            : city
               ? t(`We could not load the air in ${city[0]}.`, `${city[1]}의 공기를 불러오지 못했습니다.`)
               : t('We could not load the air here.', '이곳의 공기를 불러오지 못했습니다.')}
-          </h2>
-          <div className="nx-value-about">
-            <p>
-              {t(
-                'When there is no value we leave the sky covered instead of guessing a number.',
-                '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
-              )}
-            </p>
-            <PlaceNote location={location} />
-          </div>
-        </div>
+        </h2>
+        <p>
+          {t(
+            'When there is no value we leave the sky covered instead of guessing a number.',
+            '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
+          )}
+        </p>
         <button type="button" className="nx-button" onClick={() => window.location.reload()}>
           {t('Try again', '다시 불러오기')}
         </button>
@@ -110,31 +117,44 @@ export default function Value({ reading, location }: ValueProps) {
     )
   }
 
+  const difference = shown && compare(shown, other, otherModel)
   return (
-    <div className="nx-value" aria-live="polite">
-      <div>
-        <h2>
-          {city
-            ? t(`PM2.5 in ${city[0]}`, `${city[1]} 초미세먼지(PM2.5)`)
-            : t('PM2.5 where you are', '지금 있는 곳의 초미세먼지(PM2.5)')}
-        </h2>
-        <p className="nx-value-number">
-          <b>{ready ? writeValue(ready.pm25) : '–'}</b> µg/m³
-        </p>
-      </div>
-      <div className="nx-value-about">
-        {ready ? (
+    <>
+      <fieldset className="nx-reads">
+        <legend>
+          <h2>
+            {city
+              ? t(`PM2.5 in ${city[0]}`, `${city[1]} 초미세먼지(PM2.5)`)
+              : t('PM2.5 where you are', '지금 있는 곳의 초미세먼지(PM2.5)')}
+          </h2>
+        </legend>
+        {[lead, second].map((each) => (
+          <Read
+            key={each}
+            model={each}
+            said={said[each]}
+            city={city}
+            picked={each === model}
+            onPick={onPick}
+          />
+        ))}
+      </fieldset>
+      <div className="nx-meaning" aria-live="polite">
+        {shown ? (
           <>
-            <p className="nx-level" data-level={ready.tier}>
-              {t(...LEVEL_NAMES[ready.tier])}
+            <p className="nx-level" data-level={shown.tier}>
+              {t(...LEVEL_NAMES[shown.tier])}
             </p>
-            <About reading={ready} city={city} />
+            <p className="nx-answer">{t(...adviseOn(shown, other))}</p>
+            <p>
+              {difference && `${t(...difference)} `}
+              {t(...writeDoubt(shown))}
+            </p>
           </>
         ) : (
           <p>{t('Loading the value…', '값을 불러오는 중입니다…')}</p>
         )}
-        <PlaceNote location={location} />
       </div>
-    </div>
+    </>
   )
 }

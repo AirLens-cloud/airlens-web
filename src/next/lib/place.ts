@@ -3,6 +3,9 @@ import { CITY_ALIASES } from '../../lib/cityAliases'
 import { UNNAMED_AREA, type ResolvedLocation } from '../../lib/location/resolveLocation'
 import type { Both } from './lang'
 
+/** Cities picked in the search carry a country: "Busan, KR". */
+const COUNTRY = /, ([A-Z]{2})$/
+
 /** Without a Korean name, both are the English one. */
 export function cityName(english: string): Both {
   return [english, CITY_ALIASES[english]?.[0] ?? english]
@@ -11,28 +14,56 @@ export function cityName(english: string): Both {
 /** The city a location stands for; `null` for a spot known only by coordinates. */
 export function cityOf({ label, source }: ResolvedLocation): Both | null {
   if (source === 'geolocation' || label === UNNAMED_AREA) return null
-  // Cities picked in the search carry a country: "Busan, KR".
-  return cityName(label.replace(/, [A-Z]{2}$/, ''))
+  return cityName(label.replace(COUNTRY, ''))
 }
 
-/** Adds the particle that suits the last sound of a Korean word: 서울이, 도쿄가. */
-export function withParticle(word: string, afterConsonant: string, afterVowel: string): string {
+const REGIONS = (['en', 'ko'] as const).flatMap((lang) =>
+  (['short', 'long'] as const).map(
+    (style) => new Intl.DisplayNames(lang, { type: 'region', style }),
+  ),
+)
+
+/** "UK", "United Kingdom", "영국", "영국": what a reader may type for a country. */
+export function countryNames(code: string): string[] {
+  // `of` throws on what cannot be a code, and the codes come with the forecast.
+  return /^[A-Z]{2}$/.test(code) ? REGIONS.map((names) => names.of(code) ?? code) : []
+}
+
+/** The city with its country: "Tokyo, Japan", "일본 도쿄". */
+export function fullName(location: ResolvedLocation): Both | null {
+  const city = cityOf(location)
+  const code = COUNTRY.exec(location.label)?.[1]
+  if (!city || !code) return city
+  const [en, , ko] = countryNames(code)
+  // Hong Kong is not in Hong Kong.
+  return [
+    en === city[0] ? en : `${city[0]}, ${en}`,
+    ko === city[1] ? ko : `${ko} ${city[1]}`,
+  ]
+}
+
+/** The particle that suits the last sound of a Korean word: 서울이, 도쿄가. */
+export function particle(word: string, afterConsonant: string, afterVowel: string): string {
   const syllable = word.charCodeAt(word.length - 1) - 0xac00
   const closed = syllable >= 0 && syllable < 11172 && syllable % 28 > 0
-  return word + (closed ? afterConsonant : afterVowel)
+  return closed ? afterConsonant : afterVowel
 }
 
-/** The question on the first screen. `null` while the place is being found. */
-export function askAbout(location: ResolvedLocation | null): Both {
-  if (!location) return ['Can you see the air today?', '오늘, 공기가 보이나요?']
+/**
+ * The question on the first screen: before the city, the city, after it. `null`
+ * while the place is being found.
+ */
+export function askAbout(
+  location: ResolvedLocation | null,
+): [before: Both, city: Both | null, after: Both] {
+  if (!location) return [['Can you see the air today?', '오늘, 공기가 보이나요?'], null, ['', '']]
   const city = cityOf(location)
-  if (!city) return ['Can you see far from here today?', '오늘, 여기서 멀리 보이나요?']
-  const [en, ko] = city
-  return [
-    `Can you see ${en} today?`,
-    // No particle fits a name that is not in Korean letters.
-    /[가-힣]$/.test(ko)
-      ? `오늘, ${withParticle(ko, '이', '가')} 보이나요?`
-      : `오늘 ${ko}, 잘 보이나요?`,
-  ]
+  if (!city) {
+    return [['Can you see far from here today?', '오늘, 여기서 멀리 보이나요?'], null, ['', '']]
+  }
+  const [, ko] = city
+  // No particle fits a name that is not in Korean letters.
+  return /[가-힣]$/.test(ko)
+    ? [['Can you see ', '오늘, '], city, [' today?', `${particle(ko, '이', '가')} 보이나요?`]]
+    : [['Can you see ', '오늘 '], city, [' today?', ', 잘 보이나요?']]
 }

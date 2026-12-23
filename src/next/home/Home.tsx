@@ -1,23 +1,36 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { usePrimaryReading } from '../../hooks/usePrimaryReading'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
-import { readingHere, writeValue } from '../lib/air'
+import type { ResolvedLocation } from '../../lib/location/resolveLocation'
+import { estimatesHere, known, writeValue, type Model } from '../lib/air'
 import { useT } from '../lib/lang'
-import { askAbout, cityOf } from '../lib/place'
+import { askAbout } from '../lib/place'
 import { pictureFor } from '../scene/pictures'
 import Sky from '../scene/Sky'
+import Place from './Place'
 import Value from './Value'
 import './home.css'
 
 /** The first screen: a view as hazy as the air of the reader's own city. */
 export default function Home() {
   const t = useT()
+  const now = useNow()
   const { location } = useResolvedLocation()
-  const reading = readingHere(usePrimaryReading(location, useNow()).reading)
-  const city = location && cityOf(location)
-  const pm25 = reading.status === 'ready' ? reading.pm25 : null
+  const primary = usePrimaryReading(location, now)
+  const said = estimatesHere(primary, now)
+  // Which model leads is decided once for the whole site (DESIGN.md §8).
+  const lead = primary.reading.status === 'ready' ? primary.reading.source : 'analysis'
+  // Another place starts from its own leading value.
+  const [picked, pick] = useState<{ location: ResolvedLocation | null; model: Model }>()
+  const model = picked?.location === location ? picked.model : lead
+  const pm25 = known(said[model])?.pm25 ?? null
+
   const question = useRef<HTMLDivElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const [before, city, after] = askAbout(location)
+  // The "이" of "서울이 보이나요?" stays on the line of the name.
+  const [particle] = /^\S*/.exec(t(...after))!
 
   return (
     <section className="nx-stage">
@@ -38,14 +51,45 @@ export default function Home() {
         />
       )}
       <div ref={question} className="nx-wrap nx-ask">
-        <h1>{t(...askAbout(location))}</h1>
-        <div className="nx-ask-side">
-          <p>{t('The haze follows the value below.', '뿌연 정도는 아래 값을 따릅니다.')}</p>
-          <p>{t('This is not a live camera.', '실시간 카메라가 아닙니다.')}</p>
-          <p>{t('AI-made scene, not a real place.', 'AI로 만든 장면이며 실제 장소가 아닙니다.')}</p>
-        </div>
+        <h1>
+          {t(...before)}
+          {city && (
+            <span className="nx-ask-city">
+              <button
+                type="button"
+                title={t('Change city', '도시 바꾸기')}
+                onClick={() => {
+                  search.current?.focus()
+                  // The focus alone does not open the list, a press does.
+                  search.current?.click()
+                }}
+              >
+                {t(...city)}
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="m3 6 5 5 5-5" />
+                </svg>
+              </button>
+              {particle}
+            </span>
+          )}
+          {t(...after).slice(particle.length)}
+        </h1>
+        <p className="nx-ask-side">
+          <span>{t('The haze follows the value you pick below.', '뿌연 정도는 아래에서 고른 값을 따릅니다.')}</span>{' '}
+          <span>{t('This is not a live camera.', '실시간 카메라가 아닙니다.')}</span>{' '}
+          <span>{t('AI-made scene, not a real place.', 'AI로 만든 장면이며 실제 장소가 아닙니다.')}</span>
+        </p>
       </div>
-      <Value reading={reading} location={location} />
+      <div className="nx-value">
+        <Value
+          said={said}
+          lead={lead}
+          model={model}
+          onPick={(chosen) => pick({ location, model: chosen })}
+          city={city}
+        />
+        <Place search={search} />
+      </div>
     </section>
   )
 }
