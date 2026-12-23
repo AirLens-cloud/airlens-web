@@ -40,6 +40,9 @@ export type ApproxState = { status: 'pending' } | { status: 'ready'; location: A
  * lookup failed (or is unavailable, e.g. `vite dev`'s missing edge function). */
 export const SEOUL_DEFAULT: ResolvedLocation = { lat: 37.5665, lon: 126.978, label: 'Seoul, KR', source: 'default' }
 
+/** Stands in for a city when the edge knows roughly where, but no name. */
+export const UNNAMED_AREA = 'Approximate area'
+
 /** Place text while `resolveLocation()` is still `null` — shown with no source
  * badge, so a not-yet-resolved location is never labeled as the default. */
 export const LOCATING_LABEL = 'Locating…'
@@ -72,7 +75,7 @@ export function resolveLocation(choice: LocationChoice | null, approx: ApproxSta
     return {
       lat: approx.location.lat,
       lon: approx.location.lon,
-      label: approx.location.city ?? 'Approximate area',
+      label: approx.location.city ?? UNNAMED_AREA,
       source: 'approx',
     }
   }

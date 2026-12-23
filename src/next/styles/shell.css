@@ -121,6 +121,30 @@
   transform: none;
 }
 
+.nx-pause {
+  display: grid;
+  place-items: center;
+  width: var(--nx-tap);
+  height: var(--nx-tap);
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-glass);
+  transition: background-color 0.25s;
+}
+
+.nx-pause:hover {
+  background: var(--nx-glass-hover);
+}
+
+.nx-top:not([data-bar='top']) .nx-pause {
+  background: var(--nx-floor);
+}
+
+.nx-pause svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
 .nx-lang {
   display: flex;
   gap: 2px;

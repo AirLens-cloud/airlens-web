@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLang, useT, type Lang } from '../lib/lang'
+import { useMotion, useReducedMotion } from '../lib/motion'
 import { href, type Screen } from '../routes'
 import Logo from './Logo'
 import ScreenLink from './ScreenLink'
@@ -49,6 +50,30 @@ function useBar(paused: boolean): Bar {
     return () => window.removeEventListener('scroll', onScroll)
   }, [paused])
   return bar
+}
+
+/** Stops and restarts the landscape; there only while one can move. */
+function PauseButton() {
+  const t = useT()
+  const { onScreen, paused, setPaused } = useMotion()
+  const reduced = useReducedMotion()
+  if (!onScreen || reduced) return null
+  return (
+    <button
+      type="button"
+      className="nx-pause"
+      aria-label={
+        paused
+          ? t('Play background motion', '배경 움직임 켜기')
+          : t('Pause background motion', '배경 움직임 멈추기')
+      }
+      onClick={() => setPaused(!paused)}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d={paused ? 'M4 2v12l10-6z' : 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z'} />
+      </svg>
+    </button>
+  )
 }
 
 interface HeaderProps {
@@ -111,6 +136,7 @@ export default function Header({ screen, menuOpen, onMenu }: HeaderProps) {
             />
           ))}
         </nav>
+        <PauseButton />
         <div className="nx-lang" role="group" aria-label={t('Language', '언어')}>
           {LANGUAGES.map(([code, label]) => (
             <button

@@ -1,0 +1,199 @@
+import { BP } from '../../lib/breakpoints'
+import { startLoop, type Pace } from './loop'
+import { createPainter } from './painter'
+import { PICTURES, type PictureName } from './pictures'
+import { FRAGMENT } from './shader'
+import { SkyState, type View } from './skyState'
+import { Spring } from './spring'
+import { drawWord, loadWordFont, type Frame } from './word'
+
+export interface Scene {
+  show(view: View): void
+  play(playing: boolean): void
+  destroy(): void
+}
+
+async function loadPicture(name: PictureName): Promise<HTMLImageElement[]> {
+  const { src, depth } = PICTURES[name]
+  const images = [src, depth].map((url) => Object.assign(new Image(), { src: url }))
+  await Promise.all(images.map((image) => image.decode()))
+  return images
+}
+
+/** What the canvas takes its measures from. */
+interface Measures {
+  /** The still picture: the canvas draws in the same place. */
+  still: HTMLImageElement
+  /** The text over the sky: the name keeps to its column, below it. */
+  text: HTMLElement
+}
+
+/** Between the text and the name (CSS pixels). */
+const GAP = 20
+
+/**
+ * Lays a canvas over the still picture in `host` and keeps drawing the view it
+ * is given.
+ *
+ * The page does without it: this returns `null` where there is no WebGL2, and
+ * calls `onLost` once if the pictures or the graphics fail later. The canvas is
+ * then gone and the still shows again.
+ */
+export function startScene(
+  host: HTMLElement,
+  { still, text }: Measures,
+  onLost: () => void,
+): Scene | null {
+  const canvas = document.createElement('canvas')
+  const painter = createPainter(canvas, FRAGMENT)
+  if (!painter) return null
+
+  const state = new SkyState()
+  const pictures = new Map<PictureName, HTMLImageElement[]>()
+  const words = new Set<string>()
+  const letters = document.createElement('canvas')
+  const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
+  const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
+  let scale = 1
+  let frame: Frame = [0, 0, 1, 1]
+  let wordFrame: Frame = [0, 0, 1, 1]
+  let playing = false
+  let time = 0
+
+  /** Fits the canvas to the sky, and the picture and the name into it. */
+  function layOut() {
+    const sky = host.getBoundingClientRect()
+    const phone = sky.width <= BP.LG
+    scale = Math.min(window.devicePixelRatio, phone ? 2 : 1.5)
+    canvas.width = Math.round(sky.width * scale)
+    canvas.height = Math.round(sky.height * scale)
+
+    const picture = still.getBoundingClientRect()
+    frame = [picture.left - sky.left, picture.top - sky.top, picture.width, picture.height]
+    if (!state.word) return
+    const column = text.getBoundingClientRect()
+    const padding = parseFloat(getComputedStyle(text).paddingLeft)
+    wordFrame = drawWord(
+      letters,
+      state.word,
+      {
+        left: column.left - sky.left + padding,
+        width: column.width - padding * 2,
+        top: column.bottom - sky.top + GAP,
+        ridge: frame[1] + PICTURES[state.picture!].ridge * picture.height,
+        centred: !phone,
+      },
+      scale,
+    )
+    painter!.load('uWord', letters)
+  }
+
+  function paint() {
+    const place = ([left, top, width, height]: Frame, depth: number) =>
+      [
+        left - pointer.x.value * 8 * depth,
+        top - pointer.y.value * 4 * depth,
+        width,
+        height,
+      ].map((value) => value * scale)
+    const { set } = painter!
+    set('uSize', canvas.width, canvas.height)
+    set('uFrame', ...place(frame, 1))
+    set('uWordFrame', ...place(wordFrame, 0.35))
+    set('uRidge', PICTURES[state.picture!].ridge)
+    set('uPm25', state.haze.value)
+    set('uCover', state.cover.value)
+    set('uInk', state.ink.value)
+    set('uTime', time)
+    set('uSway', Math.sin(time * 0.42))
+    painter!.paint()
+  }
+
+  function onFrame(dt: number): Pace {
+    const { view } = state
+    if (!view) return 'still'
+    // Before the first picture there is nothing to see change.
+    const step = playing && shown.picture ? dt : Infinity
+    let moving = state.step(step, {
+      picture: pictures.has(view.picture),
+      word: words.has(view.word),
+    })
+    if (!state.picture) return 'still'
+    if (playing) {
+      time += dt
+      for (const spring of [pointer.x, pointer.y]) if (spring.step(dt)) moving = true
+    }
+
+    if (shown.picture !== state.picture) {
+      const [picture, depth] = pictures.get(state.picture)!
+      painter!.load('uPicture', picture)
+      painter!.load('uDepth', depth)
+    }
+    if (shown.picture !== state.picture || shown.word !== state.word) layOut()
+    paint()
+    if (!shown.picture) host.append(canvas)
+    shown.picture = state.picture
+    shown.word = state.word
+    return moving ? 'moving' : playing ? 'drifting' : 'still'
+  }
+
+  const loop = startLoop(host, onFrame)
+
+  const resizing = new ResizeObserver(() => {
+    if (!shown.picture) return
+    // Painted at once: a new size empties the canvas.
+    layOut()
+    paint()
+  })
+  resizing.observe(host)
+  resizing.observe(text)
+
+  function onPointerMove(event: PointerEvent) {
+    if (!playing || event.pointerType !== 'mouse') return
+    pointer.x.target = event.clientX / window.innerWidth - 0.5
+    pointer.y.target = event.clientY / window.innerHeight - 0.5
+    loop.kick()
+  }
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+
+  let running = true
+  function destroy() {
+    if (!running) return
+    running = false
+    loop.stop()
+    resizing.disconnect()
+    window.removeEventListener('pointermove', onPointerMove)
+    canvas.remove()
+    painter!.release()
+  }
+  function lose() {
+    if (!running) return
+    destroy()
+    onLost()
+  }
+  canvas.addEventListener('webglcontextlost', lose)
+
+  return {
+    show(view) {
+      state.view = view
+      if (!pictures.has(view.picture)) {
+        loadPicture(view.picture).then((images) => {
+          pictures.set(view.picture, images)
+          loop.kick()
+        }, lose)
+      }
+      if (!words.has(view.word)) {
+        void loadWordFont(view.word).then(() => {
+          words.add(view.word)
+          loop.kick()
+        })
+      }
+      loop.kick()
+    },
+    play(next) {
+      playing = next
+      loop.kick()
+    },
+    destroy,
+  }
+}
