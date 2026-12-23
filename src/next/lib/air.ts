@@ -129,19 +129,20 @@ const ADVICE: Record<Estimate['tier'], Both> = {
   unknown: ['', ''],
 }
 
+/** Not a value we can use, but no reason to call it a fine day either. A forecast is never
+    up there. */
+export const OFF_SCALE: Both = [
+  'The model analysis is off the top of our scale. Check a local source before you go out.',
+  '모델 분석 값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+]
+
 /**
  * What to do about the value shown. A second model can raise the advice but never
  * talk a warning down. An old value gets none of its own: it would be about
  * another day.
  */
 export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
-  // Not a value we can use, but no reason to call it a fine day either.
-  if (other === 'beyond-scale') {
-    return [
-      'The other model is off the top of our scale. Check a local source before you go out.',
-      '다른 모델의 값은 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
-    ]
-  }
+  if (other === 'beyond-scale') return OFF_SCALE
   if (shown.stale) {
     return [
       'This value is old. The air may be different now.',
@@ -154,8 +155,11 @@ export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
 }
 
 /** How far apart two values are, by the numbers that the screens show for them. */
-export const gap = (a: number, b: number) =>
-  computeSourceAgreement(Number(writeValue(a)), Number(writeValue(b)))!
+export function gap(a: number, b: number) {
+  const apart = Math.abs(Number(writeValue(a)) - Number(writeValue(b)))
+  // They have one decimal at most, but 8.3 - 3.3 comes out as 5.000000000000001.
+  return computeSourceAgreement(Math.round(apart * 10) / 10, 0)!
+}
 
 /** How far the other model is from the value shown. */
 export function compare(shown: Estimate, other: Estimate | null, otherModel: Model): Both | null {
@@ -178,10 +182,9 @@ export function compare(shown: Estimate, other: Estimate | null, otherModel: Mod
   if (agree) {
     return ['The two models are within 5 of each other.', '두 모델의 차이가 5 이하입니다.']
   }
-  const apart = Math.round(diff)
   return [
-    `The two models are ${apart} apart but on the same level.`,
-    `두 모델이 ${apart}만큼 다르지만 등급은 같습니다.`,
+    `The two models are ${diff} apart but on the same level.`,
+    `두 모델이 ${diff}만큼 다르지만 등급은 같습니다.`,
   ]
 }
 

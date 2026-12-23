@@ -52,16 +52,20 @@ const horizon = (
 })
 
 const band = (
-  horizons = [horizon(6, 2, [29.4, 37, 44.6]), horizon(24, 19, [22, 33, 44])],
+  horizons = [horizon(6, 2, [29.4, 37.2, 44.6]), horizon(24, 19, [22, 33, 44])],
   shares: Partial<Record<1 | 6 | 24, number>> = { 6: 0.92, 24: 0.85 },
+  generated_at = new Date(NOW - 3.7 * HOUR).toISOString(),
 ): ForecastBandResult => ({
   ok: true,
   data: {
     schema_version: 'w3-band-v1',
-    generated_at: new Date(NOW - 3.7 * HOUR).toISOString(),
+    generated_at,
     model: '',
     issue_time: '',
-    cities: [{ name: 'Seoul', horizons }],
+    cities: [
+      { name: 'Seoul', horizons },
+      { name: 'Tokyo', horizons: [] },
+    ],
     uncertainty: {
       method: null,
       provisional_horizons: [],
@@ -82,6 +86,8 @@ interface Given {
   ahead?: { timeZone: string } | null
   readings?: () => Response | Promise<Response>
   ranges?: () => Promise<ForecastBandResult>
+  /** What was loaded before is still there. */
+  again?: boolean
 }
 
 async function open({
@@ -90,8 +96,9 @@ async function open({
   ahead = { timeZone: 'Asia/Seoul' },
   readings = () => stations(48, 22.4, 31),
   ranges = async () => band(),
+  again = false,
 }: Given = {}) {
-  clearResourceCache()
+  if (!again) clearResourceCache()
   vi.stubGlobal('fetch', vi.fn(async () => readings()))
   vi.mocked(fetchForecastBand).mockImplementation(ranges)
   render(
@@ -135,13 +142,20 @@ describe('Scale', () => {
       ['Model analysis 5 hours ago', '28, Moderate'],
       ['City forecast made 5 hours ago', '40, Unhealthy for sensitive groups'],
       ['Stations 3 within 20 km, 2 hours ago', '22 to 48, Moderate to Unhealthy for sensitive groups'],
-      ['In 2 hours Forecast range, 10:00', '29 to 45, Moderate to Unhealthy for sensitive groups'],
-      ['In 19 hours Forecast range, tomorrow 03:00', '22 to 44, Moderate to Unhealthy for sensitive groups'],
+      [
+        'In 2 hours Forecast range, 10:00',
+        '29 to 45, best guess 37, Moderate to Unhealthy for sensitive groups',
+      ],
+      [
+        'In 19 hours Forecast range, tomorrow 03:00',
+        '22 to 44, best guess 33, Moderate to Unhealthy for sensitive groups',
+      ],
     ])
     expect(notes()).toBe(
       'PM2.5 in µg/m³. The stations come through OpenAQ. The yellow ranges are our own forecast, ' +
         'made 4 hours ago, of what the middle one of the city’s stations will read. The dark line ' +
-        'is our best guess. Tested on past days, that value was inside about 8 times in 10.',
+        'is our best guess. On past days, in all the cities we forecast, that reading was inside ' +
+        'the range about 8 times in 10.',
     )
   })
 
@@ -152,16 +166,17 @@ describe('Scale', () => {
       ['모델 분석 5시간 전', '28, 보통'],
       ['도시 예보 5시간 전에 계산', '40, 민감군 주의'],
       ['관측 지점 20km 안 3곳, 2시간 전', '22~48, 보통~민감군 주의'],
-      ['2시간 뒤 예측 범위, 10:00', '29~45, 보통~민감군 주의'],
-      ['19시간 뒤 예측 범위, 내일 03:00', '22~44, 보통~민감군 주의'],
+      ['2시간 뒤 예측 범위, 10:00', '29~45, 가장 그럴듯한 값 37, 보통~민감군 주의'],
+      ['19시간 뒤 예측 범위, 내일 03:00', '22~44, 가장 그럴듯한 값 33, 보통~민감군 주의'],
     ])
     expect(lead()).toBe(
-      '서울의 공기를 두 모델이 설명하고, 둘은 12만큼 다릅니다. 평균 내지 않고 둘 다 보여 줍니다.',
+      '서울 일대의 공기를 두 모델이 설명하고, 둘은 12만큼 다릅니다. 평균 내지 않고 둘 다 보여 줍니다.',
     )
     expect(notes()).toBe(
       'PM2.5, 단위 µg/m³. 관측 지점 값은 OpenAQ에서 받습니다. 노란 범위는 도시 관측 지점들의 ' +
         '가운뎃값을 4시간 전에 직접 예측한 것이고, 짙은 선이 가장 그럴듯한 값입니다. ' +
-        '지난 날짜로 시험했을 때 10번 중 8번쯤 이 범위 안에 들었습니다.',
+        '우리가 예측하는 모든 도시에서 지난 날짜로 시험했을 때, 실제 가운뎃값은 10번 중 8번쯤 ' +
+        '범위 안에 들었습니다.',
     )
   })
 
@@ -175,7 +190,7 @@ describe('Scale', () => {
     expect(at('.nx-scale-station')).toEqual([48, 22.4, 31])
     expect(at('.nx-scale-range')).toEqual([29.4, 22])
     expect(all('.nx-scale-range').map((range) => of(range, '--to'))).toEqual([44.6, 44])
-    expect(at('.nx-scale-middle')).toEqual([37, 33])
+    expect(at('.nx-scale-middle')).toEqual([37.2, 33])
     // The numbers stand after the highest of each.
     expect(at('dd > b')).toEqual([27.6, 40.4, 48, 44.6, 44])
   })
@@ -236,15 +251,31 @@ describe('Scale', () => {
   it('tells how far apart the models are by the numbers it shows', async () => {
     await open() // 27.6 and 40.4 are 12.8 apart, 28 and 40 are 12
     expect(lead()).toBe(
-      'Two models describe the air in Seoul, and they are 12 apart. We show both instead of averaging them.',
+      'Two models describe the air around Seoul, and they are 12 apart. We show both instead of averaging them.',
     )
     cleanup()
     await open({ said: { analysis: estimate(9.6), forecast: forecast(20) } })
-    expect(lead()).toMatch(/they are 10 apart/)
+    expect(lead()).toMatch(/they are 10\.4 apart/)
     cleanup()
     await open({ said: { forecast: forecast(33.4) }, city: null })
     expect(lead()).toBe(
-      'Two models describe the air here, and they are within 5 of each other. That is agreement, not proof.',
+      'Two models describe the air around here, and they are within 5 of each other. That is agreement, not proof.',
+    )
+  })
+
+  it('does not call it agreement where a level ends between the two', async () => {
+    const said = { analysis: estimate(14), forecast: forecast(17) }
+    await open({ said })
+    expect(lead()).toBe(
+      'Two models describe the air around Seoul, and they are within 5 of each other. ' +
+        'Still, a line between two levels runs between them.',
+    )
+    cleanup()
+    useLang.setState({ lang: 'ko' })
+    await open({ said })
+    expect(lead()).toBe(
+      '서울 일대의 공기를 두 모델이 설명하고, 둘의 차이는 5 이하입니다. ' +
+        '그래도 그 사이로 등급이 바뀌는 선이 지나갑니다.',
     )
   })
 
@@ -253,9 +284,17 @@ describe('Scale', () => {
     [{ forecast: 'too-far' as const }, /^Only one of the two models has a fresh value/],
     [
       { analysis: estimate(28, { stale: true }), forecast: 'failed' as const },
-      /^Neither model has a fresh value for the air in Seoul, so we give no advice\.$/,
+      /^Neither model has a fresh value for the air around Seoul, so we give no advice\.$/,
     ],
-  ])('does not compare with a value that is old or missing', async (said, words) => {
+    [
+      { analysis: 'beyond-scale' as const },
+      /^The model analysis is off the top of our scale around Seoul, so the two models cannot be compared\.$/,
+    ],
+    [
+      { analysis: 'beyond-scale' as const, forecast: forecast(28, { stale: true }) },
+      /^The model analysis is off the top of our scale/,
+    ],
+  ])('does not compare with a value that is old, missing or off the scale', async (said, words) => {
     await open({ said })
     expect(lead()).toMatch(words)
   })
@@ -287,10 +326,17 @@ describe('Scale', () => {
     cleanup()
     await open({ ranges: NEVER })
     expect(later()).toEqual([['Later Loading…', '']])
+    // There is room for what will mostly come.
+    expect(all('[data-waiting]')).toHaveLength(1)
     cleanup()
     await open({ ranges: async () => band([]) })
-    expect(later()).toEqual([['Later Forecast range', 'None for this place now']])
-    expect(notes()).toBe('PM2.5 in µg/m³. The stations come through OpenAQ.')
+    expect(later()).toEqual([['Later Forecast range', 'None that we can show now']])
+    expect(notes()).toBe(
+      'PM2.5 in µg/m³. The stations come through OpenAQ. So far we forecast 2 cities ourselves.',
+    )
+    cleanup()
+    await open({ ranges: async () => band(undefined, undefined, '') })
+    expect(later()).toEqual([['Later Forecast range', 'None that we can show now']])
   })
 
   it('has the ranges of the city that the forecast is for, and says which', async () => {
@@ -309,14 +355,32 @@ describe('Scale', () => {
     await open({ ahead: { timeZone: 'Asia/Kolkata' } })
     expect(later()).toEqual(['In 2 hours Forecast range, 06:30', 'In 19 hours Forecast range, 23:30'])
     cleanup()
+    // There can be another Seoul far from here.
     await open({ said: { forecast: 'too-far' } })
-    expect(rows().slice(3)).toEqual([['Later Forecast range', 'None for this place now']])
+    expect(rows().slice(3)).toEqual([['Later Forecast range', 'None that we can show now']])
   })
 
-  it('makes do with what a range comes with', async () => {
-    await open({ ahead: null, ranges: async () => band([horizon(1, 1, [3, null, 4])], {}) })
-    expect(rows().slice(3)).toEqual([['In 1 hour Forecast range', '3 to 4, Good']])
-    expect(all('.nx-scale-middle')).toHaveLength(0)
-    expect(notes()).toMatch(/How often it is right has not been tested enough yet\.$/)
+  it('tells how often the ranges are right, unless one of them is not tested enough', async () => {
+    await open({ ahead: null, ranges: async () => band([horizon(1, 1, [3, 3.4, 4])], {}) })
+    expect(rows().slice(3)).toEqual([
+      ['In 1 hour Forecast range', '3 to 4, best guess 3.4, Good'],
+    ])
+    expect(notes()).toMatch(/Not every range has been tested enough to say how often it is right\.$/)
+    cleanup()
+    await open({ ranges: async () => band(undefined, { 6: 0.92 }) })
+    expect(notes()).toMatch(/Not every range has been tested enough/)
+    cleanup()
+    await open({ ranges: async () => band(undefined, { 6: 0.05, 24: 0.85 }) })
+    expect(notes()).toMatch(/about 0 times in 10\.$/)
+  })
+
+  it('asks for the ranges once, however often the place changes', async () => {
+    vi.mocked(fetchForecastBand).mockClear()
+    await open()
+    cleanup()
+    await open({ again: true })
+    expect(rows()).toHaveLength(5)
+    expect(all('[data-waiting]')).toHaveLength(0)
+    expect(fetchForecastBand).toHaveBeenCalledTimes(1)
   })
 })

@@ -13,6 +13,7 @@
 .nx-scale {
   --top: 60;
   --label: 250px;
+  --row: 76px;
 
   position: relative;
   margin-top: 56px;
@@ -83,7 +84,17 @@
   display: grid;
   grid-template-columns: var(--label) 1fr;
   align-items: center;
-  min-height: 76px;
+  min-height: var(--row);
+}
+
+/* While the ranges are on their way there is room for about what mostly comes: two of
+   them, and what there is to say about them. */
+[data-waiting] .nx-scale dl > :last-child {
+  min-height: calc(var(--row) * 2);
+}
+
+[data-waiting] .nx-scale-notes {
+  min-height: 3lh;
 }
 
 .nx-scale dt {
@@ -113,6 +124,8 @@
   transform: translate(-50%, -50%);
 }
 
+/* These are all filled by their borders. Backgrounds are gone where a system forces its
+   own colours on a page. */
 .nx-scale-mark {
   width: 20px;
   height: 20px;
@@ -132,8 +145,8 @@
   top: calc(12% + var(--aside) * 76%);
   width: 8px;
   height: 8px;
+  border: 4px solid var(--nx-ink);
   border-radius: var(--nx-r-pill);
-  background: var(--nx-ink);
   opacity: 0.5;
 }
 
@@ -143,6 +156,7 @@
   width: calc((var(--to) - var(--at)) / var(--top) * 100%);
   min-width: 8px;
   height: 32px;
+  border: 1px solid transparent; /* or by an outline that only shows there */
   border-radius: var(--nx-r-pill);
   background: var(--nx-gold);
   transform: translateY(-50%);
@@ -151,7 +165,7 @@
 .nx-scale-middle {
   width: 4px;
   height: 32px;
-  background: var(--nx-ink);
+  border: 2px solid var(--nx-ink);
 }
 
 .nx-scale dd > b {
@@ -202,6 +216,7 @@
 
   .nx-scale {
     --label: 0px;
+    --row: 88px;
 
     margin-top: 40px;
   }

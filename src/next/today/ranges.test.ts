@@ -43,7 +43,7 @@ describe('rangesAhead', () => {
       band([
         horizon(1, '2026-12-23T19:00:00+00:00'),
         horizon(6, '2026-12-24T01:00:00+00:00'),
-        horizon(24, '2026-12-24T18:00:00+00:00', { p10: 22, p50: null, p90: 44 }),
+        horizon(24, '2026-12-24T18:00:00+00:00', { p10: 22, p50: 33, p90: 44 }),
       ]),
       'Seoul',
       NOW,
@@ -51,19 +51,25 @@ describe('rangesAhead', () => {
     const ms = Date.parse('2026-12-24T01:00:00Z')
     expect(ranges).toEqual([
       { ms, hours: 2, low: 29.4, high: 44.6, middle: 37, hits: null },
-      { ms: ms + 17 * HOUR, hours: 19, low: 22, high: 44, middle: null, hits: null },
+      { ms: ms + 17 * HOUR, hours: 19, low: 22, high: 44, middle: 33, hits: null },
     ])
   })
 
-  it('leaves out an hour that is as good as now, or has no time or no ends', () => {
+  it('leaves out an hour that is as good as now, or lacks its time or a value', () => {
     const none = [
       horizon(1, '2026-12-23T23:45:00Z'),
       horizon(1, 'soon'),
       horizon(6, '2026-12-24T01:00:00Z', { p10: null }),
+      horizon(6, '2026-12-24T01:00:00Z', { p50: null }),
       horizon(24, '2026-12-24T18:00:00Z', { p90: null }),
     ]
     expect(rangesAhead(band(none), 'Seoul', NOW)).toEqual([])
     expect(rangesAhead(band([horizon(1, '2026-12-24T00:00:00Z')]), 'Seoul', NOW)[0].hours).toBe(1)
+  })
+
+  it('has none where nobody can tell how old they are', () => {
+    const undated = { ...band([horizon(6, '2026-12-24T01:00:00Z')]), generated_at: '' }
+    expect(rangesAhead(undated, 'Seoul', NOW)).toEqual([])
   })
 
   it('has none for a city that is not in it', () => {

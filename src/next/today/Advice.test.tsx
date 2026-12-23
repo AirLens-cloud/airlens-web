@@ -76,12 +76,12 @@ describe('Advice', () => {
     expect(open(estimate(80, true), 'too-far').innerHTML).toBe('')
   })
 
-  it.each([false, true])('gives no answer while the other value is off the scale', (stale) => {
-    open('beyond-scale', estimate(12, stale))
+  it.each([estimate(12), estimate(12, true), 'failed' as const])('gives no answer while the analysis is off the scale', (forecast) => {
+    open('beyond-scale', forecast)
     expect(title()).toBe('What to do in Seoul now')
     expect(answers()).toEqual([])
     expect(document.querySelector('.nx-lead')!.textContent).toBe(
-      'The other model is off the top of our scale. Check a local source before you go out.',
+      'The model analysis is off the top of our scale. Check a local source before you go out.',
     )
   })
 

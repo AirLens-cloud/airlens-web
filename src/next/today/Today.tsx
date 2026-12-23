@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { HOUR_MS, known, writeDoubt, writeValue, type Model } from '../lib/air'
 import { useLang, useT } from '../lib/lang'
 import { cityOf } from '../lib/place'
+import { useReadings } from '../lib/readings'
 import { sunHeight } from '../lib/sun'
 import { useAir } from '../lib/useAir'
 import { useSource } from '../lib/useSource'
@@ -10,6 +11,7 @@ import Lost from '../place/Lost'
 import Place from '../place/Place'
 import { MOST_SLICES } from '../scene/shader'
 import Advice from './Advice'
+import { useRanges } from './ranges'
 import Scale from './Scale'
 import Slices, { type Slice } from './Slices'
 import Weather from './Weather'
@@ -25,6 +27,13 @@ function writeNow(now: number, lang: string, timeZone: string | undefined): stri
   return [day, time]
     .map((parts) => new Intl.DateTimeFormat(locale, { ...parts, timeZone }).format(now))
     .join(', ')
+}
+
+/** Asks for what the parts below will need. They are small, and the analysis is not. */
+function Ahead() {
+  useReadings()
+  useRanges()
+  return null
 }
 
 /** The next 24 hours at the reader's place in one view, and what there is to say about now. */
@@ -150,6 +159,7 @@ export default function Today() {
           </div>
         )}
       </section>
+      {open && <Ahead />}
       {/* All of them, once it is clear which there are. */}
       {location && open && said.analysis !== 'loading' && (
         <>

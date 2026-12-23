@@ -1,15 +1,15 @@
 import {
-  adviseOn,
   known,
   LEVEL_NAMES,
   MODEL_NAMES,
+  OFF_SCALE,
   writeValue,
   type Estimate,
   type Estimates,
   type Model,
 } from '../lib/air'
 import { useT, type Both } from '../lib/lang'
-import { particle, whereIs } from '../lib/place'
+import { particle } from '../lib/place'
 import './advice.css'
 
 type Level = Estimate['tier']
@@ -94,10 +94,10 @@ function casesOf(said: Estimates): Case[] {
 /** What to do about the values, said twice where they do not lead to the same. */
 export default function Advice({ said, city }: { said: Estimates; city: Both | null }) {
   const t = useT()
-  const [where, whereKo] = whereIs(city)
+  const [where, whereKo] = city ? [`in ${city[0]}`, city[1]] : ['here', '이곳']
   const cases = casesOf(said)
-  // The value that is off the scale may be the right one.
-  const off = said.analysis === 'beyond-scale' && known(said.forecast)
+  // It may be the right one, whatever the other says.
+  const off = said.analysis === 'beyond-scale'
   if (cases.length === 0 && !off) return null
 
   const two = cases.length > 1
@@ -110,7 +110,7 @@ export default function Advice({ said, city }: { said: Estimates; city: Both | n
             : t(`What to do ${where} now`, `지금 ${whereKo}에서는`)}
         </h2>
         {off ? (
-          <p className="nx-lead">{t(...adviseOn(off, 'beyond-scale'))}</p>
+          <p className="nx-lead">{t(...OFF_SCALE)}</p>
         ) : (
           <>
             {two && (

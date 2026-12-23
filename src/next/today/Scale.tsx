@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useForecastBand } from '../../hooks/useForecastBand'
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { tierFromPm25 } from '../../lib/reading/tier'
 import {
@@ -9,15 +8,16 @@ import {
   LEVEL_NAMES,
   writeAge,
   writeFromTo,
+  writeValue,
   type Estimates,
   type Model,
 } from '../lib/air'
 import { clocksIn, type DayAhead } from '../lib/dayAhead'
 import { useLang, useT, type Both } from '../lib/lang'
-import { cityName, whereIs } from '../lib/place'
+import { cityName } from '../lib/place'
 import { REACH_KM, stationsNear, useReadings } from '../lib/readings'
 import { useSource, WHY_SILENT } from '../lib/useSource'
-import { rangesAhead } from './ranges'
+import { rangesAhead, useRanges } from './ranges'
 import './scale.css'
 
 /** The scale goes up to here at least (µg/m³), or a small difference would look big. */
@@ -33,32 +33,48 @@ const at = (value: number) => ({ '--at': value }) as CSSProperties
 
 /** How far the two models agree, where both have a value for now. */
 function aboutModels({ analysis, forecast }: Estimates, city: Both | null): Both {
-  const [where, whereKo] = whereIs(city)
+  // The analysis has one value for some 100 km, and the forecast can be for a city nearby.
+  const [place, placeKo] = city ?? ['here', '이곳']
+  if (analysis === 'beyond-scale') {
+    return [
+      `The model analysis is off the top of our scale around ${place}, so the two models cannot be compared.`,
+      `${placeKo} 일대의 모델 분석 값이 눈금 맨 위를 넘어 두 모델을 견줄 수 없습니다.`,
+    ]
+  }
   const [first, second] = [known(analysis), known(forecast)].filter((said) => said && !said.stale)
   if (!first) {
     return [
-      `Neither model has a fresh value for the air ${where}, so we give no advice.`,
-      `두 모델 모두 ${whereKo}의 새 값이 없어 조언을 드리지 않습니다.`,
+      `Neither model has a fresh value for the air around ${place}, so we give no advice.`,
+      `두 모델 모두 ${placeKo} 일대의 새 값이 없어 조언을 드리지 않습니다.`,
     ]
   }
   if (!second) {
     return [
-      `Only one of the two models has a fresh value for the air ${where}, so they cannot be compared.`,
-      `두 모델 중 하나에만 ${whereKo}의 새 값이 있어 서로 견줄 수 없습니다.`,
+      `Only one of the two models has a fresh value for the air around ${place}, so they cannot be compared.`,
+      `두 모델 중 하나에만 ${placeKo} 일대의 새 값이 있어 서로 견줄 수 없습니다.`,
     ]
   }
-  const { diff, agree } = gap(first.pm25, second.pm25)
-  if (agree) {
-    return [
-      `Two models describe the air ${where}, and they are within 5 of each other. That is agreement, not proof.`,
-      `${whereKo}의 공기를 두 모델이 설명하고, 둘의 차이는 5 이하입니다. 비슷하다는 뜻이지 맞다는 증명은 아닙니다.`,
-    ]
-  }
-  const apart = Math.round(diff)
-  return [
-    `Two models describe the air ${where}, and they are ${apart} apart. We show both instead of averaging them.`,
-    `${whereKo}의 공기를 두 모델이 설명하고, 둘은 ${apart}만큼 다릅니다. 평균 내지 않고 둘 다 보여 줍니다.`,
+  const told = (so: string, soKo: string): Both => [
+    `Two models describe the air around ${place}, and they are ${so}`,
+    `${placeKo} 일대의 공기를 두 모델이 설명하고, ${soKo}`,
   ]
+  const { diff, agree } = gap(first.pm25, second.pm25)
+  if (!agree) {
+    return told(
+      `${diff} apart. We show both instead of averaging them.`,
+      `둘은 ${diff}만큼 다릅니다. 평균 내지 않고 둘 다 보여 줍니다.`,
+    )
+  }
+  if (first.tier !== second.tier) {
+    return told(
+      'within 5 of each other. Still, a line between two levels runs between them.',
+      '둘의 차이는 5 이하입니다. 그래도 그 사이로 등급이 바뀌는 선이 지나갑니다.',
+    )
+  }
+  return told(
+    'within 5 of each other. That is agreement, not proof.',
+    '둘의 차이는 5 이하입니다. 비슷하다는 뜻이지 맞다는 증명은 아닙니다.',
+  )
 }
 
 interface RowProps {
@@ -80,15 +96,18 @@ function Row({ name, about, children }: RowProps) {
 }
 
 /** The values in numbers, to the right of what is drawn for them. */
-function Numbers({ values }: { values: number[] }) {
+function Numbers({ values, guess }: { values: number[]; guess?: number }) {
   const t = useT()
   const high = Math.max(...values)
   const levels = [Math.min(...values), high].map((value) => t(...LEVEL_NAMES[tierFromPm25(value)]))
   return (
     <b style={at(high)}>
       {t(...writeFromTo(values))}
-      {/* The lines of the levels say this to the eye. */}
-      <span>, {[...new Set(levels)].join(t(' to ', '~'))}</span>
+      {/* To the eye, the dark line and the lines of the levels say this. */}
+      <span>
+        {guess !== undefined && `, ${t('best guess', '가장 그럴듯한 값')} ${writeValue(guess)}`},{' '}
+        {[...new Set(levels)].join(t(' to ', '~'))}
+      </span>
     </b>
   )
 }
@@ -125,11 +144,16 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
     typeof readings === 'string'
       ? []
       : stationsNear(readings, location).map(({ pm25 }) => pm25)
-  const { status, response } = useForecastBand()
+  const band = useRanges()
+  // They come without coordinates, so only the forecast can tell which of them is near.
   const rangeCity = known(said.forecast)?.city
-  const ranges = response && rangeCity ? rangesAhead(response, rangeCity, now) : []
+  const ranges = typeof band !== 'string' && rangeCity ? rangesAhead(band, rangeCity, now) : []
+  const made =
+    typeof band !== 'string' &&
+    ranges.length > 0 &&
+    writeAge(now - Date.parse(band.generated_at), lang)
+  const tested = ranges.every(({ hits }) => hits !== null)
   const hits = Math.min(...ranges.map((range) => range.hits ?? 0))
-  const made = response && writeAge(now - Date.parse(response.generated_at), lang)
 
   const highest = Math.max(
     0,
@@ -157,7 +181,7 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
   }
 
   return (
-    <section className="nx-wrap nx-section">
+    <section className="nx-wrap nx-section" data-waiting={band === 'loading' || undefined}>
       <div className="nx-scale-head">
         <h2>{t('Every value on one scale', '모든 값을 한 눈금에')}</h2>
         <p className="nx-lead">{t(...aboutModels(said, city))}</p>
@@ -226,22 +250,18 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
                 className="nx-scale-range"
                 style={{ '--at': low, '--to': high } as CSSProperties}
               />
-              {middle !== null && <i className="nx-scale-middle" style={at(middle)} />}
-              <Numbers values={[low, high]} />
+              <i className="nx-scale-middle" style={at(middle)} />
+              <Numbers values={[low, high]} guess={middle} />
             </Row>
           ))}
           {ranges.length === 0 && (
             <Row
               name={t('Later', '앞으로')}
-              about={
-                status === 'loading'
-                  ? t(...WHY_SILENT.loading)
-                  : status === 'error'
-                    ? t(...WHY_SILENT.failed)
-                    : t('Forecast range', '예측 범위')
-              }
+              about={typeof band === 'string' ? t(...WHY_SILENT[band]) : t('Forecast range', '예측 범위')}
             >
-              {response && <p>{t('None for this place now', '지금은 이곳의 범위가 없습니다')}</p>}
+              {typeof band !== 'string' && (
+                <p>{t('None that we can show now', '지금 보여 드릴 수 있는 범위가 없습니다')}</p>
+              )}
             </Row>
           )}
         </dl>
@@ -250,20 +270,26 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
         {t('PM2.5 in µg/m³.', 'PM2.5, 단위 µg/m³.')}
         {stations.length > 0 &&
           t(' The stations come through OpenAQ.', ' 관측 지점 값은 OpenAQ에서 받습니다.')}
-        {ranges.length > 0 && (
+        {typeof band !== 'string' &&
+          ranges.length === 0 &&
+          t(
+            ` So far we forecast ${band.cities.length} cities ourselves.`,
+            ` 직접 만든 예측은 아직 ${band.cities.length}개 도시에만 있습니다.`,
+          )}
+        {made && (
           <>
             {t(
               ` The yellow ranges are our own forecast, made ${made}, of what the middle one of the city’s stations will read. The dark line is our best guess. `,
               ` 노란 범위는 도시 관측 지점들의 가운뎃값을 ${made}에 직접 예측한 것이고, 짙은 선이 가장 그럴듯한 값입니다. `,
             )}
-            {hits > 0
+            {tested
               ? t(
-                  `Tested on past days, that value was inside about ${hits} times in 10.`,
-                  `지난 날짜로 시험했을 때 10번 중 ${hits}번쯤 이 범위 안에 들었습니다.`,
+                  `On past days, in all the cities we forecast, that reading was inside the range about ${hits} times in 10.`,
+                  `우리가 예측하는 모든 도시에서 지난 날짜로 시험했을 때, 실제 가운뎃값은 10번 중 ${hits}번쯤 범위 안에 들었습니다.`,
                 )
               : t(
-                  'How often it is right has not been tested enough yet.',
-                  '얼마나 자주 맞는지는 아직 충분히 시험하지 못했습니다.',
+                  'Not every range has been tested enough to say how often it is right.',
+                  '얼마나 자주 맞는지 말할 만큼 시험하지 못한 범위가 있습니다.',
                 )}
           </>
         )}

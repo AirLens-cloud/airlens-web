@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTodayCams, type TodayCamsState } from '../../hooks/useTodayCams'
 import { useTodayGrid, type TodayGridState } from '../../hooks/useTodayGrid'
 import { tierFromPm25 } from '../../lib/reading/tier'
+import { clearResourceCache } from '../../lib/resourceCache'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
 import { useLang } from '../lib/lang'
 import { useMotion } from '../lib/motion'
@@ -385,6 +386,35 @@ describe('Today', () => {
     vi.mocked(useTodayCams).mockReturnValue(MISSING)
     rerender(<Today />)
     expect(scale()).toBeNull()
+  })
+
+  it('asks for what the parts below need once the view is there, before they are', async () => {
+    const asked = vi.fn((_url: string) => new Promise(() => {}))
+    vi.stubGlobal('fetch', asked)
+    clearResourceCache()
+    const { rerender } = await open(LOADING, LOADING)
+    expect(asked).not.toHaveBeenCalled()
+    vi.mocked(useTodayCams).mockReturnValue(forecast())
+    rerender(<Today />)
+    expect(find('.nx-scale')).toBeNull()
+    expect(asked.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringMatching(/grid_latest\.json$/),
+      expect.stringMatching(/forecast-band/),
+    ])
+    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    rerender(<Today />)
+    expect(find('.nx-scale')).not.toBeNull()
+    expect(asked).toHaveBeenCalledTimes(2)
+  })
+
+  it('says the same in both parts below while the analysis is off the scale', async () => {
+    const smoke = { ...analysis(1200), plausibility: { verdict: 'beyond-scale', reason: '' } }
+    await open(smoke as TodayGridState, forecast(30, { stale: true }))
+    const below = [...document.querySelectorAll('.nx-section')].map((part) => part.textContent)
+    expect(below).toHaveLength(2)
+    expect(below[0]).toContain('so the two models cannot be compared.')
+    expect(below[0]).not.toContain('no advice')
+    expect(below[1]).toContain('Check a local source before you go out.')
   })
 
   it('lays its words on haze by day and in shadow by night', async () => {

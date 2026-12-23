@@ -22,7 +22,7 @@
   color: var(--nx-ink-soft);
 }
 
-.nx-advice h3 {
+.nx-advice .nx-level {
   gap: 12px;
   margin-top: 8px;
   font-size: var(--nx-fs-story);

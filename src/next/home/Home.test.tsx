@@ -267,14 +267,14 @@ describe('First screen', () => {
     // Nor does it call the day a fine one because the other value is low.
     open({ ...analysis(15_868), plausibility } as TodayGridState, forecast(8))
     expect(reads()[1]).toBe('– µg/m³Model analysis Off our scale, so not used')
-    expect(meaning()).toMatch(/^GoodThe other model is off the top of our scale\. Check a local source/)
+    expect(meaning()).toMatch(/^GoodThe model analysis is off the top of our scale\. Check a local source/)
     cleanup()
     // The advice is about the other value then, so the age of an old one is next to it.
     open({ ...analysis(15_868), plausibility } as TodayGridState, {
       ...forecast(8, 'Seoul', 3, 60),
       stale: true,
     } as TodayCamsState)
-    expect(meaning()).toMatch(/^GoodThe other model is off the top of our scale\./)
+    expect(meaning()).toMatch(/^GoodThe model analysis is off the top of our scale\./)
     expect(reads()[0]).toBe('8 µg/m³City forecast made 3 days ago')
   })
 
