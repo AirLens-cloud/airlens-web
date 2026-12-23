@@ -62,6 +62,9 @@ describe('Datasets', () => {
     // Expand the first card to reach the hash field too.
     fireEvent.click(screen.getAllByRole('button', { expanded: false })[0])
     expect(screen.getAllByText('Not published').length).toBeGreaterThanOrEqual(3)
+    // The grid file carries no quality score, so its field list names none.
+    expect(document.body.textContent).toContain('pm25')
+    expect(document.body.textContent).not.toMatch(/dqss/i)
   })
 
   it('describes the country panel as an estimate and counts what it covers', async () => {

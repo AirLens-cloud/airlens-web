@@ -154,7 +154,7 @@ export default function HomeHero({
   const tierLabel = TIER_LABEL[reading.tier]
   const tintBand = reading.tier === 'unknown' ? undefined : TIER_TINT_BAND[reading.tier]
   const advice = adviceLevel(reading)
-  const actionSentence = ACTION_SENTENCE[advice.tier]
+  const action = [ACTION_SENTENCE[advice.tier], advice.note].filter(Boolean).join(' ')
   const value = Math.round(displayedValue)
 
   return (
@@ -299,12 +299,7 @@ export default function HomeHero({
           </span>
         </div>
 
-        {actionSentence ? (
-          <p className="home-hero__action">
-            {actionSentence}
-            {advice.note ? ` ${advice.note}` : null}
-          </p>
-        ) : null}
+        {action ? <p className="home-hero__action">{action}</p> : null}
 
         <TrustLine ageMs={reading.ageMs} dqss={reading.dqss} uncertainty={reading.uncertainty} />
       </div>

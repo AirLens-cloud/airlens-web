@@ -2,7 +2,7 @@ import AqiDot from '../wireframe/AqiDot'
 import WfSkeleton from '../wireframe/WfSkeleton'
 import WfDataState from '../wireframe/WfDataState'
 import { dataState } from '../../types/dataState'
-import { adviceLevel, PRIMARY_READING_SOURCES, readingSourceLine, staleReadingNote } from '../../lib/reading/readingCopy'
+import { adviceLevel, PRIMARY_READING_SOURCES, readingSourceLine } from '../../lib/reading/readingCopy'
 import type { AqiTier } from '../wireframe/AqiDot'
 import type { PrimaryReading } from '../../lib/reading/resolvePrimaryReading'
 
@@ -60,11 +60,8 @@ export default function AirQualityLine({ reading }: AirQualityLineProps) {
           <AqiDot tier={reading.tier} size={12} />
           <span className="wx-aq-line__value">{Math.round(reading.pm25)} µg/m³ PM2.5</span>
           <span className="wx-aq-line__grade">{TIER_LABEL[reading.tier]}</span>
-          {/* Stale (the resolver's own 48h verdict, same as the HUD's): the
-              advice is withheld — it would read as guidance for the air now. */}
           <span className="wx-aq-line__action">
-            {reading.stale ? staleReadingNote(reading) : TIER_ACTION[advice.tier]}
-            {!reading.stale && advice.note ? ` ${advice.note}` : null}
+            {[TIER_ACTION[advice.tier], advice.note].filter(Boolean).join(' ')}
           </span>
           <a className="wx-aq-line__more" href="/globe">
             See details on the Globe →

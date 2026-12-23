@@ -61,6 +61,23 @@ describe('filterCities', () => {
     expect(filterCities(cities, 'se').map((c) => c.name)).toEqual(['Seoul', 'Bandar Seri Begawan'])
     expect(filterCities(cities, 'sha').map((c) => c.name)).toEqual(['Shanghai', 'Kinshasa'])
   })
+
+  it('puts a whole-name match above a name that only starts with it: LA is Los Angeles', () => {
+    const cities: WeatherCity[] = [
+      { name: 'La Paz', lat: -16.5, lon: -68.15, countryCode: 'BO', aliases: ['라파스'] },
+      { name: 'Los Angeles', lat: 34.05, lon: -118.24, countryCode: 'US', aliases: ['로스앤젤레스', '엘에이', 'LA'] },
+    ]
+    expect(filterCities(cities, 'LA').map((c) => c.name)).toEqual(['Los Angeles', 'La Paz'])
+  })
+
+  it('compares whole Korean syllables, so 서 is the start of 서울 but not of 성도', () => {
+    const cities: WeatherCity[] = [
+      { name: 'Chengdu', lat: 30.57, lon: 104.07, countryCode: 'CN', aliases: ['청두', '성도'] },
+      { name: 'Seoul', lat: 37.57, lon: 126.98, countryCode: 'KR', aliases: ['서울'] },
+    ]
+    expect(filterCities(cities, '서').map((c) => c.name)).toEqual(['Seoul'])
+    expect(filterCities(cities, '성').map((c) => c.name)).toEqual(['Chengdu'])
+  })
 })
 
 describe('loadCityCatalog', () => {

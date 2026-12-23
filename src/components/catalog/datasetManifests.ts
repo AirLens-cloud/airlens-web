@@ -72,14 +72,12 @@ async function buildGridProduct(): Promise<DatasetProduct> {
       { name: 'lon', unit: 'degrees' },
       { name: 'pm25', unit: 'µg/m³' },
       { name: 'aqi', unit: 'US EPA AQI, pre-2024 cut points' },
-      { name: 'dqss', unit: '0–100 (when published)' },
     ],
     sample: snap.nearbyCells.map((c) => ({
       lat: c.lat.toFixed(2),
       lon: c.lon.toFixed(2),
       pm25: c.pm25.toFixed(1),
       aqi: String(c.aqi),
-      dqss: c.dqss !== undefined ? String(c.dqss) : '—',
     })),
     sourceLabel: pipeline.source,
   }

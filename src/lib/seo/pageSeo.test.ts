@@ -423,5 +423,8 @@ describe('insightsPageSeo (deterministic SSR)', () => {
     expect(seo.bodyHtml).toContain('ATT')
     expect(seo.bodyHtml).toContain('95% confidence interval')
     expect(seo.bodyHtml).toContain('DQSS')
+    // The page withholds the panel-fit grade, so the copy must not promise one.
+    expect(seo.description).not.toMatch(/grade/i)
+    expect(seo.bodyHtml).toContain('No estimate is graded yet')
   })
 })

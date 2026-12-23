@@ -32,18 +32,22 @@ export async function loadCityCatalog(): Promise<WeatherCity[]> {
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
-/** Lower-case with accents dropped, so "sao paulo" finds "São Paulo". */
+/** Lower-case with accents dropped, so "sao paulo" finds "São Paulo". Put back
+ * together at the end: with Korean syllables left in pieces, "서" would also
+ * start "성도" and take Enter to Chengdu instead of Seoul. */
 function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return text.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase()
 }
 
-/** 0 = a name starts with the query, 1 = it is the country code, 2 = found elsewhere, null = no match. */
+/** 0 = the query is a whole name, 1 = a name starts with it, 2 = it is the
+ * country code, 3 = found elsewhere, null = no match. */
 function matchRank(city: WeatherCity, q: string): number | null {
   const names = [city.name, ...(city.aliases ?? [])].map(fold)
   const country = fold(city.countryCode)
-  if (names.some((n) => n.startsWith(q))) return 0
-  if (country === q) return 1
-  if (names.some((n) => n.includes(q)) || country.includes(q)) return 2
+  if (names.includes(q)) return 0
+  if (names.some((n) => n.startsWith(q))) return 1
+  if (country === q) return 2
+  if (names.some((n) => n.includes(q)) || country.includes(q)) return 3
   return null
 }
 

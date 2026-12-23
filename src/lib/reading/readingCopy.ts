@@ -40,12 +40,13 @@ export function secondaryForecastLine(secondary: PrimaryReadingSecondary): strin
 }
 
 /** One grid cell. A city forecast farther away than this is about another
- * place, so it must not change the advice for this one. */
+ * place: it neither changes the advice for this one nor gives any. */
 const ADVICE_RADIUS_KM = 100
 
 export interface AdviceLevel {
+  /** `'unknown'` when no advice is given; `note` then says why. */
   tier: AqiTier
-  /** Set only when the advice follows the city forecast, not the headline. */
+  /** Set when the advice is not simply the headline's own level. */
   note: string | null
 }
 
@@ -55,12 +56,25 @@ export interface AdviceLevel {
  * "a good day to be outside" under the lower one would be unsafe if the other
  * is right. So advice follows the higher level and says why. It never follows
  * the lower one: a second model cannot talk the headline's warning down.
+ *
+ * A stale headline, or one that is only a faraway city's forecast, gets no
+ * advice at all: "a good day to be outside" would be about another time or
+ * another place.
  */
 export function adviceLevel(reading: PrimaryReadingReady): AdviceLevel {
+  if (reading.stale) return { tier: 'unknown', note: staleReadingNote(reading) }
+  const { label, distanceKm } = reading.place
+  if (reading.source === 'forecast' && distanceKm !== null && distanceKm > ADVICE_RADIUS_KM) {
+    return {
+      tier: 'unknown',
+      note: `The nearest city with a forecast is ${label}, ${Math.round(distanceKm)} km away, so there is no advice for this place.`,
+    }
+  }
   const other = reading.secondary
   if (
     !other ||
-    other.stale === true ||
+    // `null` is an unknown age, and an unknown age may be an old one.
+    other.stale !== false ||
     other.distanceKm > ADVICE_RADIUS_KM ||
     TIER_RANK[other.tier] <= TIER_RANK[reading.tier]
   ) {
