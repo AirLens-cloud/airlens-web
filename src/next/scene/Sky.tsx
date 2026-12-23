@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useMotion, usePlaying } from '../lib/motion'
 import { lightLeft } from './haze'
 import { PICTURES } from './pictures'
@@ -19,8 +19,10 @@ interface SkyProps extends View {
 /**
  * A landscape as hazy as the PM2.5 value it is given, filling its parent.
  *
- * The still picture under a veil is always there. Where the graphics allow it a
- * moving canvas covers both, and the header then offers to pause it.
+ * It is covered until there is a value, and fetches nothing: on a slow connection
+ * a picture would only hold the value up. Then comes a still under a veil. Where
+ * the graphics allow it a moving canvas goes over both and lifts a cover of its
+ * own, and the header offers to pause it.
  */
 export default function Sky({ picture, word, pm25, text, label }: SkyProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -29,7 +31,15 @@ export default function Sky({ picture, word, pm25, text, label }: SkyProps) {
   const playing = usePlaying()
   const { src, ridge, phoneFocus } = PICTURES[picture]
 
+  const [begun, setBegun] = useState(false)
+  if (pm25 !== null && !begun) setBegun(true)
+  const [loaded, setLoaded] = useState(false)
+  // Under the canvas too, or the still would show for a moment before it.
+  const hasCanvas = useMotion((s) => s.onScreen)
+  const covered = pm25 === null || !loaded || hasCanvas
+
   useEffect(() => {
+    if (!begun) return
     const stop = () => {
       scene.current?.destroy()
       scene.current = null
@@ -42,26 +52,27 @@ export default function Sky({ picture, word, pm25, text, label }: SkyProps) {
     )
     useMotion.setState({ onScreen: scene.current !== null })
     return stop
-  }, [text])
+  }, [text, begun])
 
   // Below the effect that starts the scene, so that they find it.
-  useEffect(() => scene.current?.show({ picture, word, pm25 }), [picture, word, pm25])
-  useEffect(() => scene.current?.play(playing), [playing])
+  useEffect(() => scene.current?.show({ picture, word, pm25 }), [picture, word, pm25, begun])
+  useEffect(() => scene.current?.play(playing), [playing, begun])
 
   return (
     <div ref={host} className="nx-sky" role="img" aria-label={label}>
       <img
         ref={still}
-        src={src}
+        src={begun ? src : undefined}
         alt=""
         fetchPriority="high"
+        onLoad={() => setLoaded(true)}
         style={{ '--ridge': ridge, '--phone-focus': phoneFocus } as CSSProperties}
       />
       <div
         className="nx-sky-veil"
-        data-covered={pm25 === null || undefined}
+        data-covered={covered || undefined}
         style={{
-          opacity: pm25 === null ? 1 : 1 - lightLeft(pm25, HILLS_KM),
+          opacity: covered ? 1 : 1 - lightLeft(pm25, HILLS_KM),
           transition: playing ? undefined : 'none',
         }}
       />
