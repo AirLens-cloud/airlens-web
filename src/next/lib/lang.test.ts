@@ -50,6 +50,15 @@ describe('language', () => {
     expect(useLang.getState().lang).toBe('en')
   })
 
+  it('keeps a later choice when Back returns to a page left in another language', () => {
+    useLang.getState().choose('en')
+    open('/next?lang=ko')
+    startLang(true)
+    expect(useLang.getState().lang).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(current()).toBe('/next')
+  })
+
   it('ignores a language it does not have', () => {
     open('/next?lang=fr')
     startLang()
@@ -63,6 +72,9 @@ describe('language', () => {
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
     startLang()
     useLang.getState().choose('ko')
+    expect(useLang.getState().lang).toBe('ko')
+    // Back: nothing was kept, so the address is all there is to go by.
+    startLang(true)
     expect(useLang.getState().lang).toBe('ko')
   })
 })

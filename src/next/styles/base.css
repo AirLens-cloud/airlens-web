@@ -11,6 +11,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--nx-bar-room); /* the header can lie over the top */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

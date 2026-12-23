@@ -18,7 +18,10 @@ function filesIn(folder: string): string[] {
 
 describe('start page of the redesign', () => {
   it('stays out of search results until it is the site', () => {
-    expect(page('next.html').querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex')
+    const next = page('next.html')
+    expect(next.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex')
+    // Naming the current front page as its original would tie the noindex to it.
+    expect(next.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://airlens.cloud/next')
   })
 
   it('has every tag the search and share texts are written into', () => {
@@ -41,7 +44,8 @@ describe('start page of the redesign', () => {
     expect(next).toBeLessThan(rules.findIndex(([from]) => from === '/*'))
   })
 
-  it('has a page for a missing asset, so it is a 404 and not cached for a year', () => {
+  it('has a page for a missing asset, which is what makes the answer a 404', () => {
+    // On a 404 Pages replaces the year-long Cache-Control of public/_headers with no-store.
     expect(page('public/assets/404.html').title).toContain('not found')
   })
 })

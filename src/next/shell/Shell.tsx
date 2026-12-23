@@ -11,7 +11,9 @@ export default function Shell({ screen, children }: { screen: Screen | null; chi
   const t = useT()
   const phone = useMediaQuery(maxWidthQuery(BP.LG))
   const [asked, setAsked] = useState(false)
-  // The menu covers the screen only on a phone; turned sideways, it is gone.
+  // The menu covers the screen only on a phone. Turned sideways it is gone, and
+  // turning the phone back must not bring it up again.
+  if (asked && !phone) setAsked(false)
   const menuOpen = asked && phone
 
   return (

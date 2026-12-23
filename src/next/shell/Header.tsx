@@ -82,7 +82,8 @@ export default function Header({ screen, menuOpen, onMenu }: HeaderProps) {
   return (
     <header className="nx-top" data-bar={bar} data-menu={menuOpen ? 'open' : undefined}>
       <div className="nx-wrap nx-bar">
-        <a className="nx-logo" href={href('/')} aria-label="AirLens">
+        {/* Back restores the page as it was left: leave it with the menu closed. */}
+        <a className="nx-logo" href={href('/')} aria-label="AirLens" onClick={() => onMenu(false)}>
           <Logo />
         </a>
         <button
@@ -106,7 +107,6 @@ export default function Header({ screen, menuOpen, onMenu }: HeaderProps) {
               current={
                 entry === screen ? 'page' : screen && SITS_UNDER[screen] === entry ? 'true' : undefined
               }
-              // Back restores the page as it was left: leave it with the menu closed.
               onClick={() => onMenu(false)}
             />
           ))}

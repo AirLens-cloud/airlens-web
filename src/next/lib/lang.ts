@@ -52,11 +52,17 @@ export const useLang = create<LangState>((set) => ({
   },
 }))
 
-/** Run once, before the first render. */
-export function startLang(): void {
+/**
+ * Run before the first render, and again when Back or Forward returns to the
+ * page. Its address then still names the language it was left in, so a choice
+ * made since goes first.
+ */
+export function startLang(returning = false): void {
   const asked = asLang(new URLSearchParams(window.location.search).get('lang'))
-  if (asked) return useLang.getState().choose(asked)
-  const lang = stored() ?? 'en'
+  const last = stored()
+  const lang = (returning ? (last ?? asked) : (asked ?? last)) ?? 'en'
+  // Links inside the site do not carry the language, so it has to stick.
+  if (lang === asked) store(lang)
   announce(lang)
   useLang.setState({ lang })
 }

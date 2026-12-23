@@ -115,11 +115,11 @@ describe('Phone menu', () => {
     expect(document.documentElement.style.overflow).toBe('')
   })
 
-  it('is closed on the page a link leaves behind, for Back', () => {
+  it.each(['Map', 'AirLens'])('is closed on the page the %s link leaves behind, for Back', (name) => {
     viewport(true)
     render(<Shell screen="today">x</Shell>)
     fireEvent.click(menuButton())
-    const link = within(screen.getByRole('navigation')).getByRole('link', { name: 'Map' })
+    const link = within(screen.getByRole('banner')).getByRole('link', { name })
     link.addEventListener('click', (event) => event.preventDefault())
     fireEvent.click(link)
     expect(isOpen()).toBe(false)
@@ -133,5 +133,8 @@ describe('Phone menu', () => {
     expect(isOpen()).toBe(false)
     expect(screen.getByRole('main').hasAttribute('inert')).toBe(false)
     expect(document.documentElement.style.overflow).toBe('')
+    // Nobody asked for the menu since: turned back, the phone shows the page.
+    setPhone(true)
+    expect(isOpen()).toBe(false)
   })
 })
