@@ -28,6 +28,7 @@ export function startLoop(element: Element, frame: (dt: number) => Pace) {
   }
 
   const kick = () => {
+    pace = 'moving' // or the drift might sit out the very next frame
     if (!request) request = requestAnimationFrame(tick)
   }
 

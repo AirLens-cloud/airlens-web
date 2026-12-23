@@ -10,6 +10,17 @@ export interface View {
   pm25: number | null
   /** Where the reader is in the day ahead. Asked before every frame. */
   moment?: () => Moment | null
+  /** Hours side by side, instead of one air and one light for the whole view. */
+  cut?: Cut
+}
+
+/** A view cut into hours, from left to right. */
+export interface Cut {
+  /** Whose hours these are: another place comes in under the cover. */
+  place: string
+  hours: { pm25: number; sun: number }[]
+  /** Where each of them begins (CSS pixels into the sky). Asked before every frame. */
+  edges: () => number[]
 }
 
 /** An hour of the day ahead, as far as the reader has scrolled to it. */
@@ -47,7 +58,9 @@ export class SkyState {
   picture: PictureName | null = null
   word = ''
   moment = NOW
-  readonly haze = new Spring(CLEAR, 1.5)
+  cut: Cut | undefined
+  /** One for the whole view, or one for each hour it is cut into. */
+  readonly hazes = [new Spring(CLEAR, 1.5)]
   readonly cover = new Spring(1, 2.2)
   readonly ink = new Spring(0, 3)
   private seen = false
@@ -59,30 +72,38 @@ export class SkyState {
    */
   step(dt: number, ready: { picture: boolean; word: boolean }): boolean {
     if (!this.view) return false
-    const { picture, word, pm25 } = this.view
-    const { haze, cover, ink, moment: last } = this
+    const { picture, word, pm25, cut } = this.view
+    const { hazes, cover, ink, moment: last } = this
     const moment = this.view.moment?.() ?? NOW
     this.moment = moment
     const wanted = moment.clock ?? word
     const atOnce = dt === Infinity
+    const hidden = atOnce || cover.value > COVERED
 
-    if (ready.picture && (atOnce || cover.value > COVERED)) this.picture = picture
+    if (ready.picture && hidden) this.picture = picture
+    if (this.picture === picture && (hidden || this.cut?.place === cut?.place)) this.cut = cut
     // A clock does not fade from one hour to the next, and it takes the name's
     // place, or gives it back, out of sight.
-    const cut = atOnce || last.clock !== null || moment.clock !== null
-    if (ready.word && (cut || ink.value < 1 - COVERED)) this.word = wanted
-    cover.target = pm25 === null || this.picture !== picture ? 1 : 0
+    const swap = atOnce || last.clock !== null || moment.clock !== null
+    if (ready.word && (swap || ink.value < 1 - COVERED)) this.word = wanted
+    cover.target = pm25 === null || this.picture !== picture || this.cut !== cut ? 1 : 0
     ink.target = this.word === wanted ? 1 : 0
 
     if (pm25 !== null) {
       if (atOnce || cover.value < LIFTED) this.seen = true
-      if (this.seen) {
-        haze.target = pm25 + (moment.pm25 - pm25) * moment.light
-        if (cover.value > COVERED) haze.value = haze.target // nobody sees it move
-      }
+      const air = this.cut?.hours.map((hour) => hour.pm25) ?? [
+        pm25 + (moment.pm25 - pm25) * moment.light,
+      ]
+      air.forEach((value, i) => {
+        const haze = (hazes[i] ??= new Spring(CLEAR, hazes[0].speed))
+        if (!this.seen) return
+        haze.target = value
+        if (cover.value > COVERED) haze.value = value // nobody sees it move
+      })
     }
     const scrolled = moment.light !== last.light || moment.sunk !== last.sunk || moment.sun !== last.sun
     // The haze keeps up with a reader who scrolls from hour to hour.
-    return [haze.step(dt * (1 + moment.light)), cover.step(dt), ink.step(dt), scrolled].includes(true)
+    const drawn = hazes.map((haze) => haze.step(dt * (1 + moment.light)))
+    return [...drawn, cover.step(dt), ink.step(dt), scrolled].includes(true)
   }
 }

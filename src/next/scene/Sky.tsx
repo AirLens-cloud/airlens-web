@@ -24,7 +24,7 @@ interface SkyProps extends View {
  * the graphics allow it a moving canvas goes over both and lifts a cover of its
  * own, and the header offers to pause it.
  */
-export default function Sky({ picture, word, pm25, moment, text, label }: SkyProps) {
+export default function Sky({ picture, word, pm25, moment, cut, text, label }: SkyProps) {
   const host = useRef<HTMLDivElement>(null)
   const still = useRef<HTMLImageElement>(null)
   const scene = useRef<Scene | null>(null)
@@ -56,8 +56,8 @@ export default function Sky({ picture, word, pm25, moment, text, label }: SkyPro
 
   // Below the effect that starts the scene, so that they find it.
   useEffect(
-    () => scene.current?.show({ picture, word, pm25, moment }),
-    [picture, word, pm25, moment, begun],
+    () => scene.current?.show({ picture, word, pm25, moment, cut }),
+    [picture, word, pm25, moment, cut, begun],
   )
   useEffect(() => scene.current?.play(playing), [playing, begun])
 
@@ -75,7 +75,8 @@ export default function Sky({ picture, word, pm25, moment, text, label }: SkyPro
         className="nx-sky-veil"
         data-covered={covered || undefined}
         style={{
-          opacity: covered ? 1 : 1 - lightLeft(pm25, HILLS_KM),
+          // Hours side by side bring their own veils.
+          opacity: covered ? 1 : cut ? 0 : 1 - lightLeft(pm25, HILLS_KM),
           transition: playing ? undefined : 'none',
         }}
       />

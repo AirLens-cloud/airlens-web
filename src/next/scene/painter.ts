@@ -1,6 +1,6 @@
 /** The little of WebGL2 it takes to run one fragment shader over a canvas. */
 export interface Painter {
-  /** Gives the shader a number, or a vector of two or four. */
+  /** Gives the shader a number, a vector of two or four, or a list of threes. */
   set(name: string, ...values: number[]): void
   /** Gives the shader a picture. */
   load(name: string, source: TexImageSource): void
@@ -64,7 +64,8 @@ export function createPainter(canvas: HTMLCanvasElement, fragment: string): Pain
       const [x, y, z, w] = values
       if (values.length === 1) gl.uniform1f(place(name), x)
       else if (values.length === 2) gl.uniform2f(place(name), x, y)
-      else gl.uniform4f(place(name), x, y, z, w)
+      else if (values.length === 4) gl.uniform4f(place(name), x, y, z, w)
+      else gl.uniform3fv(place(name), values)
     },
     load(name, source) {
       let unit = units.get(name)

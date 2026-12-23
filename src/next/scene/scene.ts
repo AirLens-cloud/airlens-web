@@ -70,6 +70,8 @@ export function startScene(
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let wordFrame: Frame = [0, 0, 1, 1]
+  /** Where the hours begin that the view is cut into. */
+  let edges: number[] = []
   let playing = false
   let time = 0
 
@@ -124,19 +126,22 @@ export function startScene(
         height,
       ].map((value) => value * scale)
     const { set } = painter!
+    const { cut, hazes } = state
     const { light, sun, sunk } = state.moment
     const [left, top, width, height] = wordFrame
     set('uSize', canvas.width, canvas.height)
     set('uFrame', ...place(frame, 1))
     set('uWordFrame', ...place([left, top + sunk * height, width, height], 0.35))
     set('uRidge', PICTURES[state.picture!].ridge)
-    set('uPm25', state.haze.value)
+    set('uPm25', hazes[0].value)
     set('uCover', state.cover.value)
     set('uInk', state.ink.value)
     set('uTime', time)
     set('uSway', Math.sin(time * 0.42))
-    set('uLight', light)
+    set('uLight', cut ? 1 : light)
     set('uSun', sun)
+    set('uSlices', cut ? cut.hours.length : 0)
+    if (cut) set('uSlice', ...cut.hours.flatMap((hour, i) => [edges[i] * scale, hazes[i].value, hour.sun]))
     painter!.paint()
   }
 
@@ -151,6 +156,9 @@ export function startScene(
       word: !!words.get(lettersOf(view)),
     })
     if (!state.picture) return 'still'
+    const last = edges
+    edges = state.cut?.edges() ?? []
+    if (edges.some((edge, i) => edge !== last[i])) moving = true
     if (playing) {
       time += dt
       for (const spring of [pointer.x, pointer.y]) if (spring.step(dt)) moving = true
