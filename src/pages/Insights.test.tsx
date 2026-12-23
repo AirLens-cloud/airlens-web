@@ -306,6 +306,9 @@ describe('Insights — failure states', () => {
     // Assert — an outage is named as one, and the number above it still stands.
     await waitFor(() => expect(screen.getByText(/could not be read/i)).toBeTruthy())
     expect(document.querySelector('.ins-headline-att')?.textContent).toBe('-1.87')
+    // The charts are missing, as the notice says — an empty one would claim that
+    // nothing was published.
+    expect(document.querySelector('.ins-lanes, .ins-sdid, .ins-trend, [data-testid="band-map"]')).toBeNull()
   })
 })
 

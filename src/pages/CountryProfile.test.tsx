@@ -173,6 +173,10 @@ describe('CountryProfile', () => {
     await waitFor(() => expect(screen.getByTestId('country-estimate-error')).toBeTruthy())
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Mongolia')
     expect(screen.queryByTestId('country-no-estimate')).toBeNull()
+    // The source list further down the page must not contradict it.
+    const sources = screen.getByRole('region', { name: 'Source coverage' }).textContent
+    expect(sources).toContain('could not be read')
+    expect(sources).not.toContain('not published')
   })
 
   it('keeps the government average when the estimate cannot be read', async () => {

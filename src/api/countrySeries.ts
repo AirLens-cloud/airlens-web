@@ -66,8 +66,9 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 function groupRows(rows: RawPanelRow[]): Map<string, CountryRows> {
   const byCountry = new Map<string, CountryRows>()
   for (const r of rows) {
-    if (!r.country_code || !finite(r.year) || !finite(r.pm25)) continue
-    const country = byCountry.get(r.country_code) ?? { points: new Map(), calibrated: false }
+    const code = typeof r?.country_code === 'string' ? r.country_code.toUpperCase() : ''
+    if (!code || !finite(r.year) || !finite(r.pm25)) continue
+    const country = byCountry.get(code) ?? { points: new Map(), calibrated: false }
     country.points.set(r.year, {
       year: r.year,
       pm25: r.pm25,
@@ -75,7 +76,7 @@ function groupRows(rows: RawPanelRow[]): Map<string, CountryRows> {
       p90: finite(r.pm25_p90) ? r.pm25_p90 : null,
     })
     country.calibrated = r.calibrated === true
-    byCountry.set(r.country_code, country)
+    byCountry.set(code, country)
   }
   return byCountry
 }

@@ -71,6 +71,13 @@ describe('fetchCountrySeries', () => {
     expect(panel?.points.map((p) => p.year)).toEqual([2016])
   })
 
+  it('reads past a broken row and a code in another case', async () => {
+    // Arrange — one bad entry must not cost every other country its series.
+    mockPanel([null as unknown as Row, row(7 as unknown as string, 2016, 10), row('kr', 2016, 27.7)])
+    // Act / Assert
+    await expect(fetchCountrySeries('KR')).resolves.toMatchObject({ points: [{ year: 2016, pm25: 27.7 }] })
+  })
+
   it('collapses a repeated year to one point, keeping the last', async () => {
     // Arrange — a publisher bug, but the series is read as a year-indexed
     // sequence, so the behaviour is defined here rather than in a chart loop.

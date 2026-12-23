@@ -179,10 +179,13 @@ export default function Insights() {
 
         {/* 2 — cross-check + national standards */}
         <div className="ins-duo fluid-enter" style={{ '--enter-i': 1 } as CSSProperties}>
-          <LaneCrossCheck impact={detail.impact} />
+          {detail.status === 'error' ? null : <LaneCrossCheck impact={detail.impact} />}
           <PolicyLimitBars countries={peers} selectedCode={selected.countryCode} />
         </div>
 
+        {/* 3–5 are left out when their read failed, as the notice above says. An
+            empty chart would claim that nothing was published. */}
+        {detail.status === 'error' ? null : (<>
         {/* 3 — the map, full width. The enter wrapper sits OUTSIDE the loading
             branch on purpose: switching country flips detail back to 'loading'
             for a beat, and a wrapper inside the branch would replay the
@@ -242,6 +245,7 @@ export default function Insights() {
             />
         )}
         </div>
+        </>)}
 
         {/* 6 — model prediction | sentiment lane */}
         <div className="ins-duo fluid-enter" style={{ '--enter-i': 5 } as CSSProperties}>

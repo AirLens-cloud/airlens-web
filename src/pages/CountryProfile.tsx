@@ -332,7 +332,11 @@ export default function CountryProfile({ code }: CountryProfileProps) {
             <div className="cat-chip-row">
               {official ? <span className="cat-chip">government stations</span> : null}
               {panel ? <span className="cat-chip">WashU ACAG V6, satellite-based</span> : null}
-              {!official && !panel ? <span className="cat-chip cat-chip--muted">not published</span> : null}
+              {panelSection.status === 'error' ? (
+                <span className="cat-chip cat-chip--muted">satellite-based estimate could not be read</span>
+              ) : !official && !panel ? (
+                <span className="cat-chip cat-chip--muted">not published</span>
+              ) : null}
             </div>
             {panel && estimate ? (
               <p className="cat-note">

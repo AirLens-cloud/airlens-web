@@ -111,7 +111,7 @@ export default function PolicyTrendLines({
     //
     // TWO kinds of gap have to break it. A year present in the panel with no
     // usable spread trips the `else`; a year MISSING from the panel entirely
-    // (dropped by `mapPoints` because it published no usable mean) never
+    // (dropped by `groupRows` because it published no usable mean) never
     // appears in this loop at all, so the run has to check year contiguity too.
     // Without that check, 2017 and 2019 with 2018 absent join into one polygon
     // whose straight edge asserts a spread across 2018.
@@ -255,9 +255,11 @@ export default function PolicyTrendLines({
             {').'}
           </>
         ) : null}
-        {bandYears > 0
-          ? ` The shaded band is the p10–p90 range of ${primaryName}'s estimate: how far ground-station averages have sat from the satellite value where both exist, not how much the air varied within the country.`
-          : ` No band is drawn: no two adjacent years in ${primaryName}'s series both published a range, and a single year cannot form one.`}
+        {primaryYears === 0
+          ? ` The estimate does not cover ${primaryName}, so only other countries are drawn.`
+          : bandYears > 0
+            ? ` The shaded band is the p10–p90 range of ${primaryName}'s estimate: how far ground-station averages have sat from the satellite value where both exist, not how much the air varied within the country.`
+            : ` No band is drawn: no two adjacent years in ${primaryName}'s series both published a range, and a single year cannot form one.`}
         {bandYears > 0 && bandYears < primaryYears
           ? ` It is drawn on ${bandYears} of ${primaryYears} years.`
           : ''}

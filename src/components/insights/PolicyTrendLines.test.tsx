@@ -76,7 +76,7 @@ describe('PolicyTrendLines — the spread band', () => {
   })
 
   it('breaks the band across a year that is missing from the panel entirely', () => {
-    // Arrange — 2019 published no usable mean, so `mapPoints` dropped it and the
+    // Arrange — 2019 published no usable mean, so `groupRows` dropped it and the
     // year never appears here at all. Only a year-contiguity check catches this;
     // without one, 2018 and 2020 join into one polygon whose straight edge
     // asserts a spread across a year nobody measured.
@@ -228,6 +228,16 @@ describe('PolicyTrendLines — empty and overflow', () => {
   it('reports honestly when no country has a series', () => {
     render(<PolicyTrendLines panels={[panel('KR', [])]} selectedCode="KR" />)
     expect(screen.getByText(/No yearly PM2.5 series is published/i)).toBeTruthy()
+  })
+
+  it('says the selected country is not covered instead of describing its missing range', () => {
+    // Arrange — Taiwan is analysed but not in the panel, so only its peers arrive.
+    const panels = [panel('JP', [pt(2018, 14, 11, 20), pt(2019, 13, 10, 19)])]
+    // Act
+    render(<PolicyTrendLines panels={panels} selectedCode="TW" />)
+    // Assert
+    expect(screen.getByText(/does not cover TW/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/TW's series|TW's estimate/)
   })
 
   it('says how many peers it left off rather than silently truncating', () => {
