@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SkyState, type Moment, type View } from './skyState'
+import { SkyState, type Cut, type Moment, type View } from './skyState'
 
 const LOADED = { picture: true, word: true }
 const SEOUL: View = { picture: 'hills', word: 'Seoul', pm25: 40 }
@@ -9,14 +9,17 @@ const TOKYO: View = { picture: 'plain', word: 'Tokyo', pm25: 12 }
 function run(sky: SkyState, view: View, ready = LOADED) {
   sky.view = view
   return Array.from({ length: 600 }, () => {
-    const frame = { picture: sky.picture, word: sky.word, ...values(sky) }
+    const frame = { picture: sky.picture, word: sky.word, cut: sky.cut, air: air(sky), ...values(sky) }
     sky.step(1 / 60, ready)
     return frame
   })
 }
 
-const values = ({ haze, cover, ink }: SkyState) => ({
-  haze: haze.value,
+/** The haze of every hour. */
+const air = ({ hazes }: SkyState) => hazes.map((haze) => haze.value)
+
+const values = ({ hazes, cover, ink }: SkyState) => ({
+  haze: hazes[0].value,
   cover: cover.value,
   ink: ink.value,
 })
@@ -97,15 +100,15 @@ describe('SkyState over the day ahead', () => {
   it('takes on the haze of the hour as its light comes in', () => {
     const sky = new SkyState()
     run(sky, at({ light: 0 }))
-    expect(sky.haze.value).toBe(40)
+    expect(sky.hazes[0].value).toBe(40)
     run(sky, at({ light: 0.5 }))
-    expect(sky.haze.value).toBe(65)
+    expect(sky.hazes[0].value).toBe(65)
     run(sky, at({}))
-    expect(sky.haze.value).toBe(90)
+    expect(sky.hazes[0].value).toBe(90)
     // The page has no hours for this place yet, or no longer.
     run(sky, { ...SEOUL, moment: () => null })
     expect(sky).toMatchObject({ word: 'Seoul', moment: { light: 0, sunk: 0 } })
-    expect(sky.haze.value).toBe(40)
+    expect(sky.hazes[0].value).toBe(40)
   })
 
   it('writes the time over the name, and the next one over that, without a fade', () => {
@@ -138,7 +141,7 @@ describe('SkyState over the day ahead', () => {
       run(sky, { ...view, pm25: 0, moment: view.moment && at({ pm25: 0 }).moment })
       sky.view = view
       for (let i = 0; i < 30; i++) sky.step(1 / 60, LOADED)
-      return sky.haze.value
+      return sky.hazes[0].value
     }
     expect(soon(at({ pm25: 100 }))).toBeGreaterThan(75)
     expect(soon({ ...SEOUL, pm25: 100 })).toBeLessThan(60)
@@ -155,4 +158,59 @@ describe('SkyState over the day ahead', () => {
       expect(sky.step(1 / 60, LOADED)).toBe(false)
     },
   )
+})
+
+describe('SkyState cut into hours', () => {
+  const cut = (place: string, ...air: number[]): Cut => ({
+    place,
+    hours: air.map((pm25, i) => ({ pm25, sun: i * 15 })),
+    edges: () => air.map((_, i) => i * 100),
+  })
+  const seoul: View = { ...SEOUL, cut: cut('Seoul', 40, 60, 20) }
+  /** Another place with hills, so that the picture stays. */
+  const jeju: View = { ...SEOUL, word: 'Jeju', pm25: 9, cut: cut('Jeju', 9, 12, 5) }
+
+  it('opens every hour on clear air, and lets the haze of each come in', () => {
+    const sky = new SkyState()
+    const frames = run(sky, seoul)
+    expect(frames.findLast((frame) => frame.cover > 0.3)!.air).toEqual([2, 2, 2])
+    expect(air(sky)).toEqual([40, 60, 20])
+    expect(sky.cover.value).toBe(0)
+  })
+
+  it('changes to the hours of another place under the cover', () => {
+    const sky = new SkyState()
+    run(sky, seoul)
+    const frames = run(sky, jeju)
+    const last = frames.findLast((frame) => frame.cut === seoul.cut)!
+    expect(last.cover).toBeGreaterThan(0.98)
+    expect(last.air).toEqual([40, 60, 20])
+    expect(frames.find((frame) => frame.cut === jeju.cut)!.air).toEqual([9, 12, 5])
+    expect(sky.cover.value).toBe(0)
+  })
+
+  it('goes on to the next hour in the open', () => {
+    const sky = new SkyState()
+    run(sky, seoul)
+    const later: View = { ...SEOUL, cut: cut('Seoul', 60, 20) }
+    sky.view = later
+    sky.step(1 / 60, LOADED)
+    expect(sky.cut).toBe(later.cut)
+    expect(sky.cover.value).toBe(0)
+    expect(air(sky)[0]).toBeGreaterThan(40)
+    expect(air(sky)[0]).toBeLessThan(42)
+    run(sky, later)
+    expect(air(sky).slice(0, 2)).toEqual([60, 20])
+  })
+
+  it('becomes one view again, under the cover, where there are no hours', () => {
+    const sky = new SkyState()
+    run(sky, seoul)
+    sky.view = SEOUL
+    sky.step(1 / 60, LOADED)
+    expect(sky.cut).toBe(seoul.cut)
+    run(sky, { ...SEOUL, pm25: 33 })
+    expect(sky.cut).toBeUndefined()
+    expect(values(sky)).toMatchObject({ haze: 33, cover: 0 })
+  })
 })

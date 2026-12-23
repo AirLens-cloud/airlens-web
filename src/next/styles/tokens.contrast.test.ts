@@ -28,13 +28,17 @@ function contrast(a: string, b: string): number {
   return (high + 0.05) / (low + 0.05)
 }
 
-/** The shade over a scene that is all white: no scene is harder to read on. */
-function shaded(share: number): number[] {
-  const shade = /--nx-shade: (\d+) (\d+) (\d+);/.exec(css)!.slice(1).map(Number)
-  return shade.map((channel) => channel * share + 255 * (1 - share))
+/** What lies under text on a scene: shadow over one that is all white, or haze over
+    one that is all black. No scene is harder to read on. */
+function shaded(share: number, token = '--nx-shade', scene = 255): number[] {
+  const [, ...tint] = new RegExp(`${token}: (\\d+) (\\d+) (\\d+);`).exec(css)!
+  return tint.map((channel) => Number(channel) * share + scene * (1 - share))
 }
 
-const above = (ground: number[], light: number) => (light + 0.05) / (luminanceOf(ground) + 0.05)
+function above(ground: number[], light: number): number {
+  const [low, high] = [luminanceOf(ground), light].sort((x, y) => x - y)
+  return (high + 0.05) / (low + 0.05)
+}
 
 describe('colours of the redesigned screens', () => {
   it.each([
@@ -57,11 +61,19 @@ describe('colours of the redesigned screens', () => {
     expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5)
   })
 
-  it.each(['day.css', 'below.css'])('shades a scene enough for the text on it (%s)', (file) => {
+  it.each(['shell.css', '../home/below.css'])('shades a scene enough for the text on it (%s)', (file) => {
     // Where the shade has come in, the text begins.
-    const share = Number(/--nx-shade\) \/ ([\d.]+)\) var\(--fade\)/.exec(styles(`../home/${file}`))![1])
+    const share = Number(/\) \/ ([\d.]+)\) var\(--fade\)/.exec(styles(file))![1])
     expect(above(shaded(share), luminance('--nx-on-shade'))).toBeGreaterThanOrEqual(4.5)
+    expect(above(shaded(share, '--nx-mist', 0), luminance('--nx-ink'))).toBeGreaterThanOrEqual(4.5)
   })
+
+  it.each(['good', 'moderate', 'usg', 'unhealthy', 'very-unhealthy', 'hazardous'])(
+    'keeps a bar of the %s level apart from the paper',
+    (level) => {
+      expect(contrast(`--nx-${level}`, '--nx-paper')).toBeGreaterThanOrEqual(3)
+    },
+  )
 
   it('keeps the bars of the day ahead apart from what they stand on', () => {
     // A little less than the shade there, which grows from 0.6 to 0.82 on the way down.

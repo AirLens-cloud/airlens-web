@@ -1,15 +1,13 @@
-import { useRef, useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
+import { useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
 import { HOUR_MS, LEVEL_NAMES, writeDoubt, writeValue } from '../lib/air'
+import type { DayAhead } from '../lib/dayAhead'
+import { useDrag } from '../lib/drag'
 import { useT } from '../lib/lang'
-import type { DayAhead } from './dayAhead'
 import { hourAt, screensFor, scrollToHour } from './dayScroll'
 import './day.css'
 
 /** The bars are drawn against at least this much, or clean air would look like a peak. */
 const FULL_BAR = 20
-
-/** A finger that moves sideways by this much is dragging (px). */
-const DRAG = 6
 
 interface DayProps {
   ahead: DayAhead
@@ -27,7 +25,7 @@ function onMove(tell: () => void) {
 }
 
 /** The day ahead, hour by hour: scroll through it, or drag along its bars. */
-export default function Day({ ahead: { city, hours, cityClock }, section }: DayProps) {
+export default function Day({ ahead: { city, hours, timeZone }, section }: DayProps) {
   const t = useT()
   const last = hours.length - 1
   const at = useSyncExternalStore(onMove, () =>
@@ -46,8 +44,7 @@ export default function Day({ ahead: { city, hours, cityClock }, section }: DayP
     const hour = Math.floor(((clientX - left) / width) * hours.length)
     go(Math.min(last, Math.max(0, hour)))
   }
-  /** The press on the bars that is under way. A finger may be about to scroll the page. */
-  const press = useRef<{ from: number; drags: boolean } | null>(null)
+  const drag = useDrag(goTo)
 
   return (
     <section
@@ -57,7 +54,7 @@ export default function Day({ ahead: { city, hours, cityClock }, section }: DayP
       style={{ height: `${screensFor(last) * 100}svh` }}
     >
       <div className="nx-day-view">
-        <div className="nx-day-shade">
+        <div className="nx-day-shade nx-shade">
           <div className="nx-wrap nx-day-text">
             <div>
               <h2 id="nx-day-title">
@@ -68,7 +65,7 @@ export default function Day({ ahead: { city, hours, cityClock }, section }: DayP
                   'City forecast (CAMS), hour by hour. Keep scrolling, or drag along the bars.',
                   '도시 예보(CAMS)를 한 시간씩 보여 줍니다. 계속 내리거나 막대를 끌어 보세요.',
                 )}
-                {!cityClock &&
+                {!timeZone &&
                   t(
                     ' Times are in your own time zone.',
                     ' 시각은 내 기기의 시간대입니다.',
@@ -84,23 +81,7 @@ export default function Day({ ahead: { city, hours, cityClock }, section }: DayP
               </p>
               <p>{t(...writeDoubt(hours[at]))}</p>
             </div>
-            <div
-              className="nx-bars"
-              role="presentation"
-              onPointerDown={({ clientX, currentTarget, pointerId }) => {
-                currentTarget.setPointerCapture(pointerId)
-                press.current = { from: clientX, drags: false }
-              }}
-              onPointerMove={(event) => {
-                // The menu of a right click may keep its release to itself.
-                if (!press.current || event.buttons !== 1) return
-                press.current.drags ||= Math.abs(event.clientX - press.current.from) > DRAG
-                if (press.current.drags) goTo(event)
-              }}
-              onPointerUp={() => (press.current = null)}
-              onPointerCancel={() => (press.current = null)}
-              onClick={goTo}
-            >
+            <div className="nx-bars" role="presentation" {...drag}>
               {hours.map(({ ms, clock, pm25 }, i) => (
                 <span key={ms} data-now={i === at || undefined} aria-hidden="true">
                   <i style={{ height: `${10 + (pm25 / most) * 90}%` }} />

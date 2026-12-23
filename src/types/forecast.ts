@@ -80,5 +80,6 @@ export interface OpenMeteoWeatherHourly {
 
 export interface OpenMeteoWeatherProxyResponse {
   hourly: OpenMeteoWeatherHourly
+  utc_offset_seconds?: number
 }
 

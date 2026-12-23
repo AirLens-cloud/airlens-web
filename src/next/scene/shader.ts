@@ -7,9 +7,12 @@
  *
  * The picture was taken by day. `uLight` gives it the light of another hour
  * instead, from the height of the sun: gold when it is low, then dusk, then a
- * night with lit windows.
+ * night with lit windows. Cut into slices, the picture has an hour in each.
  */
 import { HAZE_PER_KM } from './haze'
+
+/** As many hours as a picture can be cut into. */
+export const MOST_SLICES = 24
 
 export const FRAGMENT = `#version 300 es
 precision highp float;
@@ -23,6 +26,8 @@ uniform vec4 uFrame, uWordFrame;       // left, top, width, height in the same p
 uniform float uRidge;                  // the skyline, 0 to 1 down the picture
 uniform float uPm25, uTime, uSway, uInk, uCover;
 uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
+uniform float uSlices;                 // how many there are; none is one view
+uniform vec3 uSlice[${MOST_SLICES}];              // the left edge of each, its PM2.5 and its sun
 
 const vec3 INK = vec3(.07, .125, .17);
 const float WORD_KM = 6.2;
@@ -77,7 +82,14 @@ vec3 windows(vec2 at) {
 
 void main() {
   vec2 px = uv * uSize;
-  float loss = ${HAZE_PER_KM} * uPm25;   // per km
+  float pm25 = uPm25, height = uSun;
+  for (int i = 0; float(i) < uSlices; i++) {
+    if (px.x >= uSlice[i].x) {
+      pm25 = uSlice[i].y;
+      height = uSlice[i].z;
+    }
+  }
+  float loss = ${HAZE_PER_KM} * pm25;    // per km
 
   // The camera drifts sideways: near roofs move, far hills hardly do.
   vec2 at = (px - uFrame.xy) / uFrame.zw;
@@ -97,9 +109,9 @@ void main() {
   float thick = mix(.62, 1.42, drift);
   if (far > 1.8) far *= mix(.86, 1.24, low);
 
-  float day = mix(1., smoothstep(-7., 4., uSun), uLight);
-  float night = (1. - smoothstep(-11., -3., uSun)) * uLight;
-  float gold = exp(-pow(abs(uSun - 1.5) / 6.5, 2.)) * uLight;
+  float day = mix(1., smoothstep(-7., 4., height), uLight);
+  float night = (1. - smoothstep(-11., -3., height)) * uLight;
+  float gold = exp(-pow(abs(height - 1.5) / 6.5, 2.)) * uLight;
   float degrees = max(0., uRidge + .02 - at.y) * 37.;
 
   // The colour of the haze: warm towards the sun on the left, yellow when dense.
@@ -110,15 +122,15 @@ void main() {
   air = mix(air, vec3(.97, .8, .6), gold * (.35 + .4 * bright));
   float lamps = exp(-degrees / 7.5) * (1. - exp(-loss * 7.)) * max(sky, smoothstep(1.2, 5., far));
   air = mix(mix(vec3(.105, .13, .2), vec3(.34, .275, .25), lamps), air, day);
-  air *= mix(vec3(1), vec3(1, .925, .79), smoothstep(55., 230., uPm25));
-  air *= 1. - .12 * smoothstep(150., 420., uPm25);
-  air *= 1. + (drift - .5) * .09 * smoothstep(8., 90., uPm25);
+  air *= mix(vec3(1), vec3(1, .925, .79), smoothstep(55., 230., pm25));
+  air *= 1. - .12 * smoothstep(150., 420., pm25);
+  air *= 1. + (drift - .5) * .09 * smoothstep(8., 90., pm25);
 
   // Sky: the higher one looks, the less haze lies in between.
   float horizon = max(0., 1. - degrees / 26.);
   vec3 dusk = mix(vec3(.4, .54, .74), vec3(1, .79, .56), pow(horizon, 1.6));
   vec3 dark = mix(vec3(.045, .07, .145), vec3(.15, .175, .27), horizon);
-  vec3 heaven = mix(mix(dark, dusk, smoothstep(-13., -1., uSun)), seen, smoothstep(-1., 8., uSun));
+  vec3 heaven = mix(mix(dark, dusk, smoothstep(-13., -1., height)), seen, smoothstep(-1., 8., height));
   float path = min(1.05 / sin(radians(degrees + 3.2)), 14.);
   vec3 above = mix(air, mix(seen, heaven, uLight), exp(-loss * path * thick));
 

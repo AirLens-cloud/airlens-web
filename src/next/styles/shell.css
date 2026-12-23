@@ -308,6 +308,74 @@
 }
 
 /* ---- Shared pieces ---- */
+/* The colour of an air quality level: for dots and bars, never for text. */
+[data-level='good'] {
+  --level: var(--nx-good);
+}
+
+[data-level='moderate'] {
+  --level: var(--nx-moderate);
+}
+
+[data-level='usg'] {
+  --level: var(--nx-usg);
+}
+
+[data-level='unhealthy'] {
+  --level: var(--nx-unhealthy);
+}
+
+[data-level='very-unhealthy'] {
+  --level: var(--nx-very-unhealthy);
+}
+
+[data-level='hazardous'] {
+  --level: var(--nx-hazardous);
+}
+
+.nx-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-body);
+  font-weight: 600;
+}
+
+.nx-level::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--nx-r-pill);
+  background: var(--level);
+}
+
+/* Lies under text on a scene. It sets in slowly over the height of --fade, or it
+   would cut the hills in two, and is dense enough where the text begins. */
+.nx-shade {
+  --tint: var(--nx-shade);
+
+  padding-top: var(--fade);
+  background: linear-gradient(
+    rgb(var(--tint) / 0),
+    rgb(var(--tint) / 0.06) calc(var(--fade) * 0.2),
+    rgb(var(--tint) / 0.21) calc(var(--fade) * 0.4),
+    rgb(var(--tint) / 0.39) calc(var(--fade) * 0.6),
+    rgb(var(--tint) / 0.54) calc(var(--fade) * 0.8),
+    rgb(var(--tint) / 0.6) var(--fade),
+    rgb(var(--tint) / 0.82)
+  );
+  color: var(--nx-on-shade);
+}
+
+/* On a scene in daylight: haze, not shadow. */
+.nx-shade[data-day] {
+  --tint: var(--nx-mist);
+
+  color: var(--nx-ink);
+}
+
 .nx-button {
   display: inline-flex;
   align-items: center;

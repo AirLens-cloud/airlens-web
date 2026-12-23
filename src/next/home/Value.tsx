@@ -1,11 +1,8 @@
-import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
 import {
   adviseOn,
   compare,
   known,
   LEVEL_NAMES,
-  MODEL_NAMES,
-  writeAge,
   writeDoubt,
   writeValue,
   type Estimate,
@@ -13,33 +10,9 @@ import {
   type Model,
   type Silence,
 } from '../lib/air'
-import { useLang, useT, type Both } from '../lib/lang'
-import { cityName } from '../lib/place'
-
-const WHY_SILENT: Record<Silence, Both> = {
-  loading: ['Loading…', '불러오는 중…'],
-  failed: ['Could not be loaded', '불러오지 못함'],
-  'beyond-scale': ['Off our scale, so not used', '눈금을 벗어나 쓰지 않음'],
-  'too-far': [`None within ${ADVICE_RADIUS_KM} km`, `${ADVICE_RADIUS_KM}km 안에 없음`],
-}
-
-/** Which model this is, and how old its value is or why it has none. */
-function useSource(model: Model, said: Estimate | Silence, city: Both | null): [string, string] {
-  const t = useT()
-  const lang = useLang((s) => s.lang)
-  const name = t(...MODEL_NAMES[model])
-  if (typeof said === 'string') return [name, t(...WHY_SILENT[said])]
-
-  const age = said.ageMs === null ? null : writeAge(said.ageMs, lang)
-  const unknown = t('age unknown', '시각 모름')
-  if (!said.city) return [name, age ?? unknown]
-  // A forecast is for now: the age is that of its calculation.
-  const made = age ? t(`made ${age}`, `${age}에 계산`) : unknown
-  if (said.city === city?.[0]) return [name, made]
-  const [en, ko] = cityName(said.city)
-  const km = Math.round(said.km ?? 0)
-  return [t(`Forecast for ${en}`, `${ko} 예보`), t(`${km} km away, ${made}`, `${km}km 거리, ${made}`)]
-}
+import { useT, type Both } from '../lib/lang'
+import { useSource } from '../lib/useSource'
+import Lost from '../place/Lost'
 
 interface ReadProps {
   model: Model
@@ -91,31 +64,7 @@ export default function Value({ said, lead, model, onPick, city }: ValueProps) {
   const other = known(said[otherModel])
   const waiting = said.analysis === 'loading' || said.forecast === 'loading'
 
-  if (!shown && !waiting) {
-    return (
-      <div className="nx-lost" role="alert">
-        <h2>
-          {said.analysis === 'beyond-scale'
-            ? t(
-                'The value here is off our scale, so we do not show it.',
-                '이곳의 값이 눈금을 벗어나 보여 드리지 않습니다.',
-              )
-            : city
-              ? t(`We could not load the air in ${city[0]}.`, `${city[1]}의 공기를 불러오지 못했습니다.`)
-              : t('We could not load the air here.', '이곳의 공기를 불러오지 못했습니다.')}
-        </h2>
-        <p>
-          {t(
-            'When there is no value we leave the sky covered instead of guessing a number.',
-            '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
-          )}
-        </p>
-        <button type="button" className="nx-button" onClick={() => window.location.reload()}>
-          {t('Try again', '다시 불러오기')}
-        </button>
-      </div>
-    )
-  }
+  if (!shown && !waiting) return <Lost said={said} city={city} />
 
   const difference = shown && compare(shown, other, otherModel)
   return (

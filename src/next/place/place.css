@@ -1,0 +1,57 @@
+/* Which place the values are for: the line that says so, the search, and shortcuts.
+   Also what is said where there is no value. */
+.nx-place {
+  display: grid;
+  gap: 8px;
+}
+
+.nx-place-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-place-quick button {
+  min-height: var(--nx-tap);
+  font-weight: 540;
+  text-decoration: underline;
+  text-decoration-color: var(--nx-floor-line);
+  text-underline-offset: 0.28em;
+  transition: text-decoration-color 0.25s;
+}
+
+.nx-place-quick button:hover {
+  text-decoration-color: currentcolor;
+}
+
+.nx-place-where {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.45;
+}
+
+.nx-lost h2 {
+  font-size: var(--nx-fs-lost);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.nx-lost p {
+  max-width: 46ch;
+  margin-block: 8px 16px;
+  color: var(--nx-ink-soft);
+}
+
+@media (max-width: 480px) {
+  /* One row, not two. */
+  .nx-place-quick button:nth-child(5) {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .nx-place-quick {
+    column-gap: 16px;
+  }
+}

@@ -6,6 +6,9 @@
  */
 export const HAZE_PER_KM = 0.0055
 
+/** About where the hills in the pictures stand (km), for a still under a flat veil. */
+export const HILLS_KM = 6
+
 /** The share of a view `km` away that still comes through. */
 export function lightLeft(pm25: number, km: number): number {
   return Math.exp(-HAZE_PER_KM * pm25 * km)

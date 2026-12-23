@@ -19,18 +19,7 @@
 .nx-day-shade {
   --fade: min(28svh, 280px);
 
-  padding-block: var(--fade) 24px;
-  /* It sets in slowly, or it would cut the hills in two. */
-  background: linear-gradient(
-    rgb(var(--nx-shade) / 0),
-    rgb(var(--nx-shade) / 0.06) calc(var(--fade) * 0.2),
-    rgb(var(--nx-shade) / 0.21) calc(var(--fade) * 0.4),
-    rgb(var(--nx-shade) / 0.39) calc(var(--fade) * 0.6),
-    rgb(var(--nx-shade) / 0.54) calc(var(--fade) * 0.8),
-    rgb(var(--nx-shade) / 0.6) var(--fade),
-    rgb(var(--nx-shade) / 0.82)
-  );
-  color: var(--nx-on-shade);
+  padding-bottom: 24px;
 }
 
 .nx-day-text {
@@ -77,7 +66,7 @@
   height: 72px;
   margin-bottom: 24px;
   cursor: ew-resize;
-  touch-action: pan-y; /* sideways it is ours, up and down it scrolls the page */
+  touch-action: pan-y pinch-zoom; /* sideways it is ours */
   -webkit-user-select: none;
   user-select: none; /* or dragging would mark the times */
 }

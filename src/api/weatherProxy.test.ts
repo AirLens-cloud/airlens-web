@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const dataSources = vi.hoisted(() => ({ COMMUNITY_API_BASE: '', HF_LIVE_BASE: 'https://hf.example/live' }))
 vi.mock('../lib/config/dataSources', () => dataSources)
 
-import { fetchWeatherGridMslp, fetchWeatherHourly } from './weatherProxy'
+import { fetchWeather, fetchWeatherGridMslp, fetchWeatherHourly } from './weatherProxy'
 
 function mockFetch(responder: (url: string) => Response | Promise<Response>) {
   const spy = vi.fn(async (url: string) => responder(url))
@@ -27,6 +27,18 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+describe('fetchWeather', () => {
+  it('passes the clock of the place on along with its hours', async () => {
+    dataSources.COMMUNITY_API_BASE = 'https://api.example'
+    const payload = { hourly: { time: ['2026-12-24T05:30'] }, utc_offset_seconds: 19800 }
+    const spy = mockFetch(() => jsonResponse(payload))
+
+    expect(await fetchWeather(28.7, 77.1, 26)).toEqual(payload)
+    const { searchParams } = new URL(spy.mock.calls[0][0])
+    expect(Object.fromEntries(searchParams)).toMatchObject({ lat: '28.7', lon: '77.1', hours: '26' })
+  })
 })
 
 describe('fetchWeatherHourly', () => {

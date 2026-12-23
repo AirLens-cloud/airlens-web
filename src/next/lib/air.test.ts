@@ -8,6 +8,7 @@ import {
   compare,
   estimatesHere,
   known,
+  LEVEL_ENDS,
   writeAge,
   writeDoubt,
   writeValue,
@@ -24,6 +25,16 @@ const estimate = (pm25: number, more: Partial<Estimate> = {}): Estimate => ({
   ageMs: 5 * HOUR,
   stale: false,
   ...more,
+})
+
+describe('LEVEL_ENDS', () => {
+  it('ends every level where the values go over to the next one', () => {
+    for (const [i, [level, end]] of LEVEL_ENDS.entries()) {
+      expect(tierFromPm25(Math.min(end, 1000))).toBe(level)
+      if (end < Infinity) expect(tierFromPm25(end + 0.1)).toBe(LEVEL_ENDS[i + 1][0])
+    }
+    expect(LEVEL_ENDS.at(-1)![1]).toBe(Infinity)
+  })
 })
 
 describe('estimatesHere', () => {

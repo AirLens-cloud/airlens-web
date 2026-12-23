@@ -38,6 +38,9 @@ const CLOCK = '0123456789:'
 /** How far down to the hills the sky is left free above a clock. */
 const ABOVE_CLOCK = 0.42
 
+/** Farther to the right than any sky goes (CSS pixels). */
+const OUTSIDE = 1e5
+
 /** The pictures have two million pixels: on a big screen, more of them only cost. */
 const MOST_PIXELS = 4e6
 
@@ -70,6 +73,8 @@ export function startScene(
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let wordFrame: Frame = [0, 0, 1, 1]
+  /** Where the hours begin that the view is cut into. */
+  let edges: number[] = []
   let playing = false
   let time = 0
 
@@ -124,19 +129,25 @@ export function startScene(
         height,
       ].map((value) => value * scale)
     const { set } = painter!
+    const { cut, hazes } = state
     const { light, sun, sunk } = state.moment
     const [left, top, width, height] = wordFrame
     set('uSize', canvas.width, canvas.height)
     set('uFrame', ...place(frame, 1))
     set('uWordFrame', ...place([left, top + sunk * height, width, height], 0.35))
     set('uRidge', PICTURES[state.picture!].ridge)
-    set('uPm25', state.haze.value)
+    set('uPm25', hazes[0].value)
     set('uCover', state.cover.value)
     set('uInk', state.ink.value)
     set('uTime', time)
     set('uSway', Math.sin(time * 0.42))
-    set('uLight', light)
+    set('uLight', cut ? 1 : light)
     set('uSun', sun)
+    set('uSlices', cut ? cut.hours.length : 0)
+    if (cut) {
+      const from = (i: number) => (edges[i] ?? OUTSIDE) * scale
+      set('uSlice', ...cut.hours.flatMap(({ sun }, i) => [from(i), hazes[i].value, sun]))
+    }
     painter!.paint()
   }
 
@@ -151,6 +162,12 @@ export function startScene(
       word: !!words.get(lettersOf(view)),
     })
     if (!state.picture) return 'still'
+    const last = edges
+    // The page may be done with these hours, or have others, while the view still goes
+    // under its cover: they stay where they were.
+    const here = state.cut?.edges() ?? []
+    if (here.length === (state.cut?.hours.length ?? 0)) edges = here
+    if (edges.some((edge, i) => edge !== last[i])) moving = true
     if (playing) {
       time += dt
       for (const spring of [pointer.x, pointer.y]) if (spring.step(dt)) moving = true

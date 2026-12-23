@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMotion } from '../lib/motion'
 import type { PictureName } from './pictures'
 import Sky from './Sky'
-import type { Moment } from './skyState'
+import type { Cut, Moment } from './skyState'
 
 let decode: () => Promise<void>
 let pictures: number
@@ -30,6 +30,9 @@ function fakeGraphics() {
       frames[name] = frame
       given[name] = frame[0]
     },
+    uniform3fv: (name: string, values: Iterable<number>) => {
+      frames[name] = [...values]
+    },
   }
   const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
   const pen = {
@@ -52,13 +55,22 @@ interface StageProps {
   pm25: number | null
   picture?: PictureName
   moment?: () => Moment | null
+  cut?: Cut
 }
 
-function Stage({ pm25, picture = 'hills', moment }: StageProps) {
+function Stage({ pm25, picture = 'hills', moment, cut }: StageProps) {
   const text = useRef<HTMLDivElement>(null)
   return (
     <>
-      <Sky picture={picture} word="Seoul" pm25={pm25} moment={moment} text={text} label="A landscape" />
+      <Sky
+        picture={picture}
+        word="Seoul"
+        pm25={pm25}
+        moment={moment}
+        cut={cut}
+        text={text}
+        label="A landscape"
+      />
       <div ref={text} style={{ paddingLeft: 0 }}>
         Can you see Seoul today?
       </div>
@@ -132,6 +144,14 @@ describe('Sky without graphics', () => {
     expect(screen.getByRole('img', { name: 'A landscape' }).querySelector('img')).toBe(still())
   })
 
+  it('leaves the haze to the hours of a cut view', () => {
+    const cut: Cut = { place: 'Seoul', hours: [{ pm25: 150, sun: 30 }], edges: () => [0] }
+    render(<Stage pm25={150} cut={cut} />)
+    expect(veil().style.opacity).toBe('1')
+    fireEvent.load(still())
+    expect(veil().style.opacity).toBe('0')
+  })
+
   it('is covered, and asks for no picture, while there is no value', () => {
     const { rerender } = render(<Stage pm25={null} />)
     expect(veil().dataset.covered).toBe('true')
@@ -179,7 +199,7 @@ describe('Sky with graphics', () => {
     await pass(10)
     expect(canvas()).not.toBeNull()
     expect(offersPause()).toBe(true)
-    expect(given).toMatchObject({ uPm25: 40, uCover: 0, uInk: 1 })
+    expect(given).toMatchObject({ uPm25: 40, uCover: 0, uInk: 1, uSlices: 0 })
     const { uTime } = given
     await pass(1)
     expect(given.uTime - uTime).toBeCloseTo(1, 1)
@@ -408,6 +428,82 @@ describe('Sky with graphics', () => {
     expect(loseContext).toHaveBeenCalledOnce()
     expect(offersPause()).toBe(false)
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('Sky cut into hours', () => {
+  let edges: number[]
+  const cut = (): Cut => ({
+    place: 'Seoul',
+    hours: [
+      { pm25: 10, sun: 30 },
+      { pm25: 80, sun: -20 },
+    ],
+    edges: () => edges,
+  })
+
+  beforeEach(() => {
+    edges = [0, 100]
+  })
+
+  it('draws each hour where the page has it, in its own haze and light', async () => {
+    const { given, frames } = fakeGraphics()
+    render(<Stage pm25={10} cut={cut()} />)
+    await pass(10)
+    expect(given).toMatchObject({ uSlices: 2, uLight: 1, uCover: 0 })
+    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+    // The page is opening another one.
+    edges = [0, 30]
+    await pass(0.05)
+    expect(frames.uSlice[3]).toBe(30)
+  })
+
+  it('follows the page at every frame while it moves them', async () => {
+    const { drawArrays } = fakeGraphics()
+    render(<Stage pm25={10} cut={cut()} />)
+    await pass(10)
+    drawArrays.mockClear()
+    for (let i = 0; i < 30; i++) {
+      edges = [0, 99 - i]
+      await pass(0.016)
+    }
+    expect(drawArrays.mock.calls.length).toBeGreaterThan(25)
+  })
+
+  it('has the hours in place while paused, and then rests', async () => {
+    const { frames, drawArrays } = fakeGraphics()
+    useMotion.setState({ paused: true })
+    const { rerender } = render(<Stage pm25={10} cut={cut()} />)
+    await pass(0.1)
+    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+    edges = [0, 30]
+    rerender(<Stage pm25={80} cut={cut()} />)
+    await pass(0.1)
+    expect(frames.uSlice).toEqual([0, 10, 30, 30, 80, -20])
+    drawArrays.mockClear()
+    await pass(1)
+    expect(drawArrays).not.toHaveBeenCalled()
+  })
+
+  it('keeps the hours where they were when the page is done with them first', async () => {
+    const { given, frames } = fakeGraphics()
+    const { rerender } = render(<Stage pm25={10} cut={cut()} />)
+    await pass(10)
+    // The reader left for a place whose values are on their way.
+    edges = []
+    rerender(<Stage pm25={null} />)
+    await pass(0.1)
+    expect(given.uCover).toBeLessThan(0.5)
+    expect(given.uSlices).toBe(2)
+    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+  })
+
+  it('draws no hour that never was on the page', async () => {
+    const { frames } = fakeGraphics()
+    edges = [0]
+    render(<Stage pm25={10} cut={cut()} />)
+    await pass(10)
+    expect(frames.uSlice[3]).toBeGreaterThan(10_000)
   })
 })
 
