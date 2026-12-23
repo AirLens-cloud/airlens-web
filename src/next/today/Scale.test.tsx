@@ -308,15 +308,15 @@ describe('Scale', () => {
   it('does without stations', async () => {
     await open({ readings: () => Response.json({ predictions: [] }, { status: 500 }) })
     expect(rows()[2]).toEqual(['Stations Could not be loaded', ''])
-    expect(notes()).not.toMatch(/OpenAQ/)
     cleanup()
     await open({ readings: NEVER })
     expect(rows()[2]).toEqual(['Stations Loading…', ''])
+    // Said from the start: one line more once they come would move all that is below.
+    expect(notes()).toMatch(/^PM2\.5 in µg\/m³\. The stations come through OpenAQ\./)
     cleanup()
     const busan = { lat: 35.18, lon: 129.08, observed_pm25: 20, input_updated_at: '2026-12-23T21:00Z' }
     await open({ readings: () => Response.json({ predictions: [busan] }) })
     expect(rows()[2]).toEqual(['Stations Within 20 km', 'None that we can show yet'])
-    expect(notes()).not.toMatch(/OpenAQ/)
   })
 
   it('does without ranges', async () => {
