@@ -2,9 +2,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tierFromPm25 } from '../../lib/reading/tier'
+import type { DayAhead } from '../lib/dayAhead'
 import { useLang } from '../lib/lang'
 import Day from './Day'
-import type { DayAhead } from './dayAhead'
 
 const SCREEN = 800
 /** Where the day starts on the page (px). */
@@ -15,7 +15,7 @@ const BARS = { left: 20, width: 250 }
 /** From two in the morning on, one higher every hour. */
 const ahead = (length = 25, more: Partial<DayAhead> = {}): DayAhead => ({
   city: ['Seoul', '서울'],
-  cityClock: true,
+  timeZone: 'Asia/Seoul',
   hours: Array.from({ length }, (_, i) => ({
     ms: i * 3_600_000,
     pm25: 30 + i,
@@ -208,13 +208,13 @@ describe('Day', () => {
   })
 
   it('says whose clock it is where that is not the clock of the city', () => {
-    render(<Page day={ahead(25, { cityClock: false })} />)
+    render(<Page day={ahead(25, { timeZone: undefined })} />)
     expect(screen.getByText(/Times are in your own time zone\.$/)).toBeDefined()
   })
 
   it('reads the same in Korean', () => {
     useLang.setState({ lang: 'ko' })
-    render(<Page day={ahead(25, { cityClock: false })} />)
+    render(<Page day={ahead(25, { timeZone: undefined })} />)
     toHour(24)
     expect(document.querySelector('.nx-day-text')!.textContent).toBe(
       '앞으로 24시간, 서울의 하늘' +

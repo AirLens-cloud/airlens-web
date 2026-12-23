@@ -4,9 +4,10 @@ import type { WeatherCity } from '../../lib/cityCatalog'
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { useT } from '../lib/lang'
 import { cityName, cityOf, fullName } from '../lib/place'
-import FindCity from '../place/FindCity'
+import FindCity from './FindCity'
+import './place.css'
 
-/** For a reader who only wants to look around. */
+/** To jump to from the first screen. */
 const QUICK: WeatherCity[] = [
   { name: 'Seoul', lat: 37.5665, lon: 126.978, countryCode: 'KR' },
   { name: 'Tokyo', lat: 35.6762, lon: 139.6503, countryCode: 'JP' },
@@ -34,8 +35,15 @@ function useWhere(location: ResolvedLocation | null): string {
     : t('Showing your location.', '지금 보는 곳은 내 위치입니다.')
 }
 
+interface PlaceProps {
+  /** The search field, for a button elsewhere that leads to it. */
+  search?: Ref<HTMLInputElement>
+  /** Offers a few cities to a reader who only wants to look around. */
+  quick?: boolean
+}
+
 /** Which place the values are for, and the ways to another one. */
-export default function Place({ search }: { search: Ref<HTMLInputElement> }) {
+export default function Place({ search, quick = false }: PlaceProps) {
   const t = useT()
   const { location, requesting, denied, requestGeolocation, selectCity } = useResolvedLocation()
   const where = useWhere(location)
@@ -59,20 +67,21 @@ export default function Place({ search }: { search: Ref<HTMLInputElement> }) {
         <button type="button" onClick={requestGeolocation}>
           {requesting ? t('Finding you…', '찾는 중…') : t('Use my location', '내 위치로 보기')}
         </button>
-        {QUICK.filter(({ name }) => name !== here)
-          .slice(0, 4)
-          .map((city, i) => (
-            // Keyed by position: a city leaves the row when it is pressed, and
-            // the keyboard's focus must not leave with it. The second press of a
-            // double click would be on the city that took its place.
-            <button
-              key={i}
-              type="button"
-              onClick={(event) => event.detail < 2 && selectCity(city)}
-            >
-              {t(...cityName(city.name))}
-            </button>
-          ))}
+        {quick &&
+          QUICK.filter(({ name }) => name !== here)
+            .slice(0, 4)
+            .map((city, i) => (
+              // Keyed by position: a city leaves the row when it is pressed, and
+              // the keyboard's focus must not leave with it. The second press of a
+              // double click would be on the city that took its place.
+              <button
+                key={i}
+                type="button"
+                onClick={(event) => event.detail < 2 && selectCity(city)}
+              >
+                {t(...cityName(city.name))}
+              </button>
+            ))}
       </div>
     </div>
   )

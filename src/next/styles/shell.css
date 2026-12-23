@@ -308,6 +308,49 @@
 }
 
 /* ---- Shared pieces ---- */
+/* The colour of an air quality level: for dots and bars, never for text. */
+[data-level='good'] {
+  --level: var(--nx-good);
+}
+
+[data-level='moderate'] {
+  --level: var(--nx-moderate);
+}
+
+[data-level='usg'] {
+  --level: var(--nx-usg);
+}
+
+[data-level='unhealthy'] {
+  --level: var(--nx-unhealthy);
+}
+
+[data-level='very-unhealthy'] {
+  --level: var(--nx-very-unhealthy);
+}
+
+[data-level='hazardous'] {
+  --level: var(--nx-hazardous);
+}
+
+.nx-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-body);
+  font-weight: 600;
+}
+
+.nx-level::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--nx-r-pill);
+  background: var(--level);
+}
+
 .nx-button {
   display: inline-flex;
   align-items: center;

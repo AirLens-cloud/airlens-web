@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore } from '../../store/locationChoiceStore'
+import Home from '../home/Home'
 import Boundary from './Boundary'
-import Home from './Home'
 
 vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: () => ({ status: 'missing' }) }))
 vi.mock('../../hooks/useTodayCams', () => ({ useTodayCams: () => ({ status: 'missing' }) }))
 // As after a new version of the site is out: the file this page asks for is gone.
-vi.mock('./Below', () => {
+vi.mock('../home/Below', () => {
   throw new TypeError('Failed to fetch dynamically imported module')
 })
 
@@ -17,7 +17,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('says that the rest did not load, and loads the page again when asked', async () => {
+it('says that a part did not load, and loads the page again when asked', async () => {
   let come = () => {}
   vi.stubGlobal(
     'IntersectionObserver',
@@ -38,7 +38,7 @@ it('says that the rest did not load, and loads the page again when asked', async
   render(<Home />)
   await act(async () => come())
 
-  const words = await screen.findByText('The rest of this page could not be loaded.')
+  const words = await screen.findByText('This part of the page could not be loaded.')
   const notice = words.closest('[role=alert]')!
   expect(log).toHaveBeenCalled()
   const reload = vi.fn()

@@ -1,17 +1,15 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
-import { useNow } from '../../hooks/useNow'
-import { usePrimaryReading } from '../../hooks/usePrimaryReading'
-import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import type { LocationChoice } from '../../store/locationChoiceStore'
-import { estimatesHere, known, writeValue, type Model } from '../lib/air'
+import { known, writeValue, type Model } from '../lib/air'
 import { useT } from '../lib/lang'
 import { askAbout } from '../lib/place'
+import { useAir } from '../lib/useAir'
+import Place from '../place/Place'
 import { pictureFor } from '../scene/pictures'
 import Sky from '../scene/Sky'
-import Boundary from './Boundary'
+import Boundary from '../shell/Boundary'
 import Day from './Day'
-import { dayAhead, momentOf } from './dayAhead'
-import Place from './Place'
+import { momentOf } from './dayScroll'
 import Value from './Value'
 import WhenNear from './WhenNear'
 import './home.css'
@@ -25,26 +23,13 @@ const Below = lazy(() => import('./Below'))
  */
 export default function Home() {
   const t = useT()
-  const now = useNow()
-  const { location, choice } = useResolvedLocation()
-  const primary = usePrimaryReading(location, now)
-  const said = estimatesHere(primary, now)
-  // Which model leads is decided once for the whole site (DESIGN.md §8). Where its
-  // value is from too far away, the other one leads.
-  const first = primary.reading.status === 'ready' ? primary.reading.source : 'analysis'
-  const lead = said[first] === 'too-far' && known(said.forecast) ? 'forecast' : first
+  const { now, location, choice, said, lead, ahead } = useAir()
   // Another place starts from its own leading value. `location` cannot tell: it is
   // a new object once the rough place is in, even if the reader is elsewhere.
   const [picked, pick] = useState<{ choice: LocationChoice | null; model: Model }>()
   const model = picked?.choice === choice && known(said[picked.model]) ? picked.model : lead
   const pm25 = known(said[model])?.pm25 ?? null
 
-  const { cams } = primary
-  const fresh = known(said.forecast)?.stale === false
-  const ahead = useMemo(
-    () => (fresh && cams.status === 'ready' ? dayAhead(cams, now) : null),
-    [fresh, cams, now],
-  )
   const day = useRef<HTMLElement>(null)
   const moment = useMemo(
     () => (ahead && location ? () => day.current && momentOf(day.current, ahead, location) : undefined),
@@ -132,7 +117,7 @@ export default function Home() {
               onPick={(chosen) => pick({ choice, model: chosen })}
               city={city}
             />
-            <Place search={search} />
+            <Place search={search} quick />
           </div>
         </div>
         {ahead && <Day ahead={ahead} section={day} />}
