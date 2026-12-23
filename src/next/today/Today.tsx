@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { known, writeDoubt, writeValue, type Model } from '../lib/air'
+import { HOUR_MS, known, writeDoubt, writeValue, type Model } from '../lib/air'
 import { useLang, useT } from '../lib/lang'
 import { cityOf } from '../lib/place'
 import { sunHeight } from '../lib/sun'
@@ -8,12 +8,10 @@ import { useSource } from '../lib/useSource'
 import { useTitle } from '../lib/useTitle'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
+import { MOST_SLICES } from '../scene/shader'
 import Slices, { type Slice } from './Slices'
 import Weather from './Weather'
 import './today.css'
-
-/** As many hours as the view is cut into, where the forecast has them. */
-const HOURS = 24
 
 const otherThan = (model: Model): Model => (model === 'analysis' ? 'forecast' : 'analysis')
 
@@ -59,7 +57,7 @@ export default function Today() {
     // The first hour began a while ago: its light is that of now.
     const sunAt = (ms: number) => sunHeight(Math.max(ms, now), location.lat, location.lon)
     if (ahead) {
-      for (const { ms, pm25, tier, clock, tomorrow } of ahead.hours.slice(0, HOURS)) {
+      for (const { ms, pm25, tier, clock, tomorrow } of ahead.hours.slice(0, MOST_SLICES)) {
         const when =
           ms <= now
             ? t(`${clock}, now`, `${clock}, 지금`)
@@ -70,7 +68,8 @@ export default function Today() {
       }
     } else if (estimate) {
       const { pm25, tier } = estimate
-      slices.push({ ms: now, pm25, tier, when: `${name}, ${age}`, sun: sunAt(now) })
+      const ms = now - (now % HOUR_MS)
+      slices.push({ ms, pm25, tier, when: `${name}, ${age}`, sun: sunAt(ms) })
     }
   }
   const at = Math.max(0, slices.findIndex(({ ms }) => ms === picked))
@@ -132,8 +131,8 @@ export default function Today() {
                     `한 풍경을 ${slices.length}시간으로 잘랐습니다. 시각을 가리키거나 옆으로 끌어 보세요. 뿌연 정도는 도시 예보(CAMS), 밝기는 해의 높이를 따릅니다.`,
                   )
                 : t(
-                    'There is no fresh city forecast to cut the view into hours. The haze follows this one value, and the light the height of the sun.',
-                    '시간별로 나눌 새 도시 예보가 없습니다. 뿌연 정도는 이 값 하나를, 밝기는 지금 해의 높이를 따릅니다.',
+                    'There is not enough fresh city forecast to cut the view into hours. The haze follows this one value, and the light the height of the sun.',
+                    '시간별로 나눌 만큼 새 도시 예보가 없습니다. 뿌연 정도는 이 값 하나를, 밝기는 지금 해의 높이를 따릅니다.',
                   )}{' '}
               {t(
                 'This is not a live camera. AI-made scene, not a real place.',

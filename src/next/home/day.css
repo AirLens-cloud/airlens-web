@@ -66,7 +66,7 @@
   height: 72px;
   margin-bottom: 24px;
   cursor: ew-resize;
-  touch-action: pan-y; /* sideways it is ours, up and down it scrolls the page */
+  touch-action: pan-y pinch-zoom; /* sideways it is ours */
   -webkit-user-select: none;
   user-select: none; /* or dragging would mark the times */
 }

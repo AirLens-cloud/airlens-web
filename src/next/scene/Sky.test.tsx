@@ -485,12 +485,24 @@ describe('Sky cut into hours', () => {
     expect(drawArrays).not.toHaveBeenCalled()
   })
 
-  it('draws no hour that the page no longer has', async () => {
+  it('keeps the hours where they were when the page is done with them first', async () => {
+    const { given, frames } = fakeGraphics()
+    const { rerender } = render(<Stage pm25={10} cut={cut()} />)
+    await pass(10)
+    // The reader left for a place whose values are on their way.
+    edges = []
+    rerender(<Stage pm25={null} />)
+    await pass(0.1)
+    expect(given.uCover).toBeLessThan(0.5)
+    expect(given.uSlices).toBe(2)
+    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+  })
+
+  it('draws no hour that never was on the page', async () => {
     const { frames } = fakeGraphics()
+    edges = [0]
     render(<Stage pm25={10} cut={cut()} />)
     await pass(10)
-    edges = [0]
-    await pass(0.05)
     expect(frames.uSlice[3]).toBeGreaterThan(10_000)
   })
 })

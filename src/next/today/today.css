@@ -52,8 +52,12 @@
 .nx-slices-hours {
   position: relative;
   container-type: inline-size;
+}
+
+/* While there are hours to go along. */
+.nx-slices-hours:has(> input) {
   cursor: ew-resize;
-  touch-action: pan-y; /* sideways it is ours, up and down it scrolls the page */
+  touch-action: pan-y pinch-zoom; /* sideways it is ours */
   -webkit-user-select: none;
   user-select: none;
 }

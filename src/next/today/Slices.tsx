@@ -61,12 +61,16 @@ export default function Slices({ slices, at, onOpen, city, place, label, childre
     const { left } = row.current!.getBoundingClientRect()
     return Array.from(row.current!.children, (slice) => slice.getBoundingClientRect().left - left)
   }
-  /** Where the last one was opened from. Safari also reports a mouse that rests while the
-      page scrolls under it. */
+  /** Where the mouse was last. Safari also reports one that rests while the page scrolls
+      under it. */
   const spot = useRef('')
-  /** Opens the slice that is under the mouse, or that was pressed. */
-  const openUnder = ({ clientX, clientY }: MouseEvent) => {
+  const hasMoved = ({ clientX, clientY }: MouseEvent) => {
+    const last = spot.current
     spot.current = `${clientX} ${clientY}`
+    return spot.current !== last
+  }
+  /** Opens the slice that is under the mouse, or that was pressed. */
+  const openUnder = ({ clientX }: MouseEvent) => {
     const x = clientX - row.current!.getBoundingClientRect().left
     onOpen(Math.max(0, edges().filter((edge) => edge <= x).length - 1))
   }
@@ -90,9 +94,11 @@ export default function Slices({ slices, at, onOpen, city, place, label, childre
         role="presentation"
         {...(hasHours && {
           ...drag,
+          // It may be the page that came to the mouse.
+          onPointerEnter: hasMoved,
           onPointerMove: (event) => {
             if (event.pointerType !== 'mouse') drag.onPointerMove(event)
-            else if (spot.current !== `${event.clientX} ${event.clientY}`) openUnder(event)
+            else if (hasMoved(event)) openUnder(event)
           },
         })}
       >

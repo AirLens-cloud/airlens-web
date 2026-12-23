@@ -145,7 +145,6 @@ export function startScene(
     set('uSun', sun)
     set('uSlices', cut ? cut.hours.length : 0)
     if (cut) {
-      // Under the cover the page may be done with some hours before the view is.
       const from = (i: number) => (edges[i] ?? OUTSIDE) * scale
       set('uSlice', ...cut.hours.flatMap(({ sun }, i) => [from(i), hazes[i].value, sun]))
     }
@@ -164,7 +163,10 @@ export function startScene(
     })
     if (!state.picture) return 'still'
     const last = edges
-    edges = state.cut?.edges() ?? []
+    // The page may be done with these hours, or have others, while the view still goes
+    // under its cover: they stay where they were.
+    const here = state.cut?.edges() ?? []
+    if (here.length === (state.cut?.hours.length ?? 0)) edges = here
     if (edges.some((edge, i) => edge !== last[i])) moving = true
     if (playing) {
       time += dt

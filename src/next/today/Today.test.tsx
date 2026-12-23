@@ -270,7 +270,10 @@ describe('Today', () => {
     layOut()
     const hours = find('.nx-slices-hours')!
     const rest = { clientX: 100 + 345, clientY: 300, pointerType: 'mouse' }
+    // The hours come to it from further down the page.
+    fireEvent.pointerEnter(hours, rest)
     fireEvent.pointerMove(hours, rest)
+    expect(which()).toBe(0)
     slide(15)
     fireEvent.pointerMove(hours, rest)
     expect(which()).toBe(15)
@@ -330,7 +333,7 @@ describe('Today', () => {
     fireEvent.pointerMove(find('.nx-slices-hours')!, { clientX: 700, pointerType: 'mouse' })
     expect(notes()).toEqual([
       '−2 °C, wind 3 m/s, 0% chance of rain or snow Open-Meteo',
-      expect.stringMatching(/^There is no fresh city forecast to cut the view into hours\. /),
+      expect.stringMatching(/^There is not enough fresh city forecast to cut the view into hours\. /),
       'This model gives no range or quality score. City forecast: None within 100 km.',
     ])
   })
