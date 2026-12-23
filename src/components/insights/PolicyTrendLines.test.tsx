@@ -139,6 +139,7 @@ describe('PolicyTrendLines — the spread band', () => {
     render(<PolicyTrendLines panels={panels} selectedCode="KR" />)
     // Assert — the latest year BOTH have, never the stations' 2024.
     expect(screen.getByText(/government stations averaged 19 µg\/m³ in 2023, against 25\.9 estimated here/i)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /National Institute of Environmental Research/ })).toBeTruthy()
   })
 
   it('gives the band to the selected country only', () => {

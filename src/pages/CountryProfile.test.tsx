@@ -48,13 +48,16 @@ const FORECAST_BODY = {
   cities: [{ name: 'Seoul', lat: 37.5, lon: 127.0, country_code: 'KR', hourly: [] }],
 }
 
-function installFetch(opts: { panelStatus?: number } = {}) {
+function installFetch(opts: { panelStatus?: number; indexStatus?: number } = {}) {
   const spy = vi.fn(async (url: string) => {
     if (url.includes('panel_acag.json')) {
       if (opts.panelStatus) return { ok: false, status: opts.panelStatus } as Response
       return { ok: true, status: 200, json: async () => PANEL } as unknown as Response
     }
-    if (url.includes('policy-impact/index.json')) return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
+    if (url.includes('policy-impact/index.json')) {
+      if (opts.indexStatus) return { ok: false, status: opts.indexStatus } as Response
+      return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
+    }
     if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('KR') } as unknown as Response
     if (url.includes('policy-impact/MN.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('MN') } as unknown as Response
     if (url.includes('policy-impact/TW.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('TW') } as unknown as Response
@@ -136,6 +139,29 @@ describe('CountryProfile', () => {
     expect(screen.getByRole('heading', { name: 'Policy evidence' })).toBeTruthy()
     expect(container.querySelector('.cat-value')).toBeNull()
     expect(screen.queryByTestId('trust-line')).toBeNull()
+  })
+
+  it('does not say Taiwan has no record when only the country list could not be read', async () => {
+    // Arrange — the panel has no Taiwan, and its name sits in the unreadable list.
+    installFetch({ indexStatus: 503 })
+    // Act
+    render(<CountryProfile code="TW" />)
+    // Assert — the page stays, names the failure, and keeps the policy record it did read.
+    await waitFor(() => expect(screen.getByTestId('country-index-error')).toBeTruthy())
+    expect(screen.queryByTestId('country-no-coverage')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('TW')
+    expect(screen.getByText(/No clean control|Not enough data|counterfactual/)).toBeTruthy()
+  })
+
+  it('does not say a national standard is unpublished when the list that holds it could not be read', async () => {
+    // Arrange
+    installFetch({ indexStatus: 503 })
+    // Act
+    const { container } = render(<CountryProfile code="KR" />)
+    // Assert
+    await waitFor(() => expect(screen.getByTestId('country-index-error')).toBeTruthy())
+    expect(container.querySelector('.cat-value')?.textContent).toBe('16 µg/m³')
+    expect(container.textContent).not.toContain('No national annual PM2.5 standard')
   })
 
   it('says the estimate could not be read, rather than that there is none', async () => {

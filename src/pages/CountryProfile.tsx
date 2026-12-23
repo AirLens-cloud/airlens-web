@@ -72,6 +72,8 @@ interface CitiesSection {
 interface ProfileState {
   status: PageStatus
   panelSection: PanelSection
+  /** False when the country list (names, flags, national standards) could not be read. */
+  indexRead: boolean
   indexEntry: PolicyIndexEntry | null
   citiesSection: CitiesSection
   policy: PolicySection
@@ -80,6 +82,7 @@ interface ProfileState {
 const INITIAL: ProfileState = {
   status: 'loading',
   panelSection: { status: 'ready', panel: null },
+  indexRead: true,
   indexEntry: null,
   citiesSection: { status: 'ready', cities: [] },
   policy: { status: 'ready', impact: null },
@@ -123,10 +126,21 @@ export default function CountryProfile({ code }: CountryProfileProps) {
           : { status: 'error', panel: null }
 
       const index = indexResult.status === 'fulfilled' ? indexResult.value : []
+      // `fetchPolicyIndex` answers a failed read with an empty list, and the
+      // published list never is empty.
+      const indexRead = index.length > 0
       const indexEntry = index.find((e) => e.countryCode.toUpperCase() === cc) ?? null
+      const noPolicy = impactResult.status === 'fulfilled' && impactResult.value === null
 
-      // Neither list knows this code and both were read: there is nothing to show.
-      if (panelSection.status === 'ready' && !panelSection.panel && !indexEntry && !officialAnnualPm25(cc)) {
+      // Everything was read and nothing knows this code: there is nothing to show.
+      if (
+        panelSection.status === 'ready' &&
+        !panelSection.panel &&
+        indexRead &&
+        !indexEntry &&
+        noPolicy &&
+        !officialAnnualPm25(cc)
+      ) {
         setSettled({ code: cc, state: { ...INITIAL, status: 'no-coverage' } })
         return
       }
@@ -145,7 +159,7 @@ export default function CountryProfile({ code }: CountryProfileProps) {
         policy = { status: 'ready', impact: impactResult.value }
       }
 
-      setSettled({ code: cc, state: { status: 'ready', panelSection, indexEntry, citiesSection, policy } })
+      setSettled({ code: cc, state: { status: 'ready', panelSection, indexRead, indexEntry, citiesSection, policy } })
     }
 
     void load()
@@ -179,7 +193,7 @@ export default function CountryProfile({ code }: CountryProfileProps) {
     )
   }
 
-  const { panelSection, indexEntry, citiesSection, policy } = state
+  const { panelSection, indexRead, indexEntry, citiesSection, policy } = state
   const { panel } = panelSection
   const name = indexEntry?.country ?? panel?.countryName ?? cc
   const official = officialAnnualPm25(cc)
@@ -217,6 +231,11 @@ export default function CountryProfile({ code }: CountryProfileProps) {
           {headline ? <span className="cat-value num">{headlineText} µg/m³</span> : null}
         </header>
 
+        {!indexRead ? (
+          <p className="cat-error" data-testid="country-index-error">
+            The country list could not be read, so this country's name and national standard may be missing here.
+          </p>
+        ) : null}
         {official && measured ? (
           <p className="cat-note" data-testid="country-official">
             Averaged from {name}'s own government stations: the {official.basis}. It was{' '}
@@ -269,7 +288,7 @@ export default function CountryProfile({ code }: CountryProfileProps) {
               <BarRow label="WHO guideline" value={WHO_PM25_ANNUAL_GUIDELINE} max={maxBar} />
               {legalStandard !== null ? <BarRow label="National standard" value={legalStandard} max={maxBar} /> : null}
             </div>
-            {legalStandard === null ? (
+            {indexRead && legalStandard === null ? (
               <p className="cat-note">No national annual PM2.5 standard is published for {cc} in the catalogue.</p>
             ) : null}
           </>

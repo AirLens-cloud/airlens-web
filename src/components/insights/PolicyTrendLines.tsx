@@ -153,13 +153,14 @@ export default function PolicyTrendLines({
 
     // Where the government publishes its own station average, name the latest
     // year both exist — the estimate alone can miss a change the stations saw.
-    const measured = officialAnnualPm25(selectedCode)?.points.findLast((m) =>
+    const official = officialAnnualPm25(selectedCode)
+    const measured = official?.points.findLast((m) =>
       primary?.points.some((pt) => pt.year === m.year),
     )
     const estimated = primary?.points.find((pt) => pt.year === measured?.year)
 
     return {
-      years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, measured, estimated,
+      years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, official, measured, estimated,
       primaryYears: primary?.points.length ?? 0,
       primaryName: primary?.countryName ?? selectedCode,
       omitted: Math.max(0, withPoints.length - shown.length),
@@ -176,7 +177,7 @@ export default function PolicyTrendLines({
   }
 
   const {
-    years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, measured, estimated,
+    years, yMax, toX, toY, lines, bandRuns, bandYears, spreadYears, official, measured, estimated,
     primaryYears, primaryName, omitted,
   } = data
   // Years with a spread that no polygon could be built from — an isolated year
@@ -247,9 +248,13 @@ export default function PolicyTrendLines({
 
       <p className="ins-note">
         Every line is the same satellite-based estimate (WashU ACAG V6), weighted by where people live — not a station reading.
-        {measured && estimated
-          ? ` ${primaryName}'s own government stations averaged ${measured.pm25} ${unit} in ${measured.year}, against ${estimated.pm25.toFixed(1)} estimated here.`
-          : ''}
+        {official && measured && estimated ? (
+          <>
+            {` ${primaryName}'s own government stations averaged ${measured.pm25} ${unit} in ${measured.year}, against ${estimated.pm25.toFixed(1)} estimated here (source: `}
+            <a href={official.sourceUrl} target="_blank" rel="noopener noreferrer">{official.sourceName}</a>
+            {').'}
+          </>
+        ) : null}
         {bandYears > 0
           ? ` The shaded band is the p10–p90 range of ${primaryName}'s estimate: how far ground-station averages have sat from the satellite value where both exist, not how much the air varied within the country.`
           : ` No band is drawn: no two adjacent years in ${primaryName}'s series both published a range, and a single year cannot form one.`}

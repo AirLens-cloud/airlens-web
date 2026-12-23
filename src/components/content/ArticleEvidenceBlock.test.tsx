@@ -40,6 +40,7 @@ describe('ArticleEvidenceBlock', () => {
     const label = await screen.findByText(/satellite-based pm2\.5 — JP, 2023/i)
     expect(label.closest('[data-nature]')?.getAttribute('data-nature')).toBe('satellite-derived')
     expect(screen.getByText(/13\.4 µg\/m³ \(p10 11\.1 – p90 19\.4\)/)).toBeTruthy()
+    expect(screen.getByText(/could not be read/i)).toBeTruthy()
     expect(screen.queryByText(/measured|observed/i)).toBeNull()
   })
 
@@ -61,6 +62,17 @@ describe('ArticleEvidenceBlock', () => {
 
     render(<ArticleEvidenceBlock countryCode="ZZ" />)
 
-    expect(await screen.findByText(/no published air-quality panel or policy estimate/i)).toBeTruthy()
+    expect(await screen.findByText(/no yearly PM2\.5 or policy estimate is published for ZZ/i)).toBeTruthy()
+    expect(screen.queryByText(/could not be read/i)).toBeNull()
+  })
+
+  it('never calls a failed read "not published"', async () => {
+    vi.mocked(fetchCountrySeries).mockRejectedValue(new Error('panel down'))
+    vi.mocked(fetchCountryPolicyImpact).mockResolvedValue(null)
+
+    render(<ArticleEvidenceBlock countryCode="ZZ" />)
+
+    expect(await screen.findByText(/data linked to ZZ could not be read/i)).toBeTruthy()
+    expect(screen.queryByText(/is published for ZZ/i)).toBeNull()
   })
 })

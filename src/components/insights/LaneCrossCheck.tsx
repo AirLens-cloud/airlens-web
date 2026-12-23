@@ -3,7 +3,7 @@
  * inputs, shown side by side with the headline.
  *
  * This is the part of the 2026-08-26 re-estimation that has no equivalent in
- * the monorepo: three lanes (the ACAG ground-calibrated panel that produces the
+ * the monorepo: three lanes (the ACAG satellite-based panel that produces the
  * headline, CAMS EAC4 reanalysis, and raw ground stations) each estimate the
  * same country independently. Agreement across lanes is the strongest honest
  * claim this pipeline can make; disagreement is worth more than a single
@@ -95,7 +95,7 @@ export default function LaneCrossCheck({ impact, unit = 'µg/m³' }: LaneCrossCh
           <p className="ins-lane-detail">
             {impact?.panelSource === 'cams_eac4'
               ? 'CAMS EAC4 reanalysis — used as the headline where no calibrated satellite panel was available.'
-              : 'ACAG v6 satellite PM2.5, calibrated against ground anchors.'}
+              : 'ACAG V6 satellite-based PM2.5. Its level is adjusted to ground stations only in countries with enough years of station data.'}
           </p>
         </li>
 

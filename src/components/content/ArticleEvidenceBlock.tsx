@@ -36,6 +36,7 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
   const [resolvedFor, setResolvedFor] = useState<string | null>(null)
   const [panel, setPanel] = useState<CountryPanel | null>(null)
   const [policy, setPolicy] = useState<PolicyImpact | null>(null)
+  const [unread, setUnread] = useState(false)
 
   useEffect(() => {
     if (!countryCode) return
@@ -45,6 +46,7 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
         if (cancelled) return
         setPanel(panelResult.status === 'fulfilled' ? panelResult.value : null)
         setPolicy(policyResult.status === 'fulfilled' ? policyResult.value : null)
+        setUnread(panelResult.status === 'rejected' || policyResult.status === 'rejected')
         setResolvedFor(countryCode)
       },
     )
@@ -70,10 +72,15 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
 
       {state === 'loading' && <p className="content-evidence__loading t-caption">Loading linked evidence…</p>}
 
-      {state === 'ready' && !measured && !latestPoint && !policy && (
+      {state === 'ready' && unread && (
         <p className="content-evidence__withheld t-caption">
-          Withheld — no published air-quality panel or policy estimate resolved for {countryCode}, either because
-          none exists or because the read failed.
+          Some of the data linked to {countryCode} could not be read, so it may be missing here.
+        </p>
+      )}
+
+      {state === 'ready' && !unread && !measured && !latestPoint && !policy && (
+        <p className="content-evidence__withheld t-caption">
+          Withheld — no yearly PM2.5 or policy estimate is published for {countryCode}.
         </p>
       )}
 
