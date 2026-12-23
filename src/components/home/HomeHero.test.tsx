@@ -255,6 +255,15 @@ describe('HomeHero — reading source disclosure (readingCopy.ts)', () => {
     expect(action).toMatch(/^Consider limiting outdoor exertion and keeping windows closed\. This follows the city forecast \(60 µg\/m³, unhealthy\)/)
   })
 
+  it('says a stale reading is stale instead of giving advice on it', () => {
+    // Arrange / Act — moderate, but published 50h ago.
+    const { container } = renderHero(50 * 60 * 60 * 1000, true)
+    // Assert
+    expect(container.querySelector('.home-hero__action')?.textContent).toBe(
+      'Stale — published more than 48h ago, so it may not reflect the air now.',
+    )
+  })
+
   it('marks a stale CAMS secondary line with a trailing "· stale"', () => {
     // Arrange — the analysis primary is fresh, but its CAMS secondary is itself stale.
     const reading = analysisReading({

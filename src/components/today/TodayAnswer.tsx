@@ -22,8 +22,9 @@ export interface TodayAnswerProps {
    * reading. Surfaces that a "city" name can be a stand-in some distance
    * away, not the viewer's exact spot. */
   distanceKm: number | null
-  /** The level the sentence follows (`adviceLevel`) — above `tier` when the
-   * city forecast is worse, and then `adviceNote` says so. */
+  /** The level the sentence follows (`adviceLevel`): above `tier` when the
+   * city forecast is worse, `'unknown'` when no advice can be given. Either
+   * way `adviceNote` says so. */
   adviceTier: AqiTier
   adviceNote: string | null
 }

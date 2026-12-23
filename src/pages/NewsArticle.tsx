@@ -124,7 +124,7 @@ export default function NewsArticle({ slug }: NewsArticleProps) {
           <>
             <p className="content-summary__body t-body">{excerpt}</p>
             <p className="content-summary__caveat t-caveat">
-              These are the outlet's own opening words, cut short. AirLens did not write or check them.
+              These are the outlet's own opening words. AirLens did not write or check them.
             </p>
           </>
         ) : (

@@ -150,7 +150,7 @@ function articleBodyHtml(a: ArticleSeoInput, summary: string | null, ctx?: Artic
     parts.push(
       `<section aria-label="Excerpt from the original"><p><strong>From the original</strong></p>` +
         `<p>${escapeHtml(summary)}</p>` +
-        `<p><small>These are the outlet's own opening words, cut short. AirLens did not write or check them.</small></p></section>`,
+        `<p><small>These are the outlet's own opening words. AirLens did not write or check them.</small></p></section>`,
     )
   }
   // AirLens differentiation: the page carries our OWN data (PM2.5 trend + SDID
@@ -647,7 +647,7 @@ const INSIGHTS_FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: 'What is the panel-fit grade on a policy estimate?',
-    a: 'A letter from A to F for how much data the estimate rests on and how well the comparison held before the policy began. Lower grades mean a weaker footing. It is a separate scale from DQSS, which grades ground stations.',
+    a: 'A letter from A to F for how much data the estimate rests on and how well the comparison held before the policy began. No estimate is graded yet: the score counts ground stations, and the satellite panel behind these estimates does not record them. It is a separate scale from DQSS, which grades ground stations.',
   },
   {
     q: 'Where does the data come from?',
@@ -659,7 +659,7 @@ export function insightsPageSeo(): PageSeo {
   const canonicalUrl = `${CANONICAL_ORIGIN}/insights`
   const pageTitle = clamp(`Insights — Policy Impact on PM2.5 — ${SITE}`, 70)
   const description =
-    'Did the policy change the air? SDID causal estimates of air-quality policy effects across dozens of countries — ATT with a 95% confidence interval, a panel-fit grade, and the uncertainty kept visible.'
+    'Did the policy change the air? SDID causal estimates of air-quality policy effects across dozens of countries — ATT with a 95% confidence interval and the uncertainty kept visible.'
   const faqHtml = INSIGHTS_FAQS.map((f) => `<h2>${escapeHtml(f.q)}</h2><p>${escapeHtml(f.a)}</p>`).join('')
   const h1 = 'Insights — did the policy change the air?'
   return {

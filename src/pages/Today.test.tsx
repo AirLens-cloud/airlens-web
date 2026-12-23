@@ -160,7 +160,7 @@ describe('Today page', () => {
     openOnInsightTab()
     mockGeo()
     mockWeather()
-    mockGrid({ status: 'ready', pm25: 20, updatedAt: '2026-08-26T00:00:00Z', stale: false, distanceKm: 1 })
+    mockGrid({ status: 'ready', pm25: 20, updatedAt: new Date().toISOString(), stale: false, distanceKm: 1 })
     mockCams({ status: 'missing' })
     // Act
     const { getByText } = render(<Today />)
@@ -173,7 +173,7 @@ describe('Today page', () => {
     openOnInsightTab()
     mockGeo()
     mockWeather()
-    mockGrid({ status: 'ready', pm25: 8, updatedAt: '2026-08-26T00:00:00Z', stale: false, distanceKm: 1 })
+    mockGrid({ status: 'ready', pm25: 8, updatedAt: new Date().toISOString(), stale: false, distanceKm: 1 })
     mockCams(camsReady({ current: 60, tier: 'unhealthy', updatedAt: new Date().toISOString() }))
     // Act
     const { container, queryByText } = render(<Today />)
@@ -274,6 +274,22 @@ describe('Today page', () => {
     expect(camsWhySub?.textContent).toMatch(/^stale · forecast/)
     const camsEvidence = container.querySelectorAll('.today-evidence__cells .today-cell')[1]
     expect(camsEvidence?.textContent).toMatch(/· stale/)
+  })
+
+  it('answers "should I go out" from no stale reading', () => {
+    // Arrange — the only source is stale, and its level is one with a go-ahead sentence.
+    openOnInsightTab()
+    mockGeo()
+    mockWeather()
+    mockGrid({ status: 'missing' })
+    mockCams(camsReady({ stale: true }))
+    // Act
+    const { container } = render(<Today />)
+    // Assert
+    const answer = container.querySelector('.today-answer')
+    expect(answer?.querySelector('.today-answer__sentence')?.textContent).toBe('No current reading is available for this location.')
+    expect(answer?.textContent).toContain('it may not reflect the air now')
+    expect(container.querySelector('.today-what-next__general')?.textContent).toContain('No reading is available to base guidance on.')
   })
 
   it('renders a fresh CAMS-primary reading as ready — GRID missing, CAMS stale:false', () => {

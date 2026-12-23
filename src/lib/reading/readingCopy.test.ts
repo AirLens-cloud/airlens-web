@@ -175,8 +175,33 @@ describe('adviceLevel', () => {
     })
   })
 
-  it('ignores a worse forecast that is stale', () => {
-    expect(adviceLevel(readingReady({ ...good, secondary: secondaryReading({ ...hazardous, stale: true }) })).tier).toBe('good')
+  it.each([true, null])('ignores a worse forecast that is stale or of unknown age (stale: %s)', (stale) => {
+    expect(adviceLevel(readingReady({ ...good, secondary: secondaryReading({ ...hazardous, stale }) })).tier).toBe('good')
+  })
+
+  it('gives no advice from a stale headline, even when a fresh city forecast is worse', () => {
+    expect(
+      adviceLevel(readingReady({ ...good, stale: true, ageMs: 50 * 3_600_000, secondary: secondaryReading(hazardous) })),
+    ).toEqual({
+      tier: 'unknown',
+      note: 'Stale — published more than 48h ago, so it may not reflect the air now.',
+    })
+  })
+
+  it('gives no advice when the headline is only a faraway city’s forecast', () => {
+    // Without a grid value, Busan would fall back to Seoul's forecast.
+    expect(
+      adviceLevel(readingReady({ ...good, source: 'forecast', place: { label: 'Seoul', countryCode: 'KR', distanceKm: 325 } })),
+    ).toEqual({
+      tier: 'unknown',
+      note: 'The nearest city with a forecast is Seoul, 325 km away, so there is no advice for this place.',
+    })
+  })
+
+  it('follows a city-forecast headline when that city is near', () => {
+    expect(
+      adviceLevel(readingReady({ ...hazardous, source: 'forecast', place: { label: 'Riyadh', countryCode: 'SA', distanceKm: 4 } })),
+    ).toEqual({ tier: 'hazardous', note: null })
   })
 })
 
