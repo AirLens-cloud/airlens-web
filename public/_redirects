@@ -15,4 +15,10 @@
 # SPA shell. Must stay above the /* catch-all.
 /ko/*  /:splat  301
 /ko  /  301
+# /next/* — the redesigned screens (next.html), built next to the current site.
+# Written without .html: Pages answers /next.html with a 308 to /next.
+/next/*  /next  200
+# Pages itself drops the next line, because /index.html is answered with a
+# redirect to / (parseRedirects in cloudflare/workers-sdk: "always rejected").
+# So it does not hide assets/404.html, the answer to a missing file in /assets/.
 /*  /index.html  200

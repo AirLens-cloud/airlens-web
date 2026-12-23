@@ -50,6 +50,7 @@ As of 2026-12-15:
 | Path | What it is | Deploys to |
 |---|---|---|
 | `src/` | React 19 + Vite 8 + TypeScript single-page app, including the Three.js globe | Cloudflare Pages project `airlens` |
+| `src/next/` | The redesigned screens, being built next to the current ones. They have their own start page (`next.html`) and are served at `airlens.cloud/next` | Same Pages project |
 | `functions/` | Pages Functions: `today`, `insights`, `dispatch`, `blog/`, `news/`, `country/`, `data/`, dynamic sitemap, edge middleware | Same Pages project |
 | `workers/assistant/` | The air-quality interpretation assistant (`airlens-assistant`): Workers AI with Vectorize retrieval, guardrails, KV quota, rate limiting, chat logs to R2. See [`workers/assistant/README.md`](workers/assistant/README.md) | Cloudflare Worker (manual, see [Deploy](#deploy)) |
 | `workers/api/` | The application API (Worker `airlens-api`, D1 and KV), served at `airlens.cloud/api/*`. See [`workers/api/README.md`](workers/api/README.md) | Cloudflare Worker (CI on push to `main`, see [Deploy](#deploy)) |

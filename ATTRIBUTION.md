@@ -60,11 +60,14 @@ constitutes redistribution:
 |---|---|---|
 | Crimson Pro (variable, Latin subset) | Copyright 2018 The Crimson Pro Project Authors | `public/fonts/crimson-pro/{LICENSE.md,OFL.txt}` |
 | Overused Grotesk (subset) | Copyright (c) 2023-2025, Bao Nguyen/RandomMaerks | `public/fonts/observatory/{LICENSE.md,OFL.txt}` |
+| Wanted Sans 1.0.3 (variable, as released) | Copyright 2024 The Wanted Sans Project Authors; Copyright (c) 2024 Wanted Lab, Inc., with Reserved Font Name Wanted Sans Variable | `public/fonts/wanted-sans/{LICENSE.md,OFL.txt}` |
 
-Both are shipped as **subsets**, i.e. Modified Versions under the OFL. Neither
-upstream copyright line carries a Reserved Font Name clause (checked 2026-09-04),
-so neither has to be renamed — the answer differs per family, so re-check before
-subsetting a new one.
+Crimson Pro and Overused Grotesk are shipped as **subsets**, i.e. Modified
+Versions under the OFL. Neither upstream copyright line carries a Reserved Font
+Name clause (checked 2026-09-04), so neither has to be renamed — the answer
+differs per family, so re-check before subsetting a new one. Wanted Sans is the
+opposite case: its name is reserved, so its official files are shipped unchanged
+and must not be cut or converted under that name.
 
 ## Assets whose provenance is not yet recorded
 

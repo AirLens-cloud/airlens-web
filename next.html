@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <!-- Start page of the redesigned screens (src/next). Built next to index.html
+       and served at /next; the two switch places on the day the redesign opens. -->
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#f5f8f8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>AirLens</title>
+    <meta name="description" content="AirLens shows the air where you are, and tells you where the value came from." />
+    <!-- noindex until these screens replace the current ones. Until then the
+         page names itself, not the current front page, as its own original. -->
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://airlens.cloud/next" />
+
+    <!-- functions/_lib/render.ts rewrites these per page once this file is the
+         site's index.html. HTMLRewriter only changes tags that already exist,
+         so none of them may be dropped. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AirLens" />
+    <meta property="og:title" content="AirLens" />
+    <meta property="og:description" content="AirLens shows the air where you are, and tells you where the value came from." />
+    <meta property="og:url" content="https://airlens.cloud/next" />
+    <meta property="og:image" content="https://airlens.cloud/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AirLens" />
+    <meta name="twitter:description" content="AirLens shows the air where you are, and tells you where the value came from." />
+    <meta name="twitter:image" content="https://airlens.cloud/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://airlens.cloud/#organization",
+            "name": "AirLens",
+            "url": "https://airlens.cloud",
+            "logo": "https://airlens.cloud/icon-512.png",
+            "description": "Air quality you can check — current PM2.5 from NOAA and Copernicus models, city forecasts, and SDID estimates of what clean-air policies changed, each with its source."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://airlens.cloud/#website",
+            "name": "AirLens",
+            "url": "https://airlens.cloud",
+            "publisher": { "@id": "https://airlens.cloud/#organization" }
+          }
+        ]
+      }
+    </script>
+
+    <!-- Piece 90 holds the Latin letters, digits and units every page needs.
+         The browser fetches the Korean pieces only when a page uses them. -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/wanted-sans/woff2/WantedSansVariable.split.90.woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts/wanted-sans/WantedSansVariable.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/next/main.tsx"></script>
+  </body>
+</html>

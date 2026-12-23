@@ -1,0 +1,109 @@
+/* What every redesigned screen starts from: reset, type, focus and motion. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--nx-bar-room); /* the header can lie over the top */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-family: 'Wanted Sans Variable', system-ui, sans-serif;
+  font-size: var(--nx-fs-body);
+  font-weight: 450;
+  line-height: 1.6;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 560;
+  line-height: 1.08;
+  letter-spacing: -0.034em;
+  text-wrap: balance;
+}
+
+/* Korean breaks lines between words, never inside one. */
+html[lang='ko'] body {
+  letter-spacing: -0.018em;
+  word-break: keep-all;
+}
+
+/* :where() adds no weight, so a heading with spacing of its own keeps it. */
+:where(html[lang='ko']) :is(h1, h2, h3) {
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+/* Gold alone is too pale to see on paper, so a thin ink ring sits inside it. */
+:focus-visible {
+  outline: 3px solid var(--nx-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--nx-ink);
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+main {
+  flex: 1;
+}
+
+/* The skip link moves focus here; a ring around the whole screen says nothing. */
+main:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
