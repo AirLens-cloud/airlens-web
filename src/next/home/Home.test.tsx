@@ -65,11 +65,13 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  Element.prototype.scrollIntoView = vi.fn()
   useLang.setState({ lang: 'en' })
 })
 
 afterEach(() => {
   cleanup()
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -134,6 +136,19 @@ describe('First screen', () => {
     expect(sky()).toContain('of 8.')
   })
 
+  it('keeps the picked value when the rough place comes in after it', () => {
+    // A reader who has been here before starts from the city of the last visit.
+    open(analysis(8), forecast(60), { approx: { status: 'pending' } })
+    fireEvent.click(radio(/City forecast/))
+    act(() => useLocationChoiceStore.setState({ approx: { status: 'failed' } }))
+    expect(radio(/City forecast/).checked).toBe(true)
+    cleanup()
+    // And one who has not can pick as well.
+    open(analysis(8), forecast(60), { choice: null, approx: { status: 'failed' } })
+    fireEvent.click(radio(/City forecast/))
+    expect(radio(/City forecast/).checked).toBe(true)
+  })
+
   it('leads with the forecast where there is no analysis, and names its city', () => {
     open(MISSING, forecast(20, 'Incheon', 27.4))
     expect(sky()).toContain('of 20.')
@@ -145,10 +160,26 @@ describe('First screen', () => {
     expect(meaning()).toContain('ModerateMost people can go about their day outside.This model')
   })
 
-  it('gives no advice on an old value', () => {
+  it('leads with the forecast where the nearest analysis is from too far away', () => {
+    const far = { ...analysis(3), distanceKm: 250 } as TodayGridState
+    open(far, forecast(60))
+    expect(sky()).toContain('of 60.')
+    expect(reads()).toEqual([
+      '60 µg/m³City forecast made 5 hours ago',
+      '– µg/m³Model analysis None within 100 km',
+    ])
+    cleanup()
+    open(far, MISSING)
+    expect(screen.getByRole('alert').textContent).toContain('We could not load the air in Seoul.')
+  })
+
+  it('gives no advice on an old value, but still says what the other one is', () => {
     open(analysis(8, 60), forecast(60))
     expect(reads()[0]).toContain('3 days ago')
-    expect(meaning()).toContain('GoodThis value is old. The air may be different now.This model')
+    expect(meaning()).toBe(
+      'GoodThis value is old. The air may be different now.' +
+        'The city forecast says 60, unhealthy. This model gives no range or quality score.',
+    )
   })
 
   it('says why a value is missing', () => {
@@ -180,6 +211,11 @@ describe('First screen', () => {
     open({ ...analysis(15_868), plausibility } as TodayGridState, MISSING)
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(screen.getByRole('alert').textContent).toMatch(/^The value here is off our scale\D+$/)
+    cleanup()
+    // Nor does it call the day a fine one because the other value is low.
+    open({ ...analysis(15_868), plausibility } as TodayGridState, forecast(8))
+    expect(reads()[1]).toBe('– µg/m³Model analysis Off our scale, so not used')
+    expect(meaning()).toMatch(/^GoodThe other model is off the top of our scale\. Check a local source/)
   })
 
   it('reads the same in Korean', () => {
@@ -210,7 +246,9 @@ describe('Another place on the first screen', () => {
   it('leads from the city in the question to the search', async () => {
     open(analysis(8), MISSING)
     await act(async () => press('Seoul'))
-    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Find your city' }))
+    const field = screen.getByRole('combobox', { name: 'Find your city' })
+    expect(document.activeElement).toBe(field)
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([field])
     expect(screen.getByRole('status').textContent).toBe('Loading the cities…')
   })
 
@@ -224,6 +262,9 @@ describe('Another place on the first screen', () => {
     expect(quick().map((city) => city.textContent)).toEqual(['Seoul', 'Tokyo', 'London', 'Cairo'])
     // The keyboard goes on from where it was.
     expect(document.activeElement).toBe(quick()[1])
+    // The second press of a double click lands on the city that moved up.
+    fireEvent.click(quick()[1], { detail: 2 })
+    expect(question()).toBe('Can you see Delhi today?')
   })
 
   it('goes to where the reader is, when asked to', () => {

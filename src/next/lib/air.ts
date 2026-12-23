@@ -37,6 +37,9 @@ export type Estimates = Record<Model, Estimate | Silence>
 
 function analysisHere({ reading, grid }: UsePrimaryReadingResult): Estimate | Silence {
   if (reading.status === 'ready' && reading.source === 'analysis') {
+    // Cells above 1,000 come empty, so there can be a hole over the worst smoke,
+    // and the nearest value is then one from clean air far away.
+    if ((reading.place.distanceKm ?? 0) > ADVICE_RADIUS_KM) return 'too-far'
     const { pm25, tier, ageMs, stale, dqss } = reading
     return { pm25, tier, ageMs, stale, quality: dqss.available ? dqss.value : undefined }
   }
@@ -107,29 +110,42 @@ const ADVICE: Record<Estimate['tier'], Both> = {
  * What to do about the value shown. A second model can raise the advice but never
  * talk a warning down, and an old value gets none: it would be about another day.
  */
-export function adviseOn(shown: Estimate, other: Estimate | null): Both {
+export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
   if (shown.stale) {
     return [
       'This value is old. The air may be different now.',
       '오래된 값입니다. 지금 공기와 다를 수 있습니다.',
     ]
   }
-  const higher = other && !other.stale && TIER_RANK[other.tier] > TIER_RANK[shown.tier]
-  return ADVICE[higher ? other.tier : shown.tier]
+  // Not a value we can use, but no reason to call it a fine day either.
+  if (other === 'beyond-scale') {
+    return [
+      'The other model is off the top of our scale. Check a local source before you go out.',
+      '다른 모델의 값은 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+    ]
+  }
+  const second = known(other)
+  const higher = second && !second.stale && TIER_RANK[second.tier] > TIER_RANK[shown.tier]
+  return ADVICE[higher ? second.tier : shown.tier]
 }
 
 /** How far the other model is from the value shown. */
 export function compare(shown: Estimate, other: Estimate | null, otherModel: Model): Both | null {
-  if (!other || other.stale || shown.stale) return null
+  if (!other || other.stale) return null
   if (other.tier !== shown.tier) {
     const [en, ko] = MODEL_NAMES[otherModel]
     const [level, levelKo] = LEVEL_NAMES[other.tier]
     const value = writeValue(other.pm25)
+    // An old value comes without advice.
+    const [advice, adviceKo] = shown.stale
+      ? ['', '']
+      : [' The advice follows the higher of the two.', ' 조언은 둘 중 높은 쪽을 따릅니다.']
     return [
-      `The ${en.toLowerCase()} says ${value}, ${level.toLowerCase()}. The advice follows the higher of the two.`,
-      `${ko}${particle(ko, '은', '는')} ${value}, ‘${levelKo}’입니다. 조언은 둘 중 높은 쪽을 따릅니다.`,
+      `The ${en.toLowerCase()} says ${value}, ${level.toLowerCase()}.${advice}`,
+      `${ko}${particle(ko, '은', '는')} ${value}, ‘${levelKo}’입니다.${adviceKo}`,
     ]
   }
+  if (shown.stale) return null
   const { diff, agree } = computeSourceAgreement(shown.pm25, other.pm25)!
   if (agree) {
     return ['The two models are within 5 of each other.', '두 모델의 차이가 5 이하입니다.']

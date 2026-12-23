@@ -29,12 +29,18 @@ export function countryNames(code: string): string[] {
   return /^[A-Z]{2}$/.test(code) ? REGIONS.map((names) => names.of(code) ?? code) : []
 }
 
+/** "UK", "영국": how a country is written next to its city. */
+export function countryName(code: string): Both {
+  const [en = '', , ko = ''] = countryNames(code)
+  return [en, ko]
+}
+
 /** The city with its country: "Tokyo, Japan", "일본 도쿄". */
 export function fullName(location: ResolvedLocation): Both | null {
   const city = cityOf(location)
   const code = COUNTRY.exec(location.label)?.[1]
   if (!city || !code) return city
-  const [en, , ko] = countryNames(code)
+  const [en, ko] = countryName(code)
   // Hong Kong is not in Hong Kong.
   return [
     en === city[0] ? en : `${city[0]}, ${en}`,

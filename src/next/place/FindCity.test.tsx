@@ -92,6 +92,14 @@ describe('City search', () => {
     expect(names()).toEqual(found)
   })
 
+  it('puts the cities with that name before those of a country with it', async () => {
+    vi.mocked(loadCityCatalog).mockResolvedValue([city('Delhi', 'IN'), city('Incheon', 'KR')])
+    await open()
+    await type('인') // 인천, and 인도
+    expect(names()).toEqual(['Incheon', 'Delhi'])
+    expect(marked()).toBe('Incheon')
+  })
+
   it('is used with the keyboard alone', async () => {
     render(<FindCity onPick={onPick} />)
     await act(async () => void press('ArrowDown'))
@@ -149,13 +157,25 @@ describe('City search', () => {
     expect(field().value).toBe('seo')
     press('Escape')
     expect(field().value).toBe('')
+    // The match of the query that is gone is not the choice for Enter any more.
+    press('ArrowDown')
+    expect(names()).toHaveLength(5)
+    expect(marked()).toBeNull()
   })
 
-  it('closes when the reader goes elsewhere', async () => {
+  it('closes when the reader goes elsewhere, and opens with nothing marked', async () => {
     await open()
+    press('ArrowDown')
+    press('ArrowDown')
     fireEvent.blur(field())
     expect(names()).toEqual([])
     expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(field())
+    expect(marked()).toBeNull()
+    // Another press on the open field changes nothing.
+    press('ArrowDown')
+    fireEvent.click(field())
+    expect(marked()).toBe('Busan')
   })
 
   it('says so when no city matches', async () => {

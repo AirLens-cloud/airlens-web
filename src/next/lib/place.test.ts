@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LocationSource } from '../../lib/location/resolveLocation'
-import { askAbout, cityOf, countryNames, fullName } from './place'
+import { askAbout, cityOf, countryName, countryNames, fullName } from './place'
 
 const at = (label: string, source: LocationSource = 'search') => ({ lat: 0, lon: 0, label, source })
 
@@ -39,8 +39,10 @@ describe('fullName', () => {
 
 it('knows a country by its short and its long name, in both languages', () => {
   expect(countryNames('GB')).toEqual(['UK', 'United Kingdom', '영국', '영국'])
+  expect(countryName('GB')).toEqual(['UK', '영국'])
   // A forecast with a broken code must not take the screen down.
   expect(countryNames('')).toEqual([])
+  expect(countryName('')).toEqual(['', ''])
 })
 
 describe('askAbout', () => {

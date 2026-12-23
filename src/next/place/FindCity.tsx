@@ -2,13 +2,22 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { filterCities, loadCityCatalog, type WeatherCity } from '../../lib/cityCatalog'
 import { useLang, useT } from '../lib/lang'
-import { cityName, countryNames } from '../lib/place'
+import { cityName, countryName, countryNames } from '../lib/place'
 import './find.css'
 
 interface FindCityProps {
   onPick: (city: WeatherCity) => void
   /** The field, for a button elsewhere that leads to it. */
   ref?: Ref<HTMLInputElement>
+}
+
+/** By name first and then by country: "인" is Incheon (인천) before it is India (인도). */
+function search(cities: WeatherCity[], query: string): WeatherCity[] {
+  const named = filterCities(cities, query)
+  const others = cities
+    .filter((city) => !named.includes(city))
+    .map((city) => ({ ...city, aliases: countryNames(city.countryCode) }))
+  return [...named, ...filterCities(others, query)]
 }
 
 /**
@@ -31,15 +40,10 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
 
   const cities = useMemo(() => {
     if (typeof all === 'string') return []
-    const named = (city: WeatherCity) => cityName(city.name)[lang === 'ko' ? 1 : 0]
-    return all
-      .map((city) => ({
-        ...city,
-        aliases: [...(city.aliases ?? []), ...countryNames(city.countryCode)],
-      }))
-      .sort((a, b) => named(a).localeCompare(named(b), lang))
+    const written = (city: WeatherCity) => cityName(city.name)[lang === 'ko' ? 1 : 0]
+    return [...all].sort((a, b) => written(a).localeCompare(written(b), lang))
   }, [all, lang])
-  const found = open ? filterCities(cities, query) : []
+  const found = open ? search(cities, query) : []
   const marked = found[at]
 
   useEffect(() => {
@@ -47,7 +51,10 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
     active.current?.scrollIntoView({ block: 'nearest' })
   }, [at, query])
 
-  function show() {
+  function show(text: string) {
+    // The best match is marked for Enter. Without a query there is none, and a
+    // mark from before the list was closed would be out of sight.
+    if (!open || text !== query) setAt(text.trim() ? 0 : -1)
     setOpen(true)
     if (all !== 'unasked' && all !== 'failed') return
     setAll('loading')
@@ -56,7 +63,6 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
 
   function pick(city: WeatherCity) {
     setQuery('')
-    setAt(-1)
     setOpen(false)
     // Takes the phone's keyboard away, which covers what was just picked.
     if (touch && document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -71,7 +77,7 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
       event.preventDefault()
       const next = at + (event.key === 'ArrowDown' ? 1 : -1)
       if (open) setAt(Math.min(Math.max(next, 0), found.length - 1))
-      else show()
+      else show(query)
     } else if (event.key === 'Enter' && marked) {
       event.preventDefault()
       pick(marked)
@@ -101,12 +107,10 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
         spellCheck={false}
         enterKeyHint="go"
         value={query}
-        onClick={show}
+        onClick={() => show(query)}
         onChange={(event) => {
           setQuery(event.target.value)
-          // The best match is marked for Enter. Without a query there is none.
-          setAt(event.target.value.trim() ? 0 : -1)
-          show()
+          show(event.target.value)
         }}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
@@ -133,7 +137,7 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
               onClick={() => pick(city)}
             >
               {t(...cityName(city.name))}
-              <small>{countryNames(city.countryCode)[lang === 'ko' ? 2 : 0]}</small>
+              <small>{t(...countryName(city.countryCode))}</small>
             </button>
           ))}
         </div>

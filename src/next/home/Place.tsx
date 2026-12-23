@@ -63,8 +63,13 @@ export default function Place({ search }: { search: Ref<HTMLInputElement> }) {
           .slice(0, 4)
           .map((city, i) => (
             // Keyed by position: a city leaves the row when it is pressed, and
-            // the keyboard's focus must not leave with it.
-            <button key={i} type="button" onClick={() => selectCity(city)}>
+            // the keyboard's focus must not leave with it. The second press of a
+            // double click would be on the city that took its place.
+            <button
+              key={i}
+              type="button"
+              onClick={(event) => event.detail < 2 && selectCity(city)}
+            >
               {t(...cityName(city.name))}
             </button>
           ))}

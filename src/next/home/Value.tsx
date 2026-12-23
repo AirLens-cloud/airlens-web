@@ -145,7 +145,7 @@ export default function Value({ said, lead, model, onPick, city }: ValueProps) {
             <p className="nx-level" data-level={shown.tier}>
               {t(...LEVEL_NAMES[shown.tier])}
             </p>
-            <p className="nx-answer">{t(...adviseOn(shown, other))}</p>
+            <p className="nx-answer">{t(...adviseOn(shown, said[otherModel]))}</p>
             <p>
               {difference && `${t(...difference)} `}
               {t(...writeDoubt(shown))}

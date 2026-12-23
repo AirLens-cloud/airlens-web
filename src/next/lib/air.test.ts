@@ -78,7 +78,9 @@ describe('estimatesHere', () => {
     expect(smoke.analysis).toBe('beyond-scale')
   })
 
-  it('takes no forecast from a city too far away to tell', () => {
+  it('takes no value from too far away to tell', () => {
+    expect(known(here({ ...analysis, distanceKm: 100 }, forecast).analysis)).not.toBeNull()
+    expect(here({ ...analysis, distanceKm: 101 }, forecast).analysis).toBe('too-far')
     expect(known(here(analysis, { ...forecast, distanceKm: 100 }).forecast)).not.toBeNull()
     expect(here(analysis, { ...forecast, distanceKm: 101 }).forecast).toBe('too-far')
     expect(here({ status: 'missing' }, { ...forecast, distanceKm: 101 }).forecast).toBe('too-far')
@@ -110,16 +112,24 @@ describe('adviseOn', () => {
     const higher = ['Consider limiting time outside.', '밖에 있는 시간을 줄이는 편이 좋습니다.']
     expect(adviseOn(estimate(8), estimate(60))).toEqual(higher)
     expect(adviseOn(estimate(60), estimate(8))).toEqual(higher)
-    expect(adviseOn(estimate(60), null)).toEqual(higher)
+    expect(adviseOn(estimate(60), 'failed')).toEqual(higher)
   })
 
   it('does not listen to an old value', () => {
     expect(adviseOn(estimate(8), estimate(60, { stale: true }))).toEqual(
-      adviseOn(estimate(8), null),
+      adviseOn(estimate(8), 'too-far'),
     )
     expect(adviseOn(estimate(8, { stale: true }), estimate(60))[0]).toBe(
       'This value is old. The air may be different now.',
     )
+  })
+
+  it('calls no day fine while the other value is off the scale', () => {
+    expect(adviseOn(estimate(8), 'beyond-scale')).toEqual([
+      'The other model is off the top of our scale. Check a local source before you go out.',
+      '다른 모델의 값은 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+    ])
+    expect(adviseOn(estimate(8, { stale: true }), 'beyond-scale')[0]).toMatch(/^This value is old/)
   })
 })
 
@@ -148,7 +158,14 @@ describe('compare', () => {
   it('compares nothing with an old value, or with none', () => {
     expect(compare(estimate(8), null, 'forecast')).toBeNull()
     expect(compare(estimate(8), estimate(60, { stale: true }), 'forecast')).toBeNull()
-    expect(compare(estimate(8, { stale: true }), estimate(60), 'forecast')).toBeNull()
+    expect(compare(estimate(8, { stale: true }), estimate(9), 'forecast')).toBeNull()
+  })
+
+  it('still names a new value on another level next to an old one', () => {
+    expect(compare(estimate(8, { stale: true }), estimate(60), 'forecast')).toEqual([
+      'The city forecast says 60, unhealthy.',
+      '도시 예보는 60, ‘나쁨’입니다.',
+    ])
   })
 })
 

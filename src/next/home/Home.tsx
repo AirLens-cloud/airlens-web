@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { usePrimaryReading } from '../../hooks/usePrimaryReading'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
-import type { ResolvedLocation } from '../../lib/location/resolveLocation'
+import type { LocationChoice } from '../../store/locationChoiceStore'
 import { estimatesHere, known, writeValue, type Model } from '../lib/air'
 import { useT } from '../lib/lang'
 import { askAbout } from '../lib/place'
@@ -16,14 +16,17 @@ import './home.css'
 export default function Home() {
   const t = useT()
   const now = useNow()
-  const { location } = useResolvedLocation()
+  const { location, choice } = useResolvedLocation()
   const primary = usePrimaryReading(location, now)
   const said = estimatesHere(primary, now)
-  // Which model leads is decided once for the whole site (DESIGN.md §8).
-  const lead = primary.reading.status === 'ready' ? primary.reading.source : 'analysis'
-  // Another place starts from its own leading value.
-  const [picked, pick] = useState<{ location: ResolvedLocation | null; model: Model }>()
-  const model = picked?.location === location ? picked.model : lead
+  // Which model leads is decided once for the whole site (DESIGN.md §8). Where its
+  // value is from too far away, the other one leads.
+  const first = primary.reading.status === 'ready' ? primary.reading.source : 'analysis'
+  const lead = said[first] === 'too-far' && known(said.forecast) ? 'forecast' : first
+  // Another place starts from its own leading value. `location` cannot tell: it is
+  // a new object once the rough place is in, even if the reader is elsewhere.
+  const [picked, pick] = useState<{ choice: LocationChoice | null; model: Model }>()
+  const model = picked?.choice === choice ? picked.model : lead
   const pm25 = known(said[model])?.pm25 ?? null
 
   const question = useRef<HTMLDivElement>(null)
@@ -60,6 +63,8 @@ export default function Home() {
                 title={t('Change city', '도시 바꾸기')}
                 onClick={() => {
                   search.current?.focus()
+                  // Safari is content with a part of it in view.
+                  search.current?.scrollIntoView({ block: 'nearest' })
                   // The focus alone does not open the list, a press does.
                   search.current?.click()
                 }}
@@ -85,7 +90,7 @@ export default function Home() {
           said={said}
           lead={lead}
           model={model}
-          onPick={(chosen) => pick({ location, model: chosen })}
+          onPick={(chosen) => pick({ choice, model: chosen })}
           city={city}
         />
         <Place search={search} />
