@@ -1,21 +1,85 @@
-/** Which PM2.5 value the redesigned screens show, and how they write it. */
+/** What the two models say about the air here, and how the screens write it. */
+import type { TodayCamsState } from '../../hooks/useTodayCams'
+import type { UsePrimaryReadingResult } from '../../hooks/usePrimaryReading'
 import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
-import type { PrimaryReading, PrimaryReadingReady } from '../../lib/reading/resolvePrimaryReading'
-import { tierFromPm25 } from '../../lib/reading/tier'
+import {
+  ageAt,
+  type PrimaryReadingReady,
+  type ReadingSource,
+} from '../../lib/reading/resolvePrimaryReading'
+import { TIER_RANK, tierFromPm25 } from '../../lib/reading/tier'
+import { computeSourceAgreement } from '../../lib/today/sourceAgreement'
 import type { Both, Lang } from './lang'
+import { particle } from './place'
 
-/**
- * The reading, unless it is for somewhere else: without an analysis, all there
- * is may be the forecast of a faraway city. Drawn as if it were the air here, it
- * could clear the sky over a town in smoke.
- */
-export function readingHere(reading: PrimaryReading): PrimaryReading {
-  const elsewhere =
-    reading.status === 'ready' && (reading.place.distanceKm ?? 0) > ADVICE_RADIUS_KM
-  return elsewhere ? { status: 'unavailable' } : reading
+export type Model = ReadingSource
+
+/** One model's value for this place. */
+export interface Estimate {
+  pm25: number
+  tier: PrimaryReadingReady['tier']
+  /** `null` when the model does not say when it ran. */
+  ageMs: number | null
+  stale: boolean
+  /** The city a forecast was made for, and how far away it is. */
+  city?: string
+  km?: number
+  /** Eight times out of ten the value is in here, where a model says so. */
+  range?: [low: number, high: number]
+  /** 0 to 100, where a model says so. */
+  quality?: number
 }
 
-export const LEVEL_NAMES: Record<PrimaryReadingReady['tier'], Both> = {
+/** Why a model says nothing about this place. */
+export type Silence = 'loading' | 'failed' | 'beyond-scale' | 'too-far'
+
+export type Estimates = Record<Model, Estimate | Silence>
+
+function analysisHere({ reading, grid }: UsePrimaryReadingResult): Estimate | Silence {
+  if (reading.status === 'ready' && reading.source === 'analysis') {
+    // Cells above 1,000 come empty, so there can be a hole over the worst smoke,
+    // and the nearest value is then one from clean air far away.
+    if ((reading.place.distanceKm ?? 0) > ADVICE_RADIUS_KM) return 'too-far'
+    const { pm25, tier, ageMs, stale, dqss } = reading
+    return { pm25, tier, ageMs, stale, quality: dqss.available ? dqss.value : undefined }
+  }
+  if (grid.status === 'loading') return 'loading'
+  return grid.status === 'ready' ? 'beyond-scale' : 'failed'
+}
+
+function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Silence {
+  if (cams.status !== 'ready') return cams.status === 'loading' ? 'loading' : 'failed'
+  // Drawn as if it were the air here, the value of a faraway city could clear
+  // the sky over a town in smoke.
+  if (cams.distanceKm > ADVICE_RADIUS_KM) return 'too-far'
+  const { p10, p90 } = cams.series24h[0] ?? {}
+  return {
+    pm25: cams.current,
+    tier: cams.tier,
+    ageMs: ageAt(cams.updatedAt, nowMs),
+    // An unknown age may be an old one.
+    stale: cams.stale !== false,
+    city: cams.cityName,
+    km: cams.distanceKm,
+    range: p10 != null && p90 != null ? [p10, p90] : undefined,
+  }
+}
+
+/** Both models' values for this place. Neither waits for the other. */
+export function estimatesHere(from: UsePrimaryReadingResult, nowMs: number): Estimates {
+  return { analysis: analysisHere(from), forecast: forecastHere(from.cams, nowMs) }
+}
+
+/** The estimate, if there is one. */
+export const known = (said: Estimate | Silence): Estimate | null =>
+  typeof said === 'string' ? null : said
+
+export const MODEL_NAMES: Record<Model, Both> = {
+  analysis: ['Model analysis', '모델 분석'],
+  forecast: ['City forecast', '도시 예보'],
+}
+
+export const LEVEL_NAMES: Record<Estimate['tier'], Both> = {
   good: ['Good', '좋음'],
   moderate: ['Moderate', '보통'],
   usg: ['Unhealthy for sensitive groups', '민감군 주의'],
@@ -23,6 +87,93 @@ export const LEVEL_NAMES: Record<PrimaryReadingReady['tier'], Both> = {
   'very-unhealthy': ['Very unhealthy', '매우 나쁨'],
   hazardous: ['Hazardous', '위험'],
   unknown: ['Unknown', '알 수 없음'],
+}
+
+/** General guidance, worded as an offer and never as medical advice. */
+const ADVICE: Record<Estimate['tier'], Both> = {
+  good: ['A fine time to be outside.', '밖에서 시간을 보내기 좋습니다.'],
+  moderate: ['Most people can go about their day outside.', '대부분은 평소처럼 지내도 됩니다.'],
+  usg: [
+    'Most people can still go outside. Take it easier if dust affects you.',
+    '대부분은 외출해도 됩니다. 먼지에 민감하다면 무리하지 마세요.',
+  ],
+  unhealthy: ['Consider limiting time outside.', '밖에 있는 시간을 줄이는 편이 좋습니다.'],
+  'very-unhealthy': [
+    'Consider staying indoors where possible.',
+    '되도록 실내에 머무는 편이 좋습니다.',
+  ],
+  hazardous: ['Consider avoiding outdoor exposure.', '바깥 활동을 피하는 편이 좋습니다.'],
+  unknown: ['', ''],
+}
+
+/**
+ * What to do about the value shown. A second model can raise the advice but never
+ * talk a warning down, and an old value gets none: it would be about another day.
+ */
+export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
+  if (shown.stale) {
+    return [
+      'This value is old. The air may be different now.',
+      '오래된 값입니다. 지금 공기와 다를 수 있습니다.',
+    ]
+  }
+  // Not a value we can use, but no reason to call it a fine day either.
+  if (other === 'beyond-scale') {
+    return [
+      'The other model is off the top of our scale. Check a local source before you go out.',
+      '다른 모델의 값은 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+    ]
+  }
+  const second = known(other)
+  const higher = second && !second.stale && TIER_RANK[second.tier] > TIER_RANK[shown.tier]
+  return ADVICE[higher ? second.tier : shown.tier]
+}
+
+/** How far the other model is from the value shown. */
+export function compare(shown: Estimate, other: Estimate | null, otherModel: Model): Both | null {
+  if (!other || other.stale) return null
+  if (other.tier !== shown.tier) {
+    const [en, ko] = MODEL_NAMES[otherModel]
+    const [level, levelKo] = LEVEL_NAMES[other.tier]
+    const value = writeValue(other.pm25)
+    // An old value comes without advice.
+    const [advice, adviceKo] = shown.stale
+      ? ['', '']
+      : [' The advice follows the higher of the two.', ' 조언은 둘 중 높은 쪽을 따릅니다.']
+    return [
+      `The ${en.toLowerCase()} says ${value}, ${level.toLowerCase()}.${advice}`,
+      `${ko}${particle(ko, '은', '는')} ${value}, ‘${levelKo}’입니다.${adviceKo}`,
+    ]
+  }
+  if (shown.stale) return null
+  const { diff, agree } = computeSourceAgreement(shown.pm25, other.pm25)!
+  if (agree) {
+    return ['The two models are within 5 of each other.', '두 모델의 차이가 5 이하입니다.']
+  }
+  const apart = Math.round(diff)
+  return [
+    `The two models are ${apart} apart but on the same level.`,
+    `두 모델이 ${apart}만큼 다르지만 등급은 같습니다.`,
+  ]
+}
+
+/** How wrong the value may be, or that its model does not say (DESIGN.md §4). */
+export function writeDoubt({ range, quality }: Estimate): Both {
+  if (range) {
+    const [low, high] = range.map(writeValue)
+    return [
+      `Eight times out of ten it is between ${low} and ${high}.`,
+      `열 번 중 여덟 번은 ${low}에서 ${high} 사이입니다.`,
+    ]
+  }
+  if (quality !== undefined) {
+    const score = Math.round(quality)
+    return [`Data quality: ${score} out of 100.`, `자료 품질은 100점 중 ${score}점입니다.`]
+  }
+  return [
+    'This model gives no range or quality score.',
+    '이 모델은 값의 범위나 품질 점수를 주지 않습니다.',
+  ]
 }
 
 /** Whole numbers, with one decimal below ten, where it still says something. */

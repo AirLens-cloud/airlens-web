@@ -184,6 +184,25 @@ describe('useResolvedLocation', () => {
     expect(result.current.requesting).toBe(false)
   })
 
+  it('a city picked while the browser is still looking stays, whatever the browser answers', async () => {
+    // Arrange
+    const { getApproxLocation } = await import('../lib/geo/approxLocation')
+    vi.mocked(getApproxLocation).mockResolvedValue(null)
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } })
+    const { result } = renderHook(() => useResolvedLocation())
+    act(() => result.current.requestGeolocation())
+    const [found, refused] = getCurrentPosition.mock.calls[0]
+    // Act
+    act(() => result.current.selectCity(TOKYO))
+    // Assert
+    expect(result.current.requesting).toBe(false)
+    act(() => found({ coords: { latitude: 37.1, longitude: 127.3 } }))
+    expect(result.current.location?.label).toBe('Tokyo, JP')
+    act(() => refused())
+    expect(result.current.denied).toBe(false)
+  })
+
   it('requestGeolocation without navigator.geolocation support sets denied immediately (no crash)', async () => {
     // Arrange
     const { getApproxLocation } = await import('../lib/geo/approxLocation')

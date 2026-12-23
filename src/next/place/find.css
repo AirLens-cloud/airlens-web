@@ -1,0 +1,82 @@
+/* The city search. Its list opens upwards: the field stands near the bottom. */
+.nx-find {
+  position: relative;
+}
+
+.nx-find > svg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  width: 20px;
+  height: 20px;
+  margin-block: auto;
+  fill: none;
+  stroke: var(--nx-paper);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.nx-find input {
+  display: block;
+  width: 100%;
+  height: 56px;
+  padding: 0 24px 0 56px;
+  border: 0;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+  font: inherit;
+  font-weight: 520;
+  letter-spacing: inherit;
+}
+
+.nx-find input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.nx-find-list {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  max-height: min(340px, 40svh);
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--nx-r-card);
+  background: var(--nx-card);
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-find-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--nx-tap);
+  padding: 8px 16px;
+  border-radius: var(--nx-r-item);
+  font-weight: 520;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.nx-find-list button:is(:hover, [aria-selected='true']) {
+  background: var(--nx-floor);
+}
+
+.nx-find-list small {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  text-align: right;
+}
+
+p.nx-find-list {
+  padding: 16px 24px;
+  color: var(--nx-ink-soft);
+}

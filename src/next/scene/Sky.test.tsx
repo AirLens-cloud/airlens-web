@@ -138,6 +138,15 @@ describe('Sky without graphics', () => {
     expect(veil().dataset.covered).toBeUndefined()
   })
 
+  it('is covered again until the picture for another city is in', () => {
+    const { rerender } = render(<Stage pm25={10} />)
+    fireEvent.load(still())
+    rerender(<Stage pm25={10} picture="plain" />)
+    expect(veil().dataset.covered).toBe('true')
+    fireEvent.load(still())
+    expect(veil().dataset.covered).toBeUndefined()
+  })
+
   it('has nothing to pause', async () => {
     render(<Stage pm25={10} />)
     await pass(1)

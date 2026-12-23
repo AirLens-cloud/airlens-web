@@ -62,8 +62,11 @@ export function useResolvedLocation(): UseResolvedLocationResult {
     }
     setRequesting(true)
     setDenied(false)
+    // The answer can take seconds. A city picked meanwhile is the newer wish.
+    const overtaken = () => !useLocationChoiceStore.getState().requesting
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (overtaken()) return
         setRequesting(false)
         setChoice({
           lat: pos.coords.latitude,
@@ -73,6 +76,7 @@ export function useResolvedLocation(): UseResolvedLocationResult {
         })
       },
       () => {
+        if (overtaken()) return
         setRequesting(false)
         setDenied(true)
       },
@@ -82,10 +86,11 @@ export function useResolvedLocation(): UseResolvedLocationResult {
 
   const selectCity = useCallback(
     (city: WeatherCity): void => {
+      setRequesting(false)
       setDenied(false)
       setChoice({ lat: city.lat, lon: city.lon, label: `${city.name}, ${city.countryCode}`, source: 'search' })
     },
-    [setChoice, setDenied],
+    [setChoice, setDenied, setRequesting],
   )
 
   const location = useMemo(() => resolveLocation(choice, approx), [choice, approx])

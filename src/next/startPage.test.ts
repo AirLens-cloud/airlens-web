@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchGlobalGridSnapshot } from '../api/gridSnapshot'
+import { fetchForecast } from '../lib/today/forecastSource'
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8')
@@ -35,15 +36,19 @@ describe('start page of the redesign', () => {
     }
   })
 
-  it('starts the grid download that the code picks up', async () => {
+  it('starts the two downloads that the code picks up', async () => {
+    const early = [...page('next.html').querySelectorAll('link[rel="preload"][as="fetch"]')]
     const asked = vi.fn().mockRejectedValue(new Error('offline'))
     vi.stubGlobal('fetch', asked)
-    await expect(fetchGlobalGridSnapshot({ lat: 0, lon: 0, limit: 1 })).rejects.toThrow()
+    await fetchGlobalGridSnapshot({ lat: 0, lon: 0, limit: 1 }).catch(() => {})
+    const [grid] = asked.mock.calls[0]
+    asked.mockClear()
+    await fetchForecast()
+    const [forecast] = asked.mock.calls[0]
     vi.unstubAllGlobals()
     // At another address, or without crossorigin, the browser would load it twice.
-    const early = page('next.html').querySelector('link[rel="preload"][as="fetch"]')
-    expect(early?.getAttribute('href')).toBe(asked.mock.calls[0][0])
-    expect(early?.getAttribute('crossorigin')).toBe('')
+    expect(early.map((link) => link.getAttribute('href'))).toEqual([grid, forecast])
+    expect(early.map((link) => link.getAttribute('crossorigin'))).toEqual(['', ''])
   })
 
   it('answers /next/… before the rule that answers everything else', () => {
