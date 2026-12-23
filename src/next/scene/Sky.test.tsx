@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMotion } from '../lib/motion'
@@ -37,6 +37,8 @@ function fakeGraphics() {
 const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
 const offersPause = () => useMotion.getState().onScreen
 const canvas = () => document.querySelector('canvas')
+const still = () => document.querySelector<HTMLImageElement>('.nx-sky img')!
+const veil = () => document.querySelector<HTMLElement>('.nx-sky-veil')!
 
 function Stage({ pm25, picture = 'hills' }: { pm25: number | null; picture?: PictureName }) {
   const text = useRef<HTMLDivElement>(null)
@@ -103,22 +105,37 @@ describe('Sky without graphics', () => {
   })
 
   it('is a still picture under a veil that thickens with the value', () => {
-    const { container, rerender } = render(<Stage pm25={10} />)
-    const veil = container.querySelector<HTMLElement>('.nx-sky-veil')!
-    const light = Number(veil.style.opacity)
+    const { rerender } = render(<Stage pm25={10} />)
+    fireEvent.load(still())
+    const light = Number(veil().style.opacity)
     rerender(<Stage pm25={150} />)
     expect(light).toBeGreaterThan(0)
-    expect(Number(veil.style.opacity)).toBeGreaterThan(light)
-    expect(Number(veil.style.opacity)).toBeLessThan(1)
-    expect(veil.dataset.covered).toBeUndefined()
-    expect(screen.getByRole('img', { name: 'A landscape' }).querySelector('img')).not.toBeNull()
+    expect(Number(veil().style.opacity)).toBeGreaterThan(light)
+    expect(Number(veil().style.opacity)).toBeLessThan(1)
+    expect(veil().dataset.covered).toBeUndefined()
+    expect(screen.getByRole('img', { name: 'A landscape' }).querySelector('img')).toBe(still())
   })
 
-  it('is covered while there is no value', () => {
-    const { container } = render(<Stage pm25={null} />)
-    const veil = container.querySelector<HTMLElement>('.nx-sky-veil')!
-    expect(veil.dataset.covered).toBe('true')
-    expect(veil.style.opacity).toBe('1')
+  it('is covered, and asks for no picture, while there is no value', () => {
+    const { rerender } = render(<Stage pm25={null} />)
+    expect(veil().dataset.covered).toBe('true')
+    expect(veil().style.opacity).toBe('1')
+    expect(still().hasAttribute('src')).toBe(false)
+    rerender(<Stage pm25={10} />)
+    expect(still().src).toContain('hills')
+    // The cover comes back over the picture, which stays.
+    fireEvent.load(still())
+    rerender(<Stage pm25={null} />)
+    expect(veil().dataset.covered).toBe('true')
+    expect(still().src).toContain('hills')
+  })
+
+  it('stays covered until the picture is in', () => {
+    render(<Stage pm25={10} />)
+    expect(veil().dataset.covered).toBe('true')
+    expect(veil().style.opacity).toBe('1')
+    fireEvent.load(still())
+    expect(veil().dataset.covered).toBeUndefined()
   })
 
   it('has nothing to pause', async () => {
@@ -143,14 +160,39 @@ describe('Sky with graphics', () => {
     expect(given.uTime - uTime).toBeCloseTo(1, 1)
   })
 
-  it('opens on clear air when the value comes after the picture', async () => {
+  it('does nothing until there is a value, and has nothing to pause', async () => {
     const { given } = fakeGraphics()
     const { rerender } = render(<Stage pm25={null} />)
     await pass(1)
-    expect(given.uCover).toBe(1)
+    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled()
+    expect(pictures).toBe(0)
+    expect(offersPause()).toBe(false)
     rerender(<Stage pm25={90} />)
+    await pass(1)
+    expect(pictures).toBe(2) // the picture and its depth
+    expect(offersPause()).toBe(true)
+    const { uTime } = given
+    await pass(1)
+    expect(given.uTime).toBeGreaterThan(uTime)
+  })
+
+  it('covers the sky again when the value goes away', async () => {
+    const { given } = fakeGraphics()
+    const { rerender } = render(<Stage pm25={90} />)
+    await pass(10)
+    rerender(<Stage pm25={null} />)
+    await pass(10)
+    expect(given.uCover).toBe(1)
+  })
+
+  it('lifts a cover off clear air, and then lets the haze in', async () => {
+    const { given } = fakeGraphics()
+    render(<Stage pm25={90} />)
+    await pass(0.05)
+    expect(given).toMatchObject({ uPm25: 2 })
+    expect(given.uCover).toBeGreaterThan(0.8)
     await pass(0.4)
-    expect(given.uCover).toBeLessThan(1)
+    expect(given.uCover).toBeLessThan(0.5)
     expect(given.uPm25).toBe(2)
     await pass(1)
     expect(given.uPm25).toBeGreaterThan(2)
@@ -159,17 +201,29 @@ describe('Sky with graphics', () => {
     expect(given).toMatchObject({ uPm25: 90, uCover: 0 })
   })
 
-  it('takes over from the still as it is when the value was there first', async () => {
+  it('shows the value at once while paused', async () => {
     const { given } = fakeGraphics()
+    useMotion.setState({ paused: true })
     render(<Stage pm25={90} />)
     await pass(0.05)
-    expect(given).toMatchObject({ uPm25: 90, uCover: 0 })
+    expect(given).toMatchObject({ uPm25: 90, uCover: 0, uInk: 1 })
+  })
+
+  it('never lets the still show before or behind the canvas', async () => {
+    fakeGraphics()
+    render(<Stage pm25={40} />)
+    fireEvent.load(still())
+    expect(veil().dataset.covered).toBe('true')
+    await pass(10)
+    expect(canvas()).not.toBeNull()
+    expect(veil().dataset.covered).toBe('true')
+    expect(veil().style.opacity).toBe('1')
   })
 
   it('loads picture and letters once, however often the view changes meanwhile', async () => {
     decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
     fakeGraphics()
-    const { rerender } = render(<Stage pm25={null} />)
+    const { rerender } = render(<Stage pm25={40} />)
     rerender(<Stage pm25={90} />)
     await pass(3)
     expect(canvas()).not.toBeNull()
@@ -184,10 +238,10 @@ describe('Sky with graphics', () => {
     expect(canvas()!.style.animation).toBe('')
     unmount()
     useMotion.setState({ paused: true })
-    const { container } = render(<Stage pm25={40} />)
+    render(<Stage pm25={40} />)
     await pass(1)
     expect(canvas()!.style.animation).toBe('none')
-    expect(container.querySelector<HTMLElement>('.nx-sky-veil')!.style.transition).toBe('none')
+    expect(veil().style.transition).toBe('none')
     // Playing again must not make it fade in a second time.
     act(() => useMotion.setState({ paused: false }))
     await pass(1)
@@ -285,13 +339,14 @@ describe('Sky with graphics', () => {
 
   it('goes back to the still when the graphics are lost', async () => {
     fakeGraphics()
-    const { container } = render(<Stage pm25={40} />)
+    render(<Stage pm25={40} />)
+    fireEvent.load(still())
     await pass(1)
     act(() => void canvas()!.dispatchEvent(new Event('webglcontextlost')))
     await pass(1)
     expect(canvas()).toBeNull()
     expect(offersPause()).toBe(false)
-    expect(container.querySelector('.nx-sky img')).not.toBeNull()
+    expect(veil().dataset.covered).toBeUndefined()
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -303,6 +358,20 @@ describe('Sky with graphics', () => {
     await pass(1)
     expect(canvas()).toBeNull()
     expect(offersPause()).toBe(false)
+  })
+
+  it('goes on when a picture fails that nobody waits for any more', async () => {
+    decode = () => new Promise((_, fail) => setTimeout(fail, 1000))
+    fakeGraphics()
+    const { rerender } = render(<Stage pm25={40} />)
+    decode = () => Promise.resolve()
+    rerender(<Stage pm25={40} picture="plain" />)
+    await pass(2)
+    expect(canvas()).not.toBeNull()
+    expect(offersPause()).toBe(true)
+    // It gets another chance when it is asked for again.
+    rerender(<Stage pm25={40} />)
+    expect(pictures).toBe(6)
   })
 
   it('lets go of the graphics and the clock when the reader leaves', async () => {

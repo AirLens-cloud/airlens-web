@@ -58,6 +58,12 @@
       }
     </script>
 
+    <!-- The PM2.5 grid behind the first screen, today and the map. It is most of
+         what the value waits for, so it does not wait for the scripts as well.
+         The other screens have no use for it: once functions/_lib/render.ts
+         serves this page, it is to leave this line out there. -->
+    <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/current-pm25-grid.json" crossorigin />
+
     <!-- Piece 90 holds the Latin letters, digits and units every page needs.
          The browser fetches the Korean pieces only when a page uses them. -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/wanted-sans/woff2/WantedSansVariable.split.90.woff2" crossorigin />

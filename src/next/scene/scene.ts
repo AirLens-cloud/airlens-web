@@ -126,9 +126,7 @@ export function startScene(
   function onFrame(dt: number): Pace {
     const { view } = state
     if (!view) return 'still'
-    // The first picture takes over from the still as that is.
-    const step = playing && shown.picture ? dt : Infinity
-    let moving = state.step(step, {
+    let moving = state.step(playing ? dt : Infinity, {
       picture: !!pictures.get(view.picture),
       word: !!words.get(view.word),
     })
@@ -191,12 +189,20 @@ export function startScene(
   return {
     show(view) {
       state.view = view
-      if (!pictures.has(view.picture)) {
-        pictures.set(view.picture, null)
-        loadPicture(view.picture).then((images) => {
-          pictures.set(view.picture, images)
-          loop.kick()
-        }, lose)
+      const { picture } = view
+      if (!pictures.has(picture)) {
+        pictures.set(picture, null)
+        loadPicture(picture).then(
+          (images) => {
+            pictures.set(picture, images)
+            loop.kick()
+          },
+          () => {
+            // The reader may have moved on to a city with another one.
+            if (state.view!.picture === picture) lose()
+            else pictures.delete(picture)
+          },
+        )
       }
       if (!words.has(view.word)) {
         words.set(view.word, false)
