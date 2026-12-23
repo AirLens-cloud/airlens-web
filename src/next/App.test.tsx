@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { useLang } from './lib/lang'
 import type { Screen } from './routes'
@@ -15,6 +15,11 @@ vi.mock('./today/Today', () => ({
 }))
 
 const open = (name: Screen) => render(<App place={{ kind: 'screen', screen: name, params: {} }} />)
+
+// On a busy computer this takes longer than the second that the tests wait for the screen.
+beforeAll(async () => {
+  await import('./today/Today')
+})
 
 beforeEach(() => {
   broken = false
