@@ -1,5 +1,7 @@
 /** What stations on the ground read, near the place a reader looks at. */
+import { useCachedResource } from '../../hooks/useCachedResource'
 import { HF_LIVE_BASE } from '../../lib/config/dataSources'
+import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import { isReportable, classifyPm25 } from '../../lib/config/gridPlausibility'
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { logger } from '../../lib/logger'
@@ -62,6 +64,15 @@ export async function fetchReadings(): Promise<Readings | 'failed'> {
     return 'failed'
   }
 }
+
+/** Asked for once, however many parts of a page tell them. */
+export const useReadings = () =>
+  useCachedResource<Readings | 'loading' | 'failed'>(
+    'station-readings',
+    fetchReadings,
+    FEED_CACHE_TTL_MS,
+    'loading',
+  )
 
 /** A station seen from the middle of the city: -1 to 1 at the edge of its reach. */
 export interface Nearby {

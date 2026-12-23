@@ -17,6 +17,10 @@ export function cityOf({ label, source }: ResolvedLocation): Both | null {
   return cityName(label.replace(COUNTRY, ''))
 }
 
+/** "in Seoul" and "서울", for the middle of a sentence. */
+export const whereIs = (city: Both | null): Both =>
+  city ? [`in ${city[0]}`, city[1]] : ['here', '이곳']
+
 const REGIONS = (['en', 'ko'] as const).flatMap((lang) =>
   (['short', 'long'] as const).map(
     (style) => new Intl.DisplayNames(lang, { type: 'region', style }),

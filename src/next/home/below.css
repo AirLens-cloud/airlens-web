@@ -1,20 +1,4 @@
 /* Below the day ahead: where the value comes from, the API and the stories. */
-.nx-section {
-  padding-block: var(--nx-section);
-}
-
-.nx-section h2 {
-  max-width: 13em;
-  font-size: var(--nx-fs-title);
-}
-
-.nx-lead {
-  max-width: 36em;
-  margin-top: 20px;
-  color: var(--nx-ink-soft);
-  font-size: var(--nx-fs-lead);
-  line-height: 1.55;
-}
 
 /* One landscape across three pictures side by side. Everything in them goes by
    the width of the row (cqw), so that the squares stay square. */
@@ -129,10 +113,6 @@
 .nx-cut-view svg > rect {
   fill: var(--nx-floor);
   opacity: 0.9;
-}
-
-.nx-section h3 {
-  font-size: var(--nx-fs-part);
 }
 
 .nx-cut h3 {

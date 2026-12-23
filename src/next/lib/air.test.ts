@@ -170,10 +170,12 @@ describe('compare', () => {
   })
 
   it('says how far apart they are on the same level', () => {
+    // These are 5.8 apart, but what is on the screen is 20 and 25.
+    expect(compare(estimate(19.6), estimate(25.4), 'forecast')?.[0]).toMatch(/within 5/)
     expect(compare(estimate(20), estimate(25), 'forecast')?.[0]).toBe(
       'The two models are within 5 of each other.',
     )
-    expect(compare(estimate(18), estimate(33.4), 'forecast')).toEqual([
+    expect(compare(estimate(17.6), estimate(33.4), 'forecast')).toEqual([
       'The two models are 15 apart but on the same level.',
       '두 모델이 15만큼 다르지만 등급은 같습니다.',
     ])

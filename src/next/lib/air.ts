@@ -153,6 +153,10 @@ export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
   return ADVICE[higher ? second.tier : shown.tier]
 }
 
+/** How far apart two values are, by the numbers that the screens show for them. */
+export const gap = (a: number, b: number) =>
+  computeSourceAgreement(Number(writeValue(a)), Number(writeValue(b)))!
+
 /** How far the other model is from the value shown. */
 export function compare(shown: Estimate, other: Estimate | null, otherModel: Model): Both | null {
   if (!other || other.stale) return null
@@ -170,7 +174,7 @@ export function compare(shown: Estimate, other: Estimate | null, otherModel: Mod
     ]
   }
   if (shown.stale) return null
-  const { diff, agree } = computeSourceAgreement(shown.pm25, other.pm25)!
+  const { diff, agree } = gap(shown.pm25, other.pm25)
   if (agree) {
     return ['The two models are within 5 of each other.', '두 모델의 차이가 5 이하입니다.']
   }
@@ -207,6 +211,12 @@ export function writeValue(pm25: number): string {
   // 15 is the last good value: 15.2 written as "15, moderate" would look wrong.
   if (tierFromPm25(whole) !== tierFromPm25(pm25)) return String(Math.ceil(pm25 * 10) / 10)
   return String(whole)
+}
+
+/** "22 to 48", "22~48": from the lowest to the highest. */
+export function writeFromTo(values: number[]): Both {
+  const [low, high] = [Math.min(...values), Math.max(...values)].map(writeValue)
+  return low === high ? [low, low] : [`${low} to ${high}`, `${low}~${high}`]
 }
 
 /** "5 hours ago", "5시간 전". */

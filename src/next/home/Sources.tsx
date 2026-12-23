@@ -1,15 +1,13 @@
 import type { CSSProperties } from 'react'
-import { useCachedResource } from '../../hooks/useCachedResource'
-import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
-import { MODEL_NAMES, writeAge, writeValue, type Estimate } from '../lib/air'
+import { MODEL_NAMES, writeAge, writeFromTo, writeValue, type Estimate } from '../lib/air'
 import { useLang, useT, type Both } from '../lib/lang'
+import { REACH_KM, stationsNear, useReadings, type Nearby } from '../lib/readings'
 import { pictureFor, PICTURES, type PictureName } from '../scene/pictures'
 import hillsCells from './pictures/hills-cells.webp'
 import hillsFar from './pictures/hills-far.webp'
 import plainCells from './pictures/plain-cells.webp'
 import plainFar from './pictures/plain-far.webp'
-import { fetchReadings, REACH_KM, stationsNear, type Nearby, type Readings } from './readings'
 
 /** The part of each landscape that is seen here, as 24 by 9 squares of one colour. */
 const CELLS: Record<PictureName, string> = { hills: hillsCells, plain: plainCells }
@@ -31,10 +29,7 @@ function aboutStations(near: Nearby[] | 'loading' | 'failed', city: Both | null)
       `${nameKo} 가까이에서 들어온 값이 없어 이 칸을 비워 둡니다. 지금은 한국의 지점 값만 받고 있습니다.`,
     ]
   }
-  const values = near.map(({ pm25 }) => pm25)
-  const low = writeValue(Math.min(...values))
-  const high = writeValue(Math.max(...values))
-  const [read, readKo] = low === high ? [low, low] : [`${low} to ${high}`, `${low}~${high}`]
+  const [read, readKo] = writeFromTo(near.map(({ pm25 }) => pm25))
   const [from, sameHour, sameHourKo] =
     count === 1
       ? ['a reading from one', '', '']
@@ -57,12 +52,7 @@ interface SourcesProps {
 export default function Sources({ location, city, analysis, now }: SourcesProps) {
   const t = useT()
   const lang = useLang((s) => s.lang)
-  const readings = useCachedResource<Readings | 'loading' | 'failed'>(
-    'station-readings',
-    fetchReadings,
-    FEED_CACHE_TTL_MS,
-    'loading',
-  )
+  const readings = useReadings()
   const near = typeof readings === 'string' ? readings : stationsNear(readings, location)
   const stations = typeof near === 'string' ? [] : near
 

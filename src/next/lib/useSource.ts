@@ -3,7 +3,7 @@ import { MODEL_NAMES, writeAge, type Estimate, type Model, type Silence } from '
 import { useLang, useT, type Both } from './lang'
 import { cityName } from './place'
 
-const WHY_SILENT: Record<Silence, Both> = {
+export const WHY_SILENT: Record<Silence, Both> = {
   loading: ['Loading…', '불러오는 중…'],
   failed: ['Could not be loaded', '불러오지 못함'],
   'beyond-scale': ['Off our scale, so not used', '눈금을 벗어나 쓰지 않음'],
