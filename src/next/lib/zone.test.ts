@@ -27,3 +27,7 @@ it('does not guess in a country that keeps more than one time', () => {
   expect(zoneOf('Denver', 'US')).toBeUndefined()
   expect(zoneOf('Nowhere', '')).toBeUndefined()
 })
+
+it('is not taken in by a city of the same name', () => {
+  expect(zoneOf('Perth', 'GB')).toBe('Europe/London')
+})

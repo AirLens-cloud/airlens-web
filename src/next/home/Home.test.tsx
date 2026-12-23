@@ -5,10 +5,12 @@ import { useTodayGrid, type TodayGridState } from '../../hooks/useTodayGrid'
 import { tierFromPm25 } from '../../lib/reading/tier'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
 import { useLang } from '../lib/lang'
+import { startScene } from '../scene/scene'
 import Home from './Home'
 
 vi.mock('../../hooks/useTodayGrid', () => ({ useTodayGrid: vi.fn() }))
 vi.mock('../../hooks/useTodayCams', () => ({ useTodayCams: vi.fn() }))
+vi.mock('../scene/scene', { spy: true })
 vi.mock('../../lib/cityCatalog', () => ({
   loadCityCatalog: () => new Promise(() => {}),
   filterCities: () => [],
@@ -28,6 +30,10 @@ const analysis = (pm25: number, age = 5): TodayGridState => ({
   distanceKm: 48,
 })
 
+/** The start of the hour that is `ahead` of this one. */
+const hourAhead = (ahead: number) =>
+  new Date((Math.floor(Date.now() / 3_600_000) + ahead) * 3_600_000).toISOString()
+
 const forecast = (pm25: number, cityName = 'Seoul', distanceKm = 3, age = 5): TodayCamsState => ({
   status: 'ready',
   cityName,
@@ -35,7 +41,7 @@ const forecast = (pm25: number, cityName = 'Seoul', distanceKm = 3, age = 5): To
   distanceKm,
   current: pm25,
   tier: tierFromPm25(pm25),
-  series24h: [],
+  series24h: [{ time: hourAhead(0), p10: null, p50: pm25, p90: null }],
   updatedAt: hoursAgo(age),
   stale: false,
 })
@@ -44,7 +50,7 @@ const forecast = (pm25: number, cityName = 'Seoul', distanceKm = 3, age = 5): To
 const withHours = (cams: TodayCamsState, count = 25): TodayCamsState => ({
   ...(cams as Extract<TodayCamsState, { status: 'ready' }>),
   series24h: Array.from({ length: count }, (_, i) => ({
-    time: new Date((Math.floor(Date.now() / 3_600_000) + i) * 3_600_000).toISOString(),
+    time: hourAhead(i),
     p10: null,
     p50: 20 + i,
     p90: null,
@@ -270,8 +276,23 @@ describe('The day ahead under the first screen', () => {
     open(analysis(8), withHours(forecast(20, 'Incheon', 27.4)))
     expect(day()).toBe('The next 24\u00a0hours over Incheon')
     expect(hour()).toBe('20 µg/m³')
+    expect(sky()).toBe(
+      'A landscape with haze drawn from a PM2.5 value of 8. Further down the page it follows the hours ahead.',
+    )
     fireEvent.click(radio(/Incheon/))
     expect(day()).toBe('The next 24\u00a0hours over Incheon')
+  })
+
+  it('takes the sky along', () => {
+    const show = vi.fn()
+    const scene = { show, play: vi.fn(), destroy: vi.fn() }
+    vi.mocked(startScene).mockReturnValueOnce(scene).mockReturnValueOnce(scene)
+    open(analysis(8), withHours(forecast(20)))
+    // Nothing has a height here, which is a page scrolled to the start of the day.
+    expect(show.mock.lastCall![0].moment()).toMatchObject({ light: 1, pm25: 20 })
+    cleanup()
+    open(analysis(8), forecast(20))
+    expect(show.mock.lastCall![0].moment).toBeUndefined()
   })
 
   it('says how many hours the forecast has left', () => {
@@ -325,13 +346,14 @@ describe('Another place on the first screen', () => {
     open(analysis(8), MISSING)
     expect(getCurrentPosition).not.toHaveBeenCalled()
     press('Use my location')
+    // Some browsers never answer when their question is waved away.
     press('Finding you…')
-    expect(getCurrentPosition).toHaveBeenCalledOnce()
-    act(() => getCurrentPosition.mock.calls[0][1]())
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2)
+    act(() => getCurrentPosition.mock.calls[1][1]())
     expect(panel()).toContain('Your browser did not share your location.')
     press('Use my location')
     expect(panel()).not.toContain('did not share')
-    act(() => getCurrentPosition.mock.calls[1][0]({ coords: { latitude: 35.2, longitude: 129.1 } }))
+    act(() => getCurrentPosition.mock.calls[2][0]({ coords: { latitude: 35.2, longitude: 129.1 } }))
     expect(question()).toBe('Can you see far from here today?')
     expect(panel()).toMatch(/^PM2.5 where you are.*Showing your location\.Use my location/)
   })

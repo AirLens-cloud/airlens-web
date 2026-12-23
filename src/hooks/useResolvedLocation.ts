@@ -63,10 +63,10 @@ export function useResolvedLocation(): UseResolvedLocationResult {
       setDenied(true)
       return
     }
-    if (useLocationChoiceStore.getState().requesting) return // one is on its way
     setRequesting(true)
     setDenied(false)
-    // The answer can take seconds, and a city picked meanwhile is the newer wish.
+    // The answer can take seconds, or never come when the browser's question is
+    // waved away. A city picked meanwhile, or another try, is the newer wish.
     const ask = ++lastAsk
     const overtaken = () => ask !== lastAsk
     navigator.geolocation.getCurrentPosition(

@@ -2,15 +2,13 @@
 import type { TodayCamsState } from '../../hooks/useTodayCams'
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { tierFromPm25 } from '../../lib/reading/tier'
-import { rangeOf, type Estimate } from '../lib/air'
+import { HOUR_MS, hoursLeft, rangeOf, type Estimate } from '../lib/air'
 import type { Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { sunHeight } from '../lib/sun'
 import { zoneOf } from '../lib/zone'
 import type { Moment } from '../scene/skyState'
 import { hidesHills, hourAt, risen } from './dayScroll'
-
-const HOUR_MS = 3_600_000
 
 /** Fewer hours than this are not worth a screen of their own. */
 const FEWEST = 3
@@ -43,13 +41,10 @@ export function dayAhead(cams: Extract<TodayCamsState, { status: 'ready' }>, now
   })
   const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeZone })
 
-  // The forecast is loaded once: in a tab left open, its first hours are over.
-  const left = cams.series24h
-    .map((hour) => ({ ...hour, ms: Date.parse(hour.time) }))
-    .filter(({ ms }) => ms + HOUR_MS > now)
+  const left = hoursLeft(cams, now)
   if (left.length < FEWEST) return null
 
-  const today = date.format(left[0].ms)
+  const today = date.format(now)
   return {
     city: cityName(cams.cityName),
     hours: left.map(({ ms, p50, p10, p90 }) => ({
@@ -58,7 +53,8 @@ export function dayAhead(cams: Extract<TodayCamsState, { status: 'ready' }>, now
       tier: tierFromPm25(p50),
       range: rangeOf({ p10, p90 }),
       clock: clock.format(ms),
-      tomorrow: date.format(ms) !== today,
+      // Where clocks run half an hour off, the current hour may have begun yesterday.
+      tomorrow: ms > now && date.format(ms) !== today,
     })),
     cityClock: timeZone !== undefined,
   }

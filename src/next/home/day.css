@@ -1,11 +1,15 @@
 /* The day ahead: its text lies on the scene, which stays put behind it. */
 .nx-day {
   position: relative;
+  display: grid;
+  align-items: end;
 }
 
+/* It stays put by its lower edge: where the text is taller than the screen, as on
+   a page enlarged four times, the value and the bars are what stays in view. */
 .nx-day-view {
   position: sticky;
-  top: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -69,11 +73,13 @@
   position: relative;
   grid-column: 1 / -1;
   display: flex;
-  gap: 3px;
+  gap: 4px;
   height: 72px;
   margin-bottom: 24px;
   cursor: ew-resize;
   touch-action: pan-y; /* sideways it is ours, up and down it scrolls the page */
+  -webkit-user-select: none;
+  user-select: none; /* or dragging would mark the times */
 }
 
 .nx-bars span {

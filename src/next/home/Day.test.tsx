@@ -44,8 +44,8 @@ const bars = () => document.querySelector('.nx-bars')!
 const heights = () => [...bars().querySelectorAll('i')].map((bar) => parseFloat(bar.style.height))
 /** Which bar is the one of the hour on the screen. */
 const lit = () => [...bars().children].findIndex((bar) => bar.hasAttribute('data-now'))
-/** The middle of a bar. */
-const over = (bar: number) => ({ clientX: BARS.left + bar * 10 + 5, pointerId: 1 })
+/** A finger on the middle of a bar. */
+const over = (bar: number) => ({ clientX: BARS.left + bar * 10 + 5, pointerId: 1, buttons: 1 })
 
 beforeEach(() => {
   scrollTo(0)
@@ -94,6 +94,18 @@ describe('Day', () => {
     expect(text()).toContain('30 µg/m³02:00')
   })
 
+  it('tells the hour that is there once a phone is turned', () => {
+    render(<Page day={ahead()} />)
+    toHour(9)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return (parseFloat(this.style.height) / 100) * SCREEN * 2
+    })
+    fireEvent(window, new Event('resize'))
+    // 0.92 of a screen into the section is 0.46 of one now.
+    expect(text()).toContain('34 µg/m³06:00')
+    expect(slider().value).toBe('4')
+  })
+
   it('starts with the hour the page was left at', () => {
     toHour(9)
     render(<Page day={ahead()} />)
@@ -103,7 +115,7 @@ describe('Day', () => {
   it('lets go of the page with the reader', () => {
     const letGo = vi.spyOn(window, 'removeEventListener')
     render(<Page day={ahead()} />).unmount()
-    expect(letGo.mock.calls.map(([event]) => event)).toContain('scroll')
+    expect(letGo.mock.calls.map(([event]) => event)).toEqual(expect.arrayContaining(['scroll', 'resize']))
   })
 
   it('goes to the hour of a bar that is pressed', () => {
@@ -124,7 +136,7 @@ describe('Day', () => {
 
   it('goes along with a finger that drags, and lets one that scrolls be', () => {
     render(<Page day={ahead()} />)
-    fireEvent.pointerMove(bars(), over(9)) // a mouse that only passes by
+    fireEvent.pointerMove(bars(), { ...over(9), buttons: 0 }) // a mouse that only passes by
     expect(lit()).toBe(0)
 
     fireEvent.pointerDown(bars(), over(3))
@@ -144,6 +156,13 @@ describe('Day', () => {
     fireEvent.pointerCancel(bars(), over(9))
     fireEvent.pointerMove(bars(), over(15))
     expect(lit()).toBe(3)
+  })
+
+  it('does not follow a mouse whose release a menu kept to itself', () => {
+    render(<Page day={ahead()} />)
+    fireEvent.pointerDown(bars(), { ...over(3), button: 2, buttons: 2 })
+    fireEvent.pointerMove(bars(), { ...over(9), buttons: 0 })
+    expect(lit()).toBe(0)
   })
 
   it('goes to the hour the keyboard asks for', () => {
@@ -170,6 +189,14 @@ describe('Day', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('The next 20')
     expect(text()).toContain('50 µg/m³22:00')
     expect(slider().max).toBe('20')
+  })
+
+  it('counts the hours that have no value', () => {
+    const day = ahead()
+    day.hours.splice(5, 2)
+    render(<Page day={day} />)
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('The next 24')
+    expect(slider().max).toBe('22')
   })
 
   it('writes the range of an hour that has one', () => {

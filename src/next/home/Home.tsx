@@ -69,7 +69,13 @@ export default function Home() {
                   : t(
                       `A landscape with haze drawn from a PM2.5 value of ${writeValue(pm25)}.`,
                       `PM2.5 ${writeValue(pm25)}만큼 뿌옇게 그린 풍경.`,
-                    )
+                    ) +
+                    (ahead
+                      ? t(
+                          ' Further down the page it follows the hours ahead.',
+                          ' 아래로 내리면 앞으로의 시각을 따라 바뀝니다.',
+                        )
+                      : '')
               }
             />
           )}

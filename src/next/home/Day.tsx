@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
-import { LEVEL_NAMES, writeDoubt, writeValue } from '../lib/air'
+import { HOUR_MS, LEVEL_NAMES, writeDoubt, writeValue } from '../lib/air'
 import { useT } from '../lib/lang'
 import type { DayAhead } from './dayAhead'
 import { hourAt, screensFor, scrollToHour } from './dayScroll'
@@ -16,18 +16,25 @@ interface DayProps {
   section: RefObject<HTMLElement | null>
 }
 
-function onScroll(tell: () => void) {
+/** A turned phone or a resized window moves the hours too: they are measured in screens. */
+function onMove(tell: () => void) {
   window.addEventListener('scroll', tell, { passive: true })
-  return () => window.removeEventListener('scroll', tell)
+  window.addEventListener('resize', tell)
+  return () => {
+    window.removeEventListener('scroll', tell)
+    window.removeEventListener('resize', tell)
+  }
 }
 
 /** The day ahead, hour by hour: scroll through it, or drag along its bars. */
 export default function Day({ ahead: { city, hours, cityClock }, section }: DayProps) {
   const t = useT()
   const last = hours.length - 1
-  const at = useSyncExternalStore(onScroll, () =>
+  const at = useSyncExternalStore(onMove, () =>
     section.current ? Math.round(hourAt(section.current, last)) : 0,
   )
+  // An hour without a value has no bar, but it is still an hour.
+  const span = Math.round((hours[last].ms - hours[0].ms) / HOUR_MS)
   const { pm25, tier, clock, tomorrow } = hours[at]
   const when = tomorrow ? t(`Tomorrow ${clock}`, `내일 ${clock}`) : clock
   const level = t(...LEVEL_NAMES[tier])
@@ -54,7 +61,7 @@ export default function Day({ ahead: { city, hours, cityClock }, section }: DayP
           <div className="nx-wrap nx-day-text">
             <div>
               <h2 id="nx-day-title">
-                {t(`The next ${last}\u00a0hours over ${city[0]}`, `앞으로 ${last}시간, ${city[1]}의 하늘`)}
+                {t(`The next ${span}\u00a0hours over ${city[0]}`, `앞으로 ${span}시간, ${city[1]}의 하늘`)}
               </h2>
               <p>
                 {t(
@@ -85,7 +92,8 @@ export default function Day({ ahead: { city, hours, cityClock }, section }: DayP
                 press.current = { from: clientX, drags: false }
               }}
               onPointerMove={(event) => {
-                if (!press.current) return
+                // The menu of a right click may keep its release to itself.
+                if (!press.current || event.buttons !== 1) return
                 press.current.drags ||= Math.abs(event.clientX - press.current.from) > DRAG
                 if (press.current.drags) goTo(event)
               }}

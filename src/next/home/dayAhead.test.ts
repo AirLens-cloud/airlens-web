@@ -50,6 +50,20 @@ describe('dayAhead', () => {
     expect(delhi.hours.findIndex((hour) => hour.tomorrow)).toBe(2)
   })
 
+  it('calls no hour of the day that has just begun tomorrow', () => {
+    // Ten past midnight in Delhi. The current hour began at 23:30.
+    const cams = forecast(25, { cityName: 'Delhi', countryCode: 'IN' })
+    const { hours } = dayAhead(cams, Date.parse('2026-12-23T18:40Z'))!
+    expect(hours.map((hour) => hour.clock).slice(0, 2)).toEqual(['23:30', '00:30'])
+    expect(hours.filter((hour) => hour.tomorrow)).toEqual([])
+    // Nor does it take tomorrow for today where the current hour has no value.
+    const late = dayAhead(forecast(25), Date.parse('2026-12-24T14:10Z'))
+    const { series24h, ...more } = forecast(30)
+    const gap = { ...more, series24h: series24h.slice(22) }
+    expect(late!.hours[0]).toMatchObject({ clock: '23:00', tomorrow: false })
+    expect(dayAhead(gap, Date.parse('2026-12-24T14:10Z'))!.hours[0]).toMatchObject({ clock: '00:00', tomorrow: true })
+  })
+
   it('goes by the clock of the reader where it does not know the zone of the city', () => {
     const { hours, cityClock } = dayAhead(forecast(5, { cityName: 'Denver', countryCode: 'US' }), NOW)!
     expect(cityClock).toBe(false)

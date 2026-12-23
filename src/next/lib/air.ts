@@ -12,6 +12,8 @@ import { computeSourceAgreement } from '../../lib/today/sourceAgreement'
 import type { Both, Lang } from './lang'
 import { particle } from './place'
 
+export const HOUR_MS = 3_600_000
+
 export type Model = ReadingSource
 
 /** One model's value for this place. */
@@ -39,6 +41,12 @@ export type Estimates = Record<Model, Estimate | Silence>
 export const rangeOf = ({ p10, p90 }: { p10: number | null; p90: number | null }): Estimate['range'] =>
   p10 !== null && p90 !== null ? [p10, p90] : undefined
 
+/** The hours that are not over. The forecast is loaded once, and a tab can stay open for long. */
+export const hoursLeft = ({ series24h }: Extract<TodayCamsState, { status: 'ready' }>, now: number) =>
+  series24h
+    .map((hour) => ({ ...hour, ms: Date.parse(hour.time) }))
+    .filter(({ ms }) => ms + HOUR_MS > now)
+
 function analysisHere({ reading, grid }: UsePrimaryReadingResult): Estimate | Silence {
   if (reading.status === 'ready' && reading.source === 'analysis') {
     // Cells above 1,000 come empty, so there can be a hole over the worst smoke,
@@ -56,13 +64,14 @@ function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Silence {
   // Drawn as if it were the air here, the value of a faraway city could clear
   // the sky over a town in smoke.
   if (cams.distanceKm > ADVICE_RADIUS_KM) return 'too-far'
-  const [hour] = cams.series24h
+  const [hour] = hoursLeft(cams, nowMs)
+  const pm25 = hour?.p50 ?? cams.current
   return {
-    pm25: cams.current,
-    tier: cams.tier,
+    pm25,
+    tier: tierFromPm25(pm25),
     ageMs: ageAt(cams.updatedAt, nowMs),
-    // An unknown age may be an old one.
-    stale: cams.stale !== false,
+    // An unknown age may be an old one, and a forecast can run out.
+    stale: cams.stale !== false || !hour,
     city: cams.cityName,
     km: cams.distanceKm,
     range: hour && rangeOf(hour),
@@ -112,7 +121,8 @@ const ADVICE: Record<Estimate['tier'], Both> = {
 
 /**
  * What to do about the value shown. A second model can raise the advice but never
- * talk a warning down, and an old value gets none: it would be about another day.
+ * talk a warning down. An old value gets none of its own: it would be about
+ * another day.
  */
 export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
   // Not a value we can use, but no reason to call it a fine day either.

@@ -73,5 +73,5 @@ const CITIES: Record<string, string> = {
 
 /** `undefined` for a city we have no zone for. */
 export function zoneOf(city: string, countryCode: string): string | undefined {
-  return CITIES[city] ?? COUNTRIES[countryCode]
+  return COUNTRIES[countryCode] ?? CITIES[city]
 }

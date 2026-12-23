@@ -41,7 +41,7 @@ describe('estimatesHere', () => {
     distanceKm: 3,
     current: 60,
     tier: 'unhealthy',
-    series24h: [],
+    series24h: [{ time: hoursAgo(0), p10: null, p50: 60, p90: null }],
     updatedAt: hoursAgo(6),
     stale: false,
   }
@@ -95,6 +95,18 @@ describe('estimatesHere', () => {
       analysis: { ageMs: null, stale: true },
       forecast: { ageMs: null, stale: true },
     })
+  })
+
+  it('has the value of the hour it is by now in a tab left open', () => {
+    const [hour] = forecast.series24h
+    const open = (...hours: [ago: number, pm25: number][]) =>
+      here(analysis, {
+        ...forecast,
+        series24h: hours.map(([ago, p50]) => ({ ...hour, time: hoursAgo(ago), p50 })),
+      }).forecast
+    expect(open([1.5, 60], [0.5, 20], [-0.5, 8])).toMatchObject({ pm25: 20, tier: 'moderate', stale: false })
+    // Once it has run out, its first value is what we last knew.
+    expect(open([2, 60], [1, 20])).toMatchObject({ pm25: 60, tier: 'unhealthy', stale: true })
   })
 
   it('passes on the range and the quality score where a model gives them', () => {
