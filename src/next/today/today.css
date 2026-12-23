@@ -41,9 +41,12 @@
 }
 
 /* ---- One view cut into hours ---- */
+/* The page gives every number that is 0 here. */
 .nx-slices {
   --open: 0.31; /* the share of the open one, however many there are */
   --line: 2px;
+  --others: 0; /* how many are not open */
+  --chars: 0; /* how long the big number is */
 }
 
 .nx-slices-hours {
@@ -105,6 +108,9 @@
 }
 
 .nx-slices-view .nx-slices-row > * {
+  --haze: 0;
+  --night: 0;
+
   overflow: hidden;
 }
 
@@ -203,6 +209,8 @@
 }
 
 .nx-slices-bars i {
+  --share: 0; /* of the highest bar */
+
   flex: none;
   width: calc(100% - var(--line));
   height: max(2px, calc(var(--share) * 84px));

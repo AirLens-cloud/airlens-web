@@ -9,11 +9,14 @@ const TOKYO: View = { picture: 'plain', word: 'Tokyo', pm25: 12 }
 function run(sky: SkyState, view: View, ready = LOADED) {
   sky.view = view
   return Array.from({ length: 600 }, () => {
-    const frame = { picture: sky.picture, word: sky.word, ...values(sky) }
+    const frame = { picture: sky.picture, word: sky.word, cut: sky.cut, air: air(sky), ...values(sky) }
     sky.step(1 / 60, ready)
     return frame
   })
 }
+
+/** The haze of every hour. */
+const air = ({ hazes }: SkyState) => hazes.map((haze) => haze.value)
 
 const values = ({ hazes, cover, ink }: SkyState) => ({
   haze: hazes[0].value,
@@ -166,16 +169,11 @@ describe('SkyState cut into hours', () => {
   const seoul: View = { ...SEOUL, cut: cut('Seoul', 40, 60, 20) }
   /** Another place with hills, so that the picture stays. */
   const jeju: View = { ...SEOUL, word: 'Jeju', pm25: 9, cut: cut('Jeju', 9, 12, 5) }
-  const air = (sky: SkyState) => sky.hazes.map((haze) => haze.value)
 
   it('opens every hour on clear air, and lets the haze of each come in', () => {
     const sky = new SkyState()
-    sky.view = seoul
-    while (sky.cover.value > 0.3) {
-      sky.step(1 / 60, LOADED)
-      expect(air(sky)).toEqual([2, 2, 2])
-    }
-    run(sky, seoul)
+    const frames = run(sky, seoul)
+    expect(frames.findLast((frame) => frame.cover > 0.3)!.air).toEqual([2, 2, 2])
     expect(air(sky)).toEqual([40, 60, 20])
     expect(sky.cover.value).toBe(0)
   })
@@ -183,16 +181,11 @@ describe('SkyState cut into hours', () => {
   it('changes to the hours of another place under the cover', () => {
     const sky = new SkyState()
     run(sky, seoul)
-    sky.view = jeju
-    let covered = 0
-    while (sky.cut === seoul.cut) {
-      covered = sky.cover.value
-      sky.step(1 / 60, LOADED)
-      if (sky.cut === seoul.cut) expect(air(sky)).toEqual([40, 60, 20])
-    }
-    expect(covered).toBeGreaterThan(0.98)
-    expect(air(sky)).toEqual([9, 12, 5])
-    run(sky, jeju)
+    const frames = run(sky, jeju)
+    const last = frames.findLast((frame) => frame.cut === seoul.cut)!
+    expect(last.cover).toBeGreaterThan(0.98)
+    expect(last.air).toEqual([40, 60, 20])
+    expect(frames.find((frame) => frame.cut === jeju.cut)!.air).toEqual([9, 12, 5])
     expect(sky.cover.value).toBe(0)
   })
 

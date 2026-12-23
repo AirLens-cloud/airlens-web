@@ -48,7 +48,7 @@ export default function Today() {
   // one value there is.
   const waiting =
     !location || said.forecast === 'loading' || (!ahead && said.analysis === 'loading')
-  const model = ahead ? 'forecast' : known(said[lead]) ? lead : otherThan(lead)
+  const model = ahead ? 'forecast' : lead
   const estimate = known(said[model])
   const [name, age] = useSource(model, said[model], city)
   const other = known(said[otherThan(model)])
@@ -128,11 +128,11 @@ export default function Today() {
             <p>
               {ahead
                 ? t(
-                    `One view cut into ${slices.length} hours: point at one, or drag along them. The haze follows the city forecast (CAMS), the light follows the height of the sun.`,
+                    `One view cut into ${slices.length} hours: point at one, or drag along them. The haze follows the city forecast (CAMS), and the light the height of the sun.`,
                     `한 풍경을 ${slices.length}시간으로 잘랐습니다. 시각을 가리키거나 옆으로 끌어 보세요. 뿌연 정도는 도시 예보(CAMS), 밝기는 해의 높이를 따릅니다.`,
                   )
                 : t(
-                    'There is no fresh city forecast to cut the view into hours: the haze follows this one value, the light follows the sun.',
+                    'There is no fresh city forecast to cut the view into hours. The haze follows this one value, and the light the height of the sun.',
                     '시간별로 나눌 새 도시 예보가 없습니다. 뿌연 정도는 이 값 하나를, 밝기는 지금 해의 높이를 따릅니다.',
                   )}{' '}
               {t(

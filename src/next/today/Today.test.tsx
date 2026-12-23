@@ -59,7 +59,12 @@ const forecast = (count = 30, more: Partial<Forecast> = {}): Forecast => ({
 })
 
 const weather = (count = 26): WeatherHour[] =>
-  Array.from({ length: count }, (_, i) => ({ ms: FIRST + i * HOUR, warmth: i - 2, wind: 3, wet: i }))
+  Array.from({ length: count }, (_, i) => ({
+    ms: FIRST + i * HOUR,
+    warmth: i - 2.3,
+    wind: 3.2,
+    wet: i + 0.2,
+  }))
 
 const at = (choice: LocationChoice | null) =>
   act(() => useLocationChoiceStore.setState({ choice, approx: { status: 'pending' } as never }))
@@ -91,6 +96,7 @@ const parts = () => document.querySelectorAll('.nx-slices-view .nx-slices-row > 
 /** What the open one says, and which one that is. */
 const says = () => [...find('.nx-slices-text')!.children].map((line) => line.textContent)
 const which = () => [...parts()].findIndex((part) => part.hasAttribute('data-open'))
+const byDay = () => find('.nx-slices-text')!.hasAttribute('data-day')
 const slider = () => screen.queryByRole<HTMLInputElement>('slider', { name: 'Hour' })
 const notes = () =>
   [...document.querySelectorAll('.nx-today-notes > p')].map((p) =>
@@ -138,6 +144,12 @@ describe('Today', () => {
     expect(find('.nx-today-head p')!.textContent).toBe('12월 24일 목요일, 08:20')
   })
 
+  it('goes by the clock of the city, not by that of the reader', async () => {
+    await open(analysis(28), forecast(30, { cityName: 'London', countryCode: 'GB' }))
+    expect(find('.nx-today-head p')!.textContent).toBe('Wednesday 23 December, 23:20')
+    expect(says()[0]).toBe('23:00, now')
+  })
+
   it('says whose clock it is where it does not know that of the city', async () => {
     await open(analysis(28), forecast(30, { cityName: 'Atlantis', countryCode: '' }))
     expect(find('.nx-today-head p')!.textContent).toMatch(/, \d\d:20 in your own time zone$/)
@@ -165,6 +177,11 @@ describe('Today', () => {
     await open(analysis(28), LOADING)
     expect(screen.getByRole('status').textContent).toBe('Loading the hours ahead…')
     expect(find('.nx-slices-text')).toBeNull()
+  })
+
+  it('waits for the other value where the forecast has none for here', async () => {
+    await open(LOADING, forecast(30, { distanceKm: 400 }))
+    expect(screen.getByRole('status').textContent).toBe('Loading the hours ahead…')
   })
 
   it('cuts the view into 24 hours, and opens the current one', async () => {
@@ -198,6 +215,24 @@ describe('Today', () => {
       'Unhealthy for sensitive groups, 35 to 55',
       'Unhealthy, 55 to 75',
     ])
+  })
+
+  it('writes down the last level without an end', async () => {
+    const [first, ...rest] = forecast(3).series24h
+    await open(analysis(28), forecast(3, { series24h: [{ ...first, p50: 210 }, ...rest] }))
+    expect([...document.querySelectorAll('.nx-slices-levels li')].map((li) => li.textContent)).toEqual([
+      'Good, up to 15',
+      'Hazardous, over 150',
+    ])
+  })
+
+  it('says how far off an hour may be, where the forecast does', async () => {
+    const [first, second, ...rest] = forecast().series24h
+    const sure = { ...second, p10: 8, p90: 21 }
+    await open(analysis(28), forecast(30, { series24h: [first, sure, ...rest] }))
+    expect(notes()[2]).toContain('This model gives no range')
+    slide(1)
+    expect(notes()[2]).toContain('Eight times out of ten it is between 8 and 21.')
   })
 
   it('does not make a peak of clean air', async () => {
@@ -258,6 +293,8 @@ describe('Today', () => {
     // Half of the way along is half of the hours.
     fireEvent.pointerMove(hours, { ...touch, clientX: 601 + 20 })
     expect(which()).toBe(12)
+    fireEvent.pointerMove(hours, { ...touch, clientX: 2 })
+    expect(which()).toBe(0)
     fireEvent.pointerMove(hours, { ...touch, clientX: 5000 })
     expect(which()).toBe(23)
     fireEvent.pointerUp(hours, touch)
@@ -293,7 +330,7 @@ describe('Today', () => {
     fireEvent.pointerMove(find('.nx-slices-hours')!, { clientX: 700, pointerType: 'mouse' })
     expect(notes()).toEqual([
       '−2 °C, wind 3 m/s, 0% chance of rain or snow Open-Meteo',
-      expect.stringMatching(/^There is no fresh city forecast to cut the view into hours: /),
+      expect.stringMatching(/^There is no fresh city forecast to cut the view into hours\. /),
       'This model gives no range or quality score. City forecast: None within 100 km.',
     ])
   })
@@ -316,14 +353,24 @@ describe('Today', () => {
 
   it('lays its words on haze by day and in shadow by night', async () => {
     await open(analysis(28), forecast())
-    const day = () => find('.nx-slices-text')!.hasAttribute('data-day')
-    // Now the sun is up, though not when the hour began.
-    expect(day()).toBe(true)
+    expect(byDay()).toBe(true)
     slide(6)
-    expect(day()).toBe(true)
+    expect(byDay()).toBe(true)
     slide(12)
     expect(says()[0]).toBe('20:00')
-    expect(day()).toBe(false)
+    expect(byDay()).toBe(false)
+  })
+
+  it('lights the current hour as it is now, not as it began', async () => {
+    // 07:50: the sun rose a few minutes ago, and was far below the horizon at 07:00.
+    vi.setSystemTime(NOW - HOUR / 2)
+    const earlier = forecast().series24h.map((hour) => ({
+      ...hour,
+      time: new Date(Date.parse(hour.time) - HOUR).toISOString(),
+    }))
+    await open(analysis(28), forecast(30, { series24h: earlier }))
+    expect(says()[0]).toBe('07:00, now')
+    expect(byDay()).toBe(true)
   })
 
   it('gives each hour its own veil for where there is no canvas', async () => {
@@ -333,6 +380,9 @@ describe('Today', () => {
     expect(of(23, '--haze')).toBeGreaterThan(of(0, '--haze'))
     expect(of(5, '--night')).toBe(0)
     expect(of(14, '--night')).toBe(0.7)
+    // Then the still has none of its own, and is not covered either.
+    fireEvent.load(find('.nx-sky img')!)
+    expect(find('.nx-sky-veil')!.style.opacity).toBe('0')
   })
 
   it('moves nothing on its own once motion is paused', async () => {

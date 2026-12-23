@@ -19,15 +19,7 @@ export default function Weather({ location: { lat, lon }, ms, when }: WeatherPro
   const t = useT()
   const [hours, setHours] = useState<WeatherHour[] | 'loading' | 'failed'>('loading')
 
-  useEffect(() => {
-    let gone = false
-    void fetchWeatherHours(lat, lon).then((answer) => {
-      if (!gone) setHours(answer)
-    })
-    return () => {
-      gone = true
-    }
-  }, [lat, lon])
+  useEffect(() => void fetchWeatherHours(lat, lon).then(setHours), [lat, lon])
 
   if (hours === 'loading') return <p>{t('Loading the weather…', '날씨를 불러오는 중입니다…')}</p>
   if (hours === 'failed') {

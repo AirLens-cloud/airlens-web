@@ -41,11 +41,8 @@ const DUSK = -1.5
 /** How dark the still gets where there is no canvas to light it. */
 const nightOf = (sun: number) => Math.min(0.7, Math.max(0, (4 - sun) / 16))
 
-/** Where a level lies on the scale: "15 to 35". */
-function writeLevel(tier: Estimate['tier']): Both {
-  const i = LEVEL_ENDS.findIndex(([level]) => level === tier)
-  const from = LEVEL_ENDS[i - 1]?.[1]
-  const to = LEVEL_ENDS[i][1]
+/** The part of the scale that a level takes up: "15 to 35". */
+function writeSpan(from: number | undefined, to: number): Both {
   if (from === undefined) return [`up to ${to}`, `${to}까지`]
   return to === Infinity ? [`over ${from}`, `${from} 초과`] : [`${from} to ${to}`, `${from}~${to}`]
 }
@@ -159,11 +156,14 @@ export default function Slices({ slices, at, onOpen, city, place, label, childre
       </div>
       {hasHours && (
         <ul className="nx-slices-levels">
-          {LEVEL_ENDS.filter(([level]) => slices.some(({ tier }) => tier === level)).map(([level]) => (
-            <li key={level} className="nx-level" data-level={level}>
-              {t(...LEVEL_NAMES[level])}, {t(...writeLevel(level))}
-            </li>
-          ))}
+          {LEVEL_ENDS.map(
+            ([level, end], i) =>
+              slices.some(({ tier }) => tier === level) && (
+                <li key={level} className="nx-level" data-level={level}>
+                  {t(...LEVEL_NAMES[level])}, {t(...writeSpan(LEVEL_ENDS[i - 1]?.[1], end))}
+                </li>
+              ),
+          )}
         </ul>
       )}
     </div>
