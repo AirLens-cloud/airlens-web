@@ -1,9 +1,9 @@
 /** How the redesigned screens write a PM2.5 value, its level and its age. */
-import type { AqiTier } from '../../components/wireframe/AqiDot'
+import type { PrimaryReadingReady } from '../../lib/reading/resolvePrimaryReading'
 import type { Lang } from './lang'
 import type { Both } from './place'
 
-export const LEVEL_NAMES: Record<AqiTier, Both> = {
+export const LEVEL_NAMES: Record<PrimaryReadingReady['tier'], Both> = {
   good: ['Good', '좋음'],
   moderate: ['Moderate', '보통'],
   usg: ['Unhealthy for sensitive groups', '민감군 주의'],
