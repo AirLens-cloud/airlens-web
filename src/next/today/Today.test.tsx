@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTodayCams, type TodayCamsState } from '../../hooks/useTodayCams'
 import { useTodayGrid, type TodayGridState } from '../../hooks/useTodayGrid'
 import { tierFromPm25 } from '../../lib/reading/tier'
+import { clearResourceCache } from '../../lib/resourceCache'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
 import { useLang } from '../lib/lang'
 import { useMotion } from '../lib/motion'
@@ -118,6 +119,7 @@ function layOut() {
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.stubGlobal('fetch', () => new Promise(() => {})) // the stations and the ranges
   Element.prototype.setPointerCapture = vi.fn()
   vi.mocked(fetchWeatherHours).mockResolvedValue(weather())
   useLang.setState({ lang: 'en' })
@@ -127,6 +129,7 @@ afterEach(() => {
   cleanup()
   useMotion.setState({ paused: false })
   Reflect.deleteProperty(Element.prototype, 'setPointerCapture')
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.mocked(fetchWeatherHours).mockReset()
   vi.useRealTimers()
@@ -171,6 +174,19 @@ describe('Today', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading the hours ahead…')
     expect(slider()).toBeNull()
     expect(fetchWeatherHours).not.toHaveBeenCalled()
+  })
+
+  it('keeps a line free for the time while it waits, and only then', async () => {
+    const line = () => document.querySelector('.nx-today-head h1 + p')?.textContent
+    const { rerender } = await open(LOADING, LOADING)
+    expect(line()).toBe('\u00a0')
+    vi.mocked(useTodayCams).mockReturnValue(forecast())
+    rerender(<Today />)
+    expect(line()).toMatch(/08:20/)
+    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useTodayCams).mockReturnValue(MISSING)
+    rerender(<Today />)
+    expect(line()).toBeUndefined()
   })
 
   it('waits for the forecast, though there is another value', async () => {
@@ -352,6 +368,53 @@ describe('Today', () => {
     expect(find('.nx-slices-blank h2')!.textContent).toBe('We could not load the air in Seoul.')
     expect(notes()).toEqual([])
     expect(fetchWeatherHours).not.toHaveBeenCalled()
+  })
+
+  it('has every value and what to do below, once it is clear which there are', async () => {
+    const scale = () => screen.queryByRole('heading', { name: 'Every value on one scale' })
+    const { rerender } = await open(LOADING, forecast())
+    expect(scale()).toBeNull()
+    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    vi.mocked(useTodayCams).mockReturnValue(LOADING)
+    rerender(<Today />)
+    expect(scale()).toBeNull()
+    vi.mocked(useTodayCams).mockReturnValue(forecast())
+    rerender(<Today />)
+    expect(scale()).not.toBeNull()
+    expect(screen.getByRole('heading', { name: 'Two values, two answers' })).toBeDefined()
+    vi.mocked(useTodayGrid).mockReturnValue(MISSING)
+    vi.mocked(useTodayCams).mockReturnValue(MISSING)
+    rerender(<Today />)
+    expect(scale()).toBeNull()
+  })
+
+  it('asks for what the parts below need once the view is there, before they are', async () => {
+    const asked = vi.fn((_url: string) => new Promise(() => {}))
+    vi.stubGlobal('fetch', asked)
+    clearResourceCache()
+    const { rerender } = await open(LOADING, LOADING)
+    expect(asked).not.toHaveBeenCalled()
+    vi.mocked(useTodayCams).mockReturnValue(forecast())
+    rerender(<Today />)
+    expect(find('.nx-scale')).toBeNull()
+    expect(asked.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringMatching(/grid_latest\.json$/),
+      expect.stringMatching(/forecast-band/),
+    ])
+    vi.mocked(useTodayGrid).mockReturnValue(analysis(28))
+    rerender(<Today />)
+    expect(find('.nx-scale')).not.toBeNull()
+    expect(asked).toHaveBeenCalledTimes(2)
+  })
+
+  it('says the same in both parts below while the analysis is off the scale', async () => {
+    const smoke = { ...analysis(1200), plausibility: { verdict: 'beyond-scale', reason: '' } }
+    await open(smoke as TodayGridState, forecast(30, { stale: true }))
+    const below = [...document.querySelectorAll('.nx-section')].map((part) => part.textContent)
+    expect(below).toHaveLength(2)
+    expect(below[0]).toContain('so the two models cannot be compared.')
+    expect(below[0]).not.toContain('no advice')
+    expect(below[1]).toContain('Check a local source before you go out.')
   })
 
   it('lays its words on haze by day and in shadow by night', async () => {

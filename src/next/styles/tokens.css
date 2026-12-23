@@ -28,7 +28,7 @@
 
   /* Air quality levels: for dots, bars and the map, never for text. */
   --nx-good: #4f7a4f;
-  --nx-moderate: #ae8429; /* a little darker than on the old site, to stand out on paper */
+  --nx-moderate: #a87f28; /* a little darker than on the old site, to stand out on paper and floor */
   --nx-usg: #b86b2e;
   --nx-unhealthy: #9f3a2e;
   --nx-very-unhealthy: #6b1f1f;

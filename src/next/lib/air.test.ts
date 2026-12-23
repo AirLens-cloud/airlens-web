@@ -149,11 +149,11 @@ describe('adviseOn', () => {
 
   it('calls no day fine while the other value is off the scale', () => {
     expect(adviseOn(estimate(8), 'beyond-scale')).toEqual([
-      'The other model is off the top of our scale. Check a local source before you go out.',
-      '다른 모델의 값은 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+      'The model analysis is off the top of our scale. Check a local source before you go out.',
+      '모델 분석 값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
     ])
     // How old the value is stands next to it. The warning is nowhere else.
-    expect(adviseOn(estimate(8, { stale: true }), 'beyond-scale')[0]).toMatch(/^The other model is off/)
+    expect(adviseOn(estimate(8, { stale: true }), 'beyond-scale')[0]).toMatch(/^The model analysis is off/)
   })
 })
 
@@ -170,13 +170,21 @@ describe('compare', () => {
   })
 
   it('says how far apart they are on the same level', () => {
+    // These are 5.8 apart, but what is on the screen is 20 and 25.
+    expect(compare(estimate(19.6), estimate(25.4), 'forecast')?.[0]).toMatch(/within 5/)
     expect(compare(estimate(20), estimate(25), 'forecast')?.[0]).toBe(
       'The two models are within 5 of each other.',
     )
-    expect(compare(estimate(18), estimate(33.4), 'forecast')).toEqual([
+    expect(compare(estimate(17.6), estimate(33.4), 'forecast')).toEqual([
       'The two models are 15 apart but on the same level.',
       '두 모델이 15만큼 다르지만 등급은 같습니다.',
     ])
+    expect(compare(estimate(9.6), estimate(15), 'forecast')).toEqual([
+      'The two models are 5.4 apart but on the same level.',
+      '두 모델이 5.4만큼 다르지만 등급은 같습니다.',
+    ])
+    // To a computer this is 5.000000000000001.
+    expect(compare(estimate(8.3), estimate(3.3), 'forecast')?.[0]).toMatch(/within 5/)
   })
 
   it('compares nothing with an old value, or with none', () => {
