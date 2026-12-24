@@ -147,7 +147,7 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
     else if (event.key === '+' || event.key === '=') camera.zoom(1.8)
     else if (event.key === '-') camera.zoom(1 / 1.8)
     else if (event.key === 'Enter' && !event.repeat) {
-      // What is read is in the middle, and stays there.
+      // The map stays at what is read.
       camera.stop()
       told.onTap(camera.middle)
     } else return

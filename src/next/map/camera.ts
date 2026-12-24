@@ -70,6 +70,8 @@ export class Camera {
     // does not move at all: only the panel below it grows and shrinks.
     const fitted = ({ x, y, scale }: View): View =>
       this.left ? { x, y: y + lower * scale, scale } : { x, y, scale: scale * grown }
+    // Nor has the reader come any closer by that.
+    if (this.left) this.asked *= grown
     this.aim = fitted(aim)
     this.target = this.keep(this.aim)
     this.at = at === target ? this.target : this.keep(fitted(at))
@@ -122,8 +124,8 @@ export class Camera {
 
   /** Comes closer to where it went last, or where a hand has left it, or goes away from there. */
   zoom(by: number): void {
-    this.aim = { ...this.aim, scale: this.target.scale / by }
-    this.target = this.keep(this.aim)
+    this.target = this.keep({ ...this.aim, scale: this.target.scale / by })
+    this.aim = { ...this.aim, scale: this.target.scale }
     this.speed = ZOOMING
   }
 

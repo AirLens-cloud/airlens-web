@@ -198,6 +198,7 @@ describe('the view', () => {
   it.each([
     ['on a tall screen, which is full of the world at another height', 800, 800, () => {}],
     ['after the buttons have zoomed', WIDTH, HEIGHT, () => camera.zoom(1.8)],
+    ['after they have zoomed as far as they go', WIDTH, HEIGHT, () => camera.zoom(1 / 100)],
   ])('stays there too %s', (_, width, height, act) => {
     camera.fit(width, height)
     camera.go(SEOUL, 3)
@@ -208,8 +209,11 @@ describe('the view', () => {
     const here = { x: 200, y: 100 }
     const held = camera.under(here)
     const { scale } = camera.at
+    const closer = camera.held
     camera.fit(width, height - 60)
     expect(camera.at.scale).toBeCloseTo(scale, 10)
+    // The page still scrolls under a finger, if it did before.
+    expect(camera.held).toBe(closer)
     expect(camera.under(here).x).toBeCloseTo(held.x)
     expect(camera.under(here).y).toBeCloseTo(held.y)
   })
@@ -260,6 +264,8 @@ describe('the view', () => {
     camera.go(SEOUL, 1.6)
     expect(camera.held).toBe(false)
     camera.go(SANTIAGO, 2.6)
+    expect(camera.held).toBe(false)
+    camera.fit(WIDTH * 1.5, HEIGHT)
     expect(camera.held).toBe(false)
     camera.zoom(1.8)
     expect(camera.held).toBe(true)
