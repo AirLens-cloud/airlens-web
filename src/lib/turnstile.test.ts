@@ -1,8 +1,9 @@
 // AAA coverage for the Turnstile widget wiring (A-4):
 // - mountTurnstileWidget renders once (idempotent), in interaction-only mode
 // - getTurnstileToken() resolves with whatever the widget's callback reports
-// - a widget error resolves to null (never rejects — ensureSession() awaits
-//   this directly and must not throw on a blocked script/ad-blocker)
+// - a widget error is waited out, since the widget tries again by itself, and
+//   ends in null after 30s (never rejects — ensureSession() awaits this
+//   directly and must not throw on a blocked script/ad-blocker)
 // - resetTurnstileToken() arms a fresh promise so the NEXT getTurnstileToken()
 //   call waits for a new solve rather than replaying the spent token
 // - the widget's own expired-callback self-heals the same way
@@ -29,6 +30,8 @@ interface FakeRenderOptions {
   'error-callback'?: () => void
   'expired-callback'?: () => void
   'before-interactive-callback'?: () => void
+  'after-interactive-callback'?: () => void
+  size?: string
 }
 
 function installFakeTurnstile(): {
@@ -107,43 +110,64 @@ describe('getTurnstileToken', () => {
     expect(await getTurnstileToken()).toBe('tok-solved-1')
   })
 
-  it('resolves to null (never throws) when the widget reports an error', async () => {
+  it('resolves to null (never throws) when the widget reports nothing but errors', async () => {
     // Arrange
-    const fake = installFakeTurnstile()
-    await mountTurnstileWidget(document.createElement('div'), SITEKEY)
-    // Act
-    fake.lastOptions()['error-callback']?.()
-    // Assert — ensureSession() awaits this directly; a throw here would
-    // crash the chat send instead of degrading gracefully.
-    await expect(getTurnstileToken()).resolves.toBeNull()
+    vi.useFakeTimers()
+    try {
+      const fake = installFakeTurnstile()
+      await mountTurnstileWidget(document.createElement('div'), SITEKEY)
+      const pending = getTurnstileToken()
+      // Act — it tries again every 8 seconds
+      for (let tries = 0; tries < 4; tries++) {
+        fake.lastOptions()['error-callback']!()
+        await vi.advanceTimersByTimeAsync(8000)
+      }
+      // Assert — ensureSession() awaits this directly; a throw here would
+      // crash the chat send instead of degrading gracefully.
+      await expect(pending).resolves.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
-  it('has the token of a later try, which the widget makes by itself after an error', async () => {
+  it('waits on after an error, for the token of the next try', async () => {
     const fake = installFakeTurnstile()
     await mountTurnstileWidget(document.createElement('div'), SITEKEY)
-    fake.lastOptions()['error-callback']?.()
-    expect(await getTurnstileToken()).toBeNull()
+    const before = getTurnstileToken()
+    fake.lastOptions()['error-callback']!()
+    const after = getTurnstileToken()
     fake.lastOptions().callback?.('tok-second-try')
-    expect(await getTurnstileToken()).toBe('tok-second-try')
-    // Spent like any other: the next one is waited for.
-    resetTurnstileToken()
-    const next = getTurnstileToken()
-    fake.lastOptions().callback?.('tok-third')
-    expect(await next).toBe('tok-third')
+    expect(await Promise.all([before, after])).toEqual(['tok-second-try', 'tok-second-try'])
   })
 })
 
-describe('a box to tick', () => {
-  it('comes into view, in a container that says so', async () => {
+describe('a box to check', () => {
+  it('is told of when it comes up and when it is over, to whoever wants to know', async () => {
+    const fake = installFakeTurnstile()
+    const onBox = vi.fn()
+    await mountTurnstileWidget(document.createElement('div'), SITEKEY, onBox)
+    expect(onBox).not.toHaveBeenCalled()
+    fake.lastOptions()['before-interactive-callback']!()
+    expect(onBox.mock.calls).toEqual([[true]])
+    fake.lastOptions()['after-interactive-callback']!()
+    expect(onBox.mock.calls).toEqual([[true], [false]])
+
+    await mountTurnstileWidget(document.createElement('div'), SITEKEY)
+    expect(() => {
+      fake.lastOptions()['before-interactive-callback']!()
+      fake.lastOptions()['after-interactive-callback']!()
+    }).not.toThrow()
+  })
+
+  it.each([
+    [299, 'compact'],
+    [300, 'normal'],
+  ])('fits into a container %i pixels wide', async (width, size) => {
     const fake = installFakeTurnstile()
     const container = document.createElement('div')
-    container.scrollIntoView = vi.fn()
+    vi.spyOn(container, 'clientWidth', 'get').mockReturnValue(width)
     await mountTurnstileWidget(container, SITEKEY)
-    expect(container.dataset.interactive).toBeUndefined()
-    expect(container.scrollIntoView).not.toHaveBeenCalled()
-    fake.lastOptions()['before-interactive-callback']?.()
-    expect(container.dataset.interactive).toBe('')
-    expect(container.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' })
+    expect(fake.lastOptions().size).toBe(size)
   })
 })
 

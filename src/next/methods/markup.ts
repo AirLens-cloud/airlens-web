@@ -4,13 +4,17 @@
  * stays the text that it is: nothing of it ever becomes HTML.
  */
 import type { Both, Lang } from '../lib/lang'
-import { href, resolve, type Screen } from '../routes'
+import { currentSiteHref, href, resolve, type Screen } from '../routes'
 import { WORDS } from './glossary'
 import { KINDS, NOTES } from './kinds'
 
+const wordsWith = (text: string, letter: RegExp) =>
+  text.split(/\s+/).filter((word) => letter.test(word)).length
+
 /** Of what was typed, and of the reply: the model answers in the language of the question,
- *  whichever the page is in. */
-export const langOf = (text: string): Lang => (/[가-힣]/.test(text) ? 'ko' : 'en')
+ *  whichever the page is in. English can quote a Korean word, and Korean is full of Latin ones. */
+export const langOf = (text: string): Lang =>
+  wordsWith(text, /[가-힣]/) * 3 > wordsWith(text, /[a-z]/i) ? 'ko' : 'en'
 
 export interface Item {
   lines: string[]
@@ -44,7 +48,8 @@ export function blocksOf(text: string): Block[] {
   let room = 0
   let gap = false
 
-  for (const line of text.split('\n')) {
+  // At whatever ends a line for a regular expression, or LINE would not match them all.
+  for (const line of text.split(/\r\n|[\n\r\u2028\u2029]/)) {
     const [, { length: indent }, mark, words] = LINE.exec(plain(line))!
     if (!mark && !words) {
       gap = true
@@ -93,7 +98,7 @@ export function piecesOf(line: string): Piece[] {
     if (match.index > from) pieces.push(line.slice(from, match.index))
     if (bold) pieces.push({ bold: piecesOf(bold) })
     else if (texts) pieces.push({ texts: texts.split(',').map(Number) })
-    else pieces.push({ name, to })
+    else pieces.push({ name: name.replaceAll('**', ''), to })
     from = match.index + whole.length
   }
   if (from < line.length) pieces.push(line.slice(from))
@@ -113,7 +118,16 @@ export interface Lead {
   screen: Screen
 }
 
-/** Where a link leads from here. Only to pages of ours that there are: the model can make one up. */
+const ENTRIES = [...KINDS, ...NOTES, ...WORDS.flatMap(([, words]) => words)]
+
+/** What an entry of this screen is called, for a link like #pm25. */
+export const entryAt = (to: string): Both | undefined =>
+  ENTRIES.find(({ id }) => id && `#${id}` === to)?.name
+
+/** The other places on this screen that a link can lead to. */
+const PLACES = ['#main', '#nature-overview', '#reading', '#terms', '#ask', '#papers']
+
+/** Where a link leads from here. Not every one does: the model can make an address up. */
 export function leadOf(link: string): Lead | undefined {
   let url: URL
   try {
@@ -125,14 +139,13 @@ export function leadOf(link: string): Lead | undefined {
   const place = resolve(url)
   if (place.kind === 'missing') return undefined
   if (place.kind === 'moved') return leadOf(place.to)
-  const { screen, part = 'main' } = place
-  // To a part of this very screen: it stays open, and with it what was asked.
-  if (screen === 'methods') return { to: url.hash || `#${part}`, screen }
-  return { to: href(url.pathname + url.search + url.hash), screen }
+  const { screen, params, part = 'main' } = place
+  if (screen === 'methods') {
+    // This very screen stays open, and with it what was asked.
+    const to = url.hash || `#${part}`
+    return PLACES.includes(to) || entryAt(to) ? { to, screen } : undefined
+  }
+  // It is given the address of no story, and "/country/:code" as that of a country.
+  if (screen === 'story' || (params.code && !/^[a-z]{2}$/i.test(params.code))) return undefined
+  return { to: href(currentSiteHref(url)), screen }
 }
-
-const ENTRIES = [...KINDS, ...NOTES, ...WORDS.flatMap(([, words]) => words)]
-
-/** What an entry of this screen is called, for a link like #pm25. */
-export const entryAt = (to: string): Both | undefined =>
-  ENTRIES.find(({ id }) => id && `#${id}` === to)?.name

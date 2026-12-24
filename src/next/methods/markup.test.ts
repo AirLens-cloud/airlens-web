@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest'
+import { GLOSSARY_TERMS } from '../../content/glossaryTerms'
+import { METHODOLOGY_SECTIONS } from '../../content/methodologySections'
 import {
   blocksOf,
   entryAt,
@@ -88,6 +90,14 @@ it('takes a heading for a line in bold, and a rule for nothing', () => {
   expect(blocksOf('')).toEqual([])
 })
 
+it('begins a new line wherever the text does, in whatever way', () => {
+  expect(blocksOf('a\r\n## b\r- c\u2028- d\u2029\u2029e')).toEqual([
+    ['a', '**b**'],
+    { items: [{ lines: ['c'] }, { lines: ['d'] }] },
+    ['e'],
+  ])
+})
+
 it('reads bold words, links and the numbers of texts', () => {
   expect(piecesOf('Our **[map](/globe) of *all***: see [1] and [2,3], not [this].')).toEqual([
     'Our ',
@@ -100,6 +110,8 @@ it('reads bold words, links and the numbers of texts', () => {
   ])
   // The end of the bold words has not come yet.
   expect(piecesOf('**Half a wo')).toEqual([{ bold: ['Half a wo'] }])
+  // A link is one already, whatever its name says of itself.
+  expect(piecesOf('[**Today**, here](/today)')).toEqual([{ name: 'Today, here', to: '/today' }])
   expect(piecesOf('')).toEqual([])
 })
 
@@ -147,20 +159,44 @@ it.each([
   ['/glossary', { to: '#terms', screen: 'methods' }],
   ['/glossary#pm25', { to: '#pm25', screen: 'methods' }],
   ['/research', { to: '#papers', screen: 'methods' }],
-])('leads from %s to a page that there is', (link, lead) => {
+  ['/methodology#ask', { to: '#ask', screen: 'methods' }],
+  // An address of the preview is not taken there twice.
+  ['/next/trust#sources', { to: '/trust#sources', screen: 'trust' }],
+])('leads from %s to a place of ours', (link, lead) => {
   expect(leadOf(link)).toEqual(lead)
 })
 
-it.each(['/nowhere', 'https://example.com/today', '//example.com', 'javascript:alert(1)', 'http://['])(
-  'leads nowhere from %s',
-  (link) => {
-    expect(leadOf(link)).toBeUndefined()
-  },
-)
+it.each([
+  '/nowhere',
+  'https://example.com/today',
+  '//example.com',
+  'javascript:alert(1)',
+  'http://[',
+  // As the model is told of it, and what it could make up.
+  '/country/:code',
+  '/country/korea',
+  '/blog/fine-dust-in-winter',
+  '/news/fine-dust-in-winter',
+  '/glossary#fine-dust',
+  '/methodology#fine-dust',
+])('leads nowhere from %s', (link) => {
+  expect(leadOf(link)).toBeUndefined()
+})
 
-it('tells the language of a text', () => {
+it('leads to all that the answers are made from', () => {
+  const links = [
+    ...GLOSSARY_TERMS.map(({ termId }) => `/glossary#${termId}`),
+    ...METHODOLOGY_SECTIONS.map(({ sectionId, exampleHref }) => exampleHref ?? `/methodology#${sectionId}`),
+  ]
+  expect(links.filter((link) => !leadOf(link))).toEqual([])
+})
+
+it('tells the language of a text, also when it quotes a word of the other', () => {
   expect(langOf('AirLens는 PM2.5를…')).toBe('ko')
+  expect(langOf('CAMS forecast 뭐예요?')).toBe('ko')
   expect(langOf('24 µg/m³ (p10–p90)')).toBe('en')
+  expect(langOf('In Korea this is "나쁨" (bad).')).toBe('en')
+  expect(langOf('What does 나쁨 mean?')).toBe('en')
 })
 
 it('knows the entries of this screen by their name here', () => {

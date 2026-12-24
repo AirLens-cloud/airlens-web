@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useNow } from '../../hooks/useNow'
 import type { ChatCitation } from '../../types/chat'
+import { clocksIn } from '../lib/dayAhead'
 import { useLang, useT, type Both } from '../lib/lang'
 import { href } from '../routes'
 import { entryAt, langOf, leadOf, soFar } from './markup'
@@ -30,33 +31,64 @@ const WHY: Partial<Record<Refusal, Both>> = {
     '1분 안에 질문이 너무 많이 왔습니다. 잠시 뒤에 다시 물어보세요.',
   ],
   quota_exceeded: [
-    'This internet connection has used up its questions for today. Come back tomorrow.',
-    '이 인터넷 연결로는 오늘 더 물을 수 없습니다. 내일 다시 물어보세요.',
+    'This internet connection has used up its questions.',
+    '이 인터넷 연결로 물을 수 있는 만큼 다 물었습니다.',
   ],
-  used_up: [
-    'Today’s answers are used up. Come back tomorrow.',
-    '오늘 쓸 수 있는 답이 다 떨어졌습니다. 내일 다시 물어보세요.',
-  ],
+  used_up: ['The answers for the day are used up.', '하루에 쓸 수 있는 답이 다 떨어졌습니다.'],
   turnstile_failed: [
-    'We could not make sure that you are a person. If a box to tick has come up, tick it and ask again. An ad blocker can be in the way, too.',
+    'We could not make sure that you are a person. If a checkbox has come up, check it and ask again. An ad blocker can be in the way, too.',
     '사람인지 확인하지 못했습니다. 확인 상자가 보이면 누르고 다시 물어보세요. 광고 차단 프로그램이 막았을 수도 있습니다.',
   ],
 }
 
-const whyNot = (end: Refusal): Both =>
-  WHY[end] ?? ['No answer came. Try again in a while.', '답이 오지 않았습니다. 잠시 뒤에 다시 물어보세요.']
+const DAY_MS = 86_400_000
 
-/** It can take up to a minute: the seconds tell that it goes on. */
-function Waiting({ reading }: { reading: boolean }) {
+/** `ended`: when it was refused, which can be a while ago. */
+function whyNot(end: Refusal, ended: number, now: number): Both {
+  const why = WHY[end]
+  if (!why) {
+    return ['No answer came. Try again in a while.', '답이 오지 않았습니다. 잠시 뒤에 다시 물어보세요.']
+  }
+  if (end !== 'quota_exceeded' && end !== 'used_up') return why
+  // The worker's day begins at midnight UTC, whatever time that is here.
+  const again = (Math.floor(ended / DAY_MS) + 1) * DAY_MS
+  if (now >= again) return ['You can ask again now.', '이제 다시 물을 수 있습니다.']
+  const { clock, tomorrow } = clocksIn(undefined, now)(again)
+  return [
+    `${why[0]} You can ask again from ${clock}${tomorrow ? ' tomorrow' : ''}.`,
+    `${why[1]} ${tomorrow ? '내일 ' : ''}${clock}부터 다시 물을 수 있습니다.`,
+  ]
+}
+
+/** What is said aloud of a question. `held`: it waits until the reader has checked a box. */
+function spokenOf({ end, ended }: Answer, held: boolean, now: number): Both {
+  if (isRefusal(end)) return whyNot(end, ended!, now)
+  if (end === 'whole') return ['The answer is here.', '답이 왔습니다.']
+  if (end) return ['The answer is here, but it breaks off.', '답이 왔지만 도중에 끊겼습니다.']
+  if (held) {
+    return [
+      'A checkbox has come up under your question. Check it to go on.',
+      '질문 칸 아래에 확인 상자가 나왔습니다. 누르면 이어집니다.',
+    ]
+  }
+  return [
+    'Looking for an answer. It can take a minute or more.',
+    '답을 찾고 있습니다. 1분 넘게 걸리기도 합니다.',
+  ]
+}
+
+/** It can take a minute and more: the seconds tell that it goes on. */
+function Waiting({ reading, held }: { reading: boolean; held: boolean }) {
   const t = useT()
   const now = useNow(1000)
   const [since] = useState(now)
   const seconds = Math.max(0, Math.round((now - since) / 1000))
+  if (held) return <p>{t('Check the box above to go on.', '위의 확인 상자를 누르면 이어집니다.')}</p>
   return (
     <p>
       {reading
         ? t('Reading these texts and writing', '이 글들을 읽고 답을 쓰는 중')
-        : t('Sending your question', '질문을 보내는 중')}{' '}
+        : t('Waiting for the answer', '답을 기다리는 중')}{' '}
       <span>{t(`${seconds} s`, `${seconds}초`)}</span>
     </p>
   )
@@ -70,8 +102,16 @@ function Text({ source_title, source_url }: ChatCitation) {
   return <li>{lead ? <a href={lead.to}>{name}</a> : name}</li>
 }
 
-/** A question, what the model was given to read, and what it wrote. */
-function Exchange({ question, texts, reply, end }: Answer) {
+/** A question, the texts that the model was given, and what it wrote. */
+function Exchange({
+  question,
+  texts,
+  reply,
+  end,
+  ended,
+  held,
+  now,
+}: Answer & { held: boolean; now: number }) {
   const t = useT()
   const place = useRef<HTMLElement>(null)
   const refused = isRefusal(end)
@@ -90,7 +130,7 @@ function Exchange({ question, texts, reply, end }: Answer) {
             <p>
               {refused
                 ? t('These texts may help', '도움이 될 만한 글')
-                : t('What it was given to read', '모델에게 준 글')}
+                : t('Texts that it was given', '모델에게 준 글')}
             </p>
             <ol>
               {texts.map((text, at) => (
@@ -102,11 +142,11 @@ function Exchange({ question, texts, reply, end }: Answer) {
       </div>
       <div>
         {refused ? (
-          <p>{t(...whyNot(end))}</p>
+          <p>{t(...whyNot(end, ended!, now))}</p>
         ) : reply ? (
           <Reply text={end ? reply : soFar(reply)} />
         ) : (
-          <Waiting reading={texts.length > 0} />
+          <Waiting reading={texts.length > 0} held={held} />
         )}
         {end === 'cut' && (
           <p>{t('The answer breaks off here.', '답이 여기서 끊겼습니다.')}</p>
@@ -123,8 +163,15 @@ export default function Ask() {
   const touch = useMediaQuery('(pointer: coarse)')
   const field = useRef<HTMLTextAreaElement>(null)
   const check = useRef<HTMLDivElement>(null)
-  const { answers, draft, setDraft, ask } = useAnswers(lang, check)
+  const now = useNow(60_000)
+  const { answers, draft, setDraft, box, ask } = useAnswers(lang, check)
   const [newest] = answers
+  const held = box === 'open' && newest !== undefined && !newest.end
+
+  // The answer is looked for further down.
+  useEffect(() => {
+    if (held) check.current!.scrollIntoView({ block: 'nearest' })
+  }, [held, newest?.id])
 
   // Whatever breaks the line asks instead, unless Shift is down. The Enter key alone does not
   // tell: one that ends a Korean syllable is reported in another way by each browser.
@@ -155,8 +202,8 @@ export default function Ask() {
             <h2>{t('Ask a question', '물어보기')}</h2>
             <p className="nx-lead">
               {t(
-                'An AI model answers from an earlier version of these texts. It can take up to a minute, and it can be wrong. Where it differs from this page, the page is right.',
-                'AI 모델이 이 글들의 예전 판을 읽고 답합니다. 1분까지 걸릴 수 있고, 틀릴 수도 있습니다. 답이 이 화면과 다르면 화면이 맞습니다.',
+                'An AI model answers from an earlier version of these texts and, for some questions, from our estimates. It can take a minute or more, and it can be wrong. Where it differs from this page, the page is right.',
+                'AI 모델이 이 글들의 예전 판을 읽고 답합니다. 질문에 따라 AirLens의 추정값도 함께 봅니다. 1분 넘게 걸리기도 하고, 틀릴 수도 있습니다. 답이 이 화면과 다르면 화면이 맞습니다.',
               )}
             </p>
           </div>
@@ -175,6 +222,7 @@ export default function Ask() {
               <textarea
                 ref={field}
                 aria-label={t('Your question', '질문')}
+                aria-describedby="nx-chat-note"
                 placeholder={t('Something about the air or our data', '공기나 자료에 대해 궁금한 것')}
                 maxLength={LONGEST}
                 enterKeyHint="send"
@@ -182,7 +230,7 @@ export default function Ask() {
                 onChange={(event) => setDraft(event.target.value)}
               />
               <button className="nx-button">{t('Ask', '묻기')}</button>
-              <div ref={check} />
+              <div ref={check} data-box={box} />
             </form>
             <ul>
               {TRIES.map((question) => (
@@ -193,28 +241,20 @@ export default function Ask() {
                 </li>
               ))}
             </ul>
-            <p>
+            <p id="nx-chat-note">
               {t(
-                'Your question goes to Cloudflare, where the model runs. We keep it and the answer for 90 days to see where the answers and our texts fall short. A filter masks personal details but misses some, so please leave them out. ',
-                '질문은 모델이 도는 Cloudflare로 갑니다. 답과 우리 글의 모자란 점을 찾으려고 질문과 답을 90일 동안 보관합니다. 개인정보는 거르지만 놓칠 수 있으니 적지 말아 주세요. ',
+                'Your question goes to Cloudflare, where the model runs, along with the last few questions and answers here. We keep them for 90 days to see where the answers and our texts fall short. A filter masks personal details but misses some, so please leave them out. ',
+                '질문은 여기서 앞서 묻고 받은 답 몇 개와 함께 모델이 도는 Cloudflare로 갑니다. 답과 우리 글의 모자란 점을 찾으려고 질문과 답을 90일 동안 보관합니다. 개인정보는 거르지만 놓칠 수 있으니 적지 말아 주세요. ',
               )}
               <a href={href('/legal/privacy')}>{t('Privacy', '개인정보')}</a>
             </p>
           </div>
         </div>
         <p className="nx-spoken" role="status">
-          {newest &&
-            (isRefusal(newest.end)
-              ? t(...whyNot(newest.end))
-              : newest.end
-                ? t('The answer is here.', '답이 왔습니다.')
-                : t(
-                    'Looking for an answer. It can take up to a minute.',
-                    '답을 찾고 있습니다. 1분까지 걸릴 수 있습니다.',
-                  ))}
+          {newest && t(...spokenOf(newest, held, now))}
         </p>
         {answers.map((answer) => (
-          <Exchange key={answer.id} {...answer} />
+          <Exchange key={answer.id} {...answer} held={held} now={now} />
         ))}
       </div>
     </section>

@@ -7,10 +7,11 @@
  *
  * Managed widget, `appearance: 'interaction-only'`: invisible by default,
  * only rendering a checkbox if Cloudflare judges the visitor suspicious —
- * this module renders it once when ChatPanel mounts (the new methods screen
- * waits for the first question: src/next/methods/useAnswers.ts), solving happens in the
+ * this module renders it once when ChatPanel mounts, solving happens in the
  * background (default `execution: 'render'`), and `getTurnstileToken()` is
- * what `ensureSession()` awaits before calling `/api/session`.
+ * what `ensureSession()` awaits before calling `/api/session`. The new
+ * methods screen has the widget only while a question needs a token
+ * (src/next/methods/useAnswers.ts).
  *
  * Turnstile tokens are single-use: `resetTurnstileToken()` must be called
  * after a token is spent so the widget starts solving a fresh one before
@@ -46,11 +47,13 @@
 
 interface TurnstileRenderOptions {
   sitekey: string
+  size?: 'normal' | 'compact'
   appearance?: 'always' | 'execute' | 'interaction-only'
   callback?: (token: string) => void
   'error-callback'?: () => void
   'expired-callback'?: () => void
   'before-interactive-callback'?: () => void
+  'after-interactive-callback'?: () => void
 }
 
 interface TurnstileApi {
@@ -66,6 +69,8 @@ declare global {
 }
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
+/** How wide a box to check is. There is a narrower one, twice as high. */
+const BOX_WIDTH = 300
 
 let scriptPromise: Promise<void> | null = null
 
@@ -93,7 +98,6 @@ let widgetId: string | null = null
 let mountedContainer: HTMLElement | null = null
 let tokenPromise: Promise<string> | null = null
 let resolveToken: ((token: string) => void) | null = null
-let rejectToken: ((err: Error) => void) | null = null
 
 // Bumped by every teardown() and every mountTurnstileWidget() call — see the
 // file header's third race. Unconditional (not gated on widgetId) so a
@@ -102,10 +106,7 @@ let rejectToken: ((err: Error) => void) | null = null
 let generation = 0
 
 function armTokenPromise(): void {
-  tokenPromise = new Promise((resolve, reject) => {
-    resolveToken = resolve
-    rejectToken = reject
-  })
+  tokenPromise = new Promise((resolve) => (resolveToken = resolve))
 }
 
 /** Tears down the current widget (if any) without touching whether a new
@@ -118,7 +119,6 @@ function teardown(): void {
   mountedContainer = null
   tokenPromise = null
   resolveToken = null
-  rejectToken = null
 }
 
 /**
@@ -128,8 +128,13 @@ function teardown(): void {
  * after the FAB closed and reopened, without its unmount cleanup having run)
  * tears down the stale widget first rather than silently no-op'ing against
  * a container that's no longer in the document — see the file header.
+ * `onBox` hears when there is a box that the visitor has to check, and when that is over.
  */
-export async function mountTurnstileWidget(container: HTMLElement, sitekey: string): Promise<void> {
+export async function mountTurnstileWidget(
+  container: HTMLElement,
+  sitekey: string,
+  onBox?: (open: boolean) => void,
+): Promise<void> {
   if (widgetId !== null && mountedContainer === container) return
   if (widgetId !== null) teardown()
   // Snapshot AFTER any self-heal teardown() above (which already bumped
@@ -145,14 +150,12 @@ export async function mountTurnstileWidget(container: HTMLElement, sitekey: stri
   mountedContainer = container
   widgetId = window.turnstile.render(container, {
     sitekey,
+    size: container.clientWidth < BOX_WIDTH ? 'compact' : 'normal',
     appearance: 'interaction-only',
-    callback: (token) => {
-      resolveToken?.(token)
-      // The widget tries again by itself after an error. By then the promise above has
-      // failed, and this token would be lost until the next page load.
-      tokenPromise = Promise.resolve(token)
-    },
-    'error-callback': () => rejectToken?.(new Error('Turnstile verification failed')),
+    callback: (token) => resolveToken?.(token),
+    // The widget tries again by itself after 8 seconds, so whoever waits for a token waits
+    // on. Without this callback it would throw the error at the page.
+    'error-callback': () => {},
     'expired-callback': () => {
       // The solved token expired before ensureSession() consumed it — start
       // solving a fresh one rather than leaving every future call rejecting
@@ -162,12 +165,8 @@ export async function mountTurnstileWidget(container: HTMLElement, sitekey: stri
         window.turnstile?.reset(widgetId)
       }
     },
-    // A box to tick is about to show. The visitor may have scrolled past its place, and
-    // styles can give it room of its own: until now there was nothing to see.
-    'before-interactive-callback': () => {
-      container.dataset.interactive = ''
-      container.scrollIntoView({ block: 'nearest' })
-    },
+    'before-interactive-callback': () => onBox?.(true),
+    'after-interactive-callback': () => onBox?.(false),
   })
 }
 
@@ -187,8 +186,8 @@ const TOKEN_WAIT_TIMEOUT_MS = 30_000
 
 /**
  * Resolves with the current verification token, or `null` if the widget
- * never mounted (script blocked, ad-blocker), errored, or hasn't solved
- * within `TOKEN_WAIT_TIMEOUT_MS`. `null` is not an error state for the
+ * never mounted (script blocked, ad-blocker) or hasn't solved within
+ * `TOKEN_WAIT_TIMEOUT_MS`, whatever the reason. `null` is not an error state for the
  * caller: `verifyTurnstile()` treats a missing token as a real 401 in
  * production and a no-op pass in local dev (`TURNSTILE_SECRET` unset) —
  * this module has no way to know which, and doesn't need to.
@@ -199,14 +198,10 @@ const TOKEN_WAIT_TIMEOUT_MS = 30_000
  */
 export async function getTurnstileToken(): Promise<string | null> {
   if (!tokenPromise) return null
-  try {
-    return await Promise.race([
-      tokenPromise,
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), TOKEN_WAIT_TIMEOUT_MS)),
-    ])
-  } catch {
-    return null
-  }
+  return Promise.race([
+    tokenPromise,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), TOKEN_WAIT_TIMEOUT_MS)),
+  ])
 }
 
 /** Call once a token has been spent on a `/api/session` call — Turnstile

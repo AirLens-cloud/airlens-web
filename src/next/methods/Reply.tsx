@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { useT } from '../lib/lang'
 import { SCREEN_NAMES } from '../routes'
-import { blocksOf, langOf, leadOf, piecesOf, type List, type Piece } from './markup'
+import { blocksOf, entryAt, langOf, leadOf, piecesOf, type List, type Piece } from './markup'
 
 function Words({ pieces }: { pieces: Piece[] }) {
   const t = useT()
@@ -19,9 +19,10 @@ function Words({ pieces }: { pieces: Piece[] }) {
     const name = piece.name.replace(`(${piece.to})`, '').trim()
     const lead = leadOf(piece.to)
     if (!lead) return name
+    const own = entryAt(lead.to) ?? SCREEN_NAMES[lead.screen]
     return (
       <a key={at} href={lead.to}>
-        {name === piece.to ? t(...SCREEN_NAMES[lead.screen]) : name}
+        {name && name !== piece.to ? name : t(...own)}
       </a>
     )
   })

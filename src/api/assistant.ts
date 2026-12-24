@@ -35,10 +35,13 @@ const MAX_MESSAGES_PER_REQUEST = 20
 // races an about-to-expire session.
 const SESSION_REFRESH_SLACK_MS = 30_000
 
+/** The token of a session, or why there is none. */
+type Session = string | { refused: ChatRefusal }
+
 let cachedSession: { token: string; expiresAt: number } | null = null
-/** A session that is being opened. Whoever asks meanwhile waits for the same one: the
- *  Turnstile token behind it is good for a single exchange. */
-let opening: Promise<string | { refused: ChatRefusal }> | null = null
+/** A Turnstile token on its way to becoming a session. It is good for a single exchange:
+ *  whoever asks meanwhile waits for this one. */
+let exchange: Promise<Session> | null = null
 
 /** The single event of a request that gets no reply. */
 const refusal = (refused: ChatRefusal): ChatStreamEvent => ({
@@ -57,32 +60,33 @@ async function reasonOf(res: Response): Promise<ChatRefusal> {
   }
 }
 
-/** The token of the session, or why there is none. */
-async function ensureSession(): Promise<string | { refused: ChatRefusal }> {
+async function ensureSession(
+  getToken: () => Promise<string | null>,
+  signal?: AbortSignal,
+): Promise<Session> {
   if (cachedSession && cachedSession.expiresAt - SESSION_REFRESH_SLACK_MS > Date.now()) {
     return cachedSession.token
   }
-  opening ??= openSession().finally(() => {
-    opening = null
+  if (exchange) return exchange
+  const turnstileToken = await getToken()
+  // Nobody waits for the reply any more.
+  if (signal?.aborted) return { refused: 'unreachable' }
+  // A null token (widget never mounted, script blocked) is not treated as
+  // a local error — the worker decides what a missing token means:
+  // turnstile_failed in production, a dev-bypass pass with
+  // TURNSTILE_SECRET unset. Either way the request still goes out.
+  if (!turnstileToken) return openSession({})
+  exchange ??= openSession({ turnstileToken }).finally(() => {
+    exchange = null
+    // Tokens are single-use — spent whether the worker accepted it,
+    // rejected it, or the request never completed at all.
+    resetTurnstileToken()
   })
-  return opening
+  return exchange
 }
 
-async function openSession(): Promise<string | { refused: ChatRefusal }> {
-  // Declared outside the try so the finally block below can still see it —
-  // a token is spent (and must be reset) whether fetch() resolves, rejects,
-  // or throws outright (a network error, or AbortSignal firing on timeout).
-  // A prior version only reset on the resolved-response path, which left
-  // resetTurnstileToken() unreachable exactly when a caller most needs the
-  // widget to recover: a network hiccup (code review, PR #50).
-  let turnstileToken: string | null = null
+async function openSession(requestBody: ChatSessionRequest): Promise<Session> {
   try {
-    // A null token (widget never mounted, script blocked) is not treated as
-    // a local error — the worker decides what a missing token means:
-    // turnstile_failed in production, a dev-bypass pass with
-    // TURNSTILE_SECRET unset. Either way the request still goes out.
-    turnstileToken = await getTurnstileToken()
-    const requestBody: ChatSessionRequest = turnstileToken ? { turnstileToken } : {}
     const res = await fetch(`${ASSISTANT_API_BASE}/api/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -98,10 +102,6 @@ async function openSession(): Promise<string | { refused: ChatRefusal }> {
     return body.session
   } catch {
     return { refused: 'unreachable' }
-  } finally {
-    // Tokens are single-use — spent whether the worker accepted it,
-    // rejected it, or the request never completed at all.
-    if (turnstileToken) resetTurnstileToken()
   }
 }
 
@@ -112,17 +112,19 @@ async function openSession(): Promise<string | { refused: ChatRefusal }> {
  * A missing worker, a failed session exchange, or a non-OK response all
  * yield a single `done` event with `budget: 'exhausted'` rather than
  * throwing, and `refused` says why. `ChatPanel` leaves that out and shows
- * it like a real exhausted-budget response from the worker.
+ * it like a real exhausted-budget response from the worker. `getToken` is
+ * called only when there is no session yet.
  */
 export async function* streamAssistantReply(
   messages: Pick<ChatMessage, 'role' | 'content'>[],
   locale: 'en' | 'ko',
   page: string,
   signal?: AbortSignal,
+  getToken = getTurnstileToken,
 ): AsyncGenerator<ChatStreamEvent> {
   if (!ASSISTANT_API_BASE) return
 
-  const session = await ensureSession()
+  const session = await ensureSession(getToken, signal)
   if (typeof session !== 'string') {
     yield refusal(session.refused)
     return

@@ -371,13 +371,82 @@ describe('streamAssistantReply — why there is no reply', () => {
     expect(asked).toEqual(['/api/session', '/api/chat', '/api/chat'])
   })
 
-  it('opens a single session for two questions at once, and another when that one fails', async () => {
+  it('spends a token on a single session, whoever else has it', async () => {
+    turnstile.getTurnstileToken.mockResolvedValue('tok')
     const asked = worker(refused('turnstile_failed'), session(), reply())
     expect(await Promise.all([ask(), ask()])).toEqual([
       [refusal('turnstile_failed')],
       [refusal('turnstile_failed')],
     ])
     expect(asked).toEqual(['/api/session'])
+    expect(turnstile.resetTurnstileToken).toHaveBeenCalledOnce()
+    // The next question tries it with the next one.
     expect(await ask()).toEqual([{ type: 'done', budget: 'ok', intent: 'general' }])
+    expect(turnstile.resetTurnstileToken).toHaveBeenCalledTimes(2)
+  })
+
+  /** Answers for a session only when it is told to. */
+  function slowly() {
+    const waiting: { sent: unknown; answer: (response: Response) => void }[] = []
+    vi.stubGlobal('fetch', (url: string, { body }: RequestInit) =>
+      url.endsWith('/api/chat')
+        ? Promise.resolve(reply())
+        : new Promise<Response>((answer) => {
+            waiting.push({ sent: JSON.parse(body as string), answer })
+          }),
+    )
+    return waiting
+  }
+  const settled = () => new Promise((resolve) => setTimeout(resolve))
+
+  it('waits for a session that is being opened without a token of its own', async () => {
+    const waiting = slowly()
+    turnstile.getTurnstileToken.mockResolvedValue('tok')
+    const one = ask()
+    await settled()
+    const two = ask()
+    await settled()
+    expect(turnstile.getTurnstileToken).toHaveBeenCalledOnce()
+    expect(waiting.map(({ sent }) => sent)).toEqual([{ turnstileToken: 'tok' }])
+    waiting[0].answer(session())
+    for (const events of await Promise.all([one, two])) expect(events).toHaveLength(1)
+    expect(waiting).toHaveLength(1)
+  })
+
+  it('does not share the lot of a question that has no token', async () => {
+    const waiting = slowly()
+    turnstile.getTurnstileToken.mockResolvedValueOnce(null).mockResolvedValueOnce('tok')
+    const one = ask()
+    await settled()
+    const two = ask()
+    await settled()
+    expect(waiting.map(({ sent }) => sent)).toEqual([{}, { turnstileToken: 'tok' }])
+    waiting[0].answer(refused('turnstile_failed'))
+    expect(await one).toEqual([refusal('turnstile_failed')])
+    waiting[1].answer(session())
+    expect(await two).toEqual([{ type: 'done', budget: 'ok', intent: 'general' }])
+  })
+
+  it('spends no token on a question that nobody waits for any more', async () => {
+    const asked = worker(session(), reply())
+    const { streamAssistantReply: stream } = await import('./assistant')
+    const controller = new AbortController()
+    let solve = (_: string) => {}
+    const solved = new Promise<string>((resolve) => (solve = resolve))
+    const given = collect(stream(MESSAGES, 'en', '/x', controller.signal, () => solved))
+    controller.abort()
+    solve('tok')
+    await given
+    expect(asked).toEqual([])
+    // It was not asked for in the usual way, either.
+    expect(turnstile.getTurnstileToken).not.toHaveBeenCalled()
+  })
+
+  it('needs a token for a session only', async () => {
+    worker(session(), reply(), reply())
+    const { streamAssistantReply: stream } = await import('./assistant')
+    const getToken = vi.fn(async () => 'tok')
+    for (let i = 0; i < 2; i++) await collect(stream(MESSAGES, 'en', '/x', undefined, getToken))
+    expect(getToken).toHaveBeenCalledOnce()
   })
 })
