@@ -1,6 +1,6 @@
 import { BP, maxWidthQuery } from '../../lib/breakpoints'
 
-/** The pictures have two million pixels: on a big screen, more of them only cost. */
+/** On a big screen more of them only cost: the pictures are no finer. */
 const MOST_PIXELS = 4e6
 
 /** As the CSS asks it: a scrollbar counts there, but not in the width of a canvas. */

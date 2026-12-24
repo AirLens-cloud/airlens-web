@@ -21,6 +21,7 @@ vi.mock('../../lib/cityCatalog', () => ({
 
 const SEOUL: LocationChoice = { lat: 37.57, lon: 126.98, label: 'Seoul, KR', source: 'search' }
 const TOKYO: LocationChoice = { lat: 35.68, lon: 139.65, label: 'Tokyo, JP', source: 'search' }
+const MCMURDO: LocationChoice = { lat: -77.85, lon: 166.67, label: 'McMurdo, AQ', source: 'search' }
 const LANDS: Lands = { coasts: [], borders: [], countries: [] }
 
 /** 38 in Seoul, 12 in Tokyo, 3 everywhere else. */
@@ -61,7 +62,8 @@ async function open(frame: Frame | 'loading' | 'failed', place = {}) {
 
 /** The lines of the panel about the place. */
 const here = () => [...document.querySelector('.nx-map-here')!.children].map((e) => e.textContent)
-const map = () => screen.getByRole('img').getAttribute('aria-label')
+const map = () => screen.queryByRole('img')?.getAttribute('aria-label')
+const head = () => document.querySelector('.nx-map-head')!.textContent
 const button = (name: string) => screen.getByRole('button', { name })
 
 beforeEach(() => {
@@ -87,7 +89,7 @@ it("reads the value of the reader's place, and says where it comes from", async 
   ])
   expect(screen.getByRole('link').getAttribute('href')).toBe('/today')
   expect(map()).toBe('A world map, hazier where there is more PM2.5. Seoul is marked.')
-  expect(document.querySelector('.nx-map-head')!.textContent).toContain(
+  expect(head()).toContain(
     'What looks like cloud is PM2.5. Not live. NOAA GEFS-Aerosols, NASA Blue Marble',
   )
 })
@@ -123,6 +125,8 @@ it('has a line for all of that while it loads, and asks for no picture', async (
   ])
   expect(startGround).not.toHaveBeenCalled()
   expect(loadLands).not.toHaveBeenCalled()
+  // There is no map to speak of yet.
+  expect(map()).toBeUndefined()
   expect(button('Zoom in').getAttribute('aria-disabled')).toBe('true')
 
   const frame = analysis()
@@ -144,7 +148,12 @@ it('has a line for all of that while it loads, and asks for no picture', async (
 
 it('waits for the place', async () => {
   await open(analysis(), { choice: null, approx: { status: 'pending' } })
-  expect(here().slice(0, 3)).toEqual(['PM2.5 where you are', '– µg/m³', 'Loading the value…'])
+  expect(here().slice(0, 4)).toEqual([
+    'PM2.5 where you are',
+    '– µg/m³',
+    'Loading the value…',
+    'Model analysis, 5 hours ago. This model gives no range or quality score.',
+  ])
   expect(map()).toBe('A world map, hazier where there is more PM2.5.')
   expect(ground.go).not.toHaveBeenCalled()
   await pick(SEOUL)
@@ -171,6 +180,8 @@ it('zooms, and says when there is no more of it', async () => {
   act(() => told().onEnds({ near: true, far: false }))
   expect(button('Zoom in').getAttribute('aria-disabled')).toBe('true')
   expect(button('Zoom out').getAttribute('aria-disabled')).toBe('false')
+  fireEvent.click(button('Zoom in'))
+  expect(ground.zoom).toHaveBeenCalledTimes(2)
 })
 
 it('says so when the values do not come, and leaves the world covered', async () => {
@@ -178,21 +189,38 @@ it('says so when the values do not come, and leaves the world covered', async ()
   expect(screen.getByRole('alert').textContent).toContain('We could not load the air in Seoul.')
   expect(button('Try again')).toBeDefined()
   expect(startGround).not.toHaveBeenCalled()
+  expect(map()).toBeUndefined()
+  expect(head()).toContain('no values to show, so all of the map stays covered')
+  expect(head()).not.toContain('looks like cloud')
 })
 
 it('gives no number for a cell off our scale, and still shows the rest of the world', async () => {
   await open(analysis(-1))
-  expect(screen.getByRole('alert').textContent).toContain('off our scale')
+  expect(here()).toEqual([
+    'PM2.5 in Seoul',
+    '– µg/m³',
+    'The model analysis is off the top of our scale. Check a local source before you go out.',
+    // Of the map around it too.
+    'Model analysis, 5 hours ago. This model gives no range or quality score.',
+    'Today in Seoul',
+  ])
   expect(startGround).toHaveBeenCalledOnce()
+  expect(map()).toContain('Seoul is marked.')
   await pick(TOKYO)
   expect(here()[1]).toBe('12 µg/m³')
+})
+
+it('says where the model ends, and marks nothing beyond', async () => {
+  await open({ ...analysis(), south: 0 }, { choice: MCMURDO })
+  expect(here().slice(1, 3)).toEqual(['– µg/m³', 'The model does not reach this far.'])
+  expect(map()).toBe('A world map, hazier where there is more PM2.5.')
 })
 
 it('does not speak of haze that it could not draw', async () => {
   await open(analysis())
   act(() => told().onPlain())
-  expect(document.querySelector('.nx-map-head')!.textContent).toContain('could not be drawn')
-  expect(document.querySelector('.nx-map-head')!.textContent).not.toContain('looks like cloud')
+  expect(head()).toContain('could not be drawn')
+  expect(head()).not.toContain('looks like cloud')
   expect(map()).toBe('A world map with the borders of the countries. Seoul is marked.')
 })
 

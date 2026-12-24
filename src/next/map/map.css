@@ -140,6 +140,11 @@
   align-self: center;
 }
 
+/* Words in place of a level have no dot. */
+.nx-map-here .nx-level:not([data-level])::before {
+  content: none;
+}
+
 .nx-map-here a {
   justify-self: start;
   align-content: center;

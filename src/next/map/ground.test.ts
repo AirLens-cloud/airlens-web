@@ -63,6 +63,7 @@ let graphics: boolean
 let show: (isIntersecting: boolean) => void
 let resize: () => void
 let observed: Element[]
+let observers: Set<unknown>
 
 let host: HTMLElement
 let panel: HTMLElement
@@ -142,8 +143,11 @@ beforeEach(() => {
       }
       observe(element: Element) {
         observed.push(element)
+        observers.add(this)
       }
-      disconnect() {}
+      disconnect() {
+        observers.delete(this)
+      }
     }
   vi.stubGlobal(
     'IntersectionObserver',
@@ -156,6 +160,7 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
 
   observed = []
+  observers = new Set()
   host = document.createElement('div')
   panel = document.createElement('div')
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -195,10 +200,26 @@ describe('the ground', () => {
     expect(zoomed()).toBeCloseTo(3.4)
   })
 
-  it('has no ring before it knows the place', async () => {
+  it('has no ring before it knows where to put it', async () => {
     start()
     await pass(1)
     expect(ring()).toBeNull()
+    ground.go(SEOUL)
+    expect(ring()).toBeNull()
+    await pass(0.05)
+    expect(ringAt()).toEqual(OPEN)
+  })
+
+  it('shows the same on a screen with finer pixels', async () => {
+    vi.stubGlobal('devicePixelRatio', 1.5)
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(given.uSize).toEqual([1500, 900])
+    expect(ringAt()).toEqual(OPEN)
+    expect(shortWay(under(OPEN).x - toPlane(SEOUL).x)).toBeCloseTo(0)
+    expect(under(OPEN).y).toBeCloseTo(toPlane(SEOUL).y)
+    expect(zoomed()).toBeCloseTo(1.6)
   })
 
   it('flies to the next place, and comes closer', async () => {
@@ -210,6 +231,8 @@ describe('the ground', () => {
     // The ring lies on the new place already, and both are on their way to the middle.
     expect(ringAt().x).toBeGreaterThan(510)
     expect(shortWay(under(ringAt()).x - toPlane(TOKYO).x)).toBeCloseTo(0)
+    // The cover goes on lifting meanwhile.
+    expect(given.uCover[0]).toBeLessThan(0.8)
     await pass(3)
     expect(ringAt().x).toBeCloseTo(OPEN.x)
     expect(ringAt().y).toBeCloseTo(OPEN.y)
@@ -222,25 +245,24 @@ describe('the ground', () => {
     ground.show(FRAME)
     ground.go(SEOUL)
     await pass(0.05)
-    expect(given).toMatchObject({ uCover: [0], uRise: [1] })
+    expect(given.uCover).toEqual([0])
     ground.go(TOKYO)
     await pass(0.02)
     expect(ringAt()).toEqual(OPEN)
     expect(zoomed()).toBeCloseTo(2.6)
   })
 
-  it('stays covered until its picture is in, and then the haze comes down on it', async () => {
+  it('stays covered until its picture is in, and then clears', async () => {
     decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
     start()
     ground.show(FRAME)
     await pass(0.9)
-    expect(given).toMatchObject({ uCover: [1], uRise: [0] })
-    await pass(0.6)
-    expect(given.uCover[0]).toBeLessThan(0.5)
-    expect(given.uRise[0]).toBeGreaterThan(0.2)
-    expect(given.uRise[0]).toBeLessThan(0.8)
-    await pass(8)
-    expect(given).toMatchObject({ uCover: [0], uRise: [1] })
+    expect(given.uCover).toEqual([1])
+    await pass(0.4)
+    expect(given.uCover[0]).toBeGreaterThan(0.2)
+    expect(given.uCover[0]).toBeLessThan(0.8)
+    await pass(3)
+    expect(given.uCover).toEqual([0])
   })
 
   it('has as much haze over each cell as its value says, and all of it where there is none', () => {
@@ -345,7 +367,10 @@ describe('without the ground', () => {
   it('draws the lines where the picture does not come', async () => {
     decode = () => Promise.reject(new Error('gone'))
     start()
+    const canvas = host.querySelector('canvas')!
     await pass(0)
+    // The browser answers the release with an event.
+    canvas.dispatchEvent(new Event('webglcontextlost'))
     await plain()
     expect(loseContext).toHaveBeenCalledOnce()
   })
@@ -365,7 +390,9 @@ it('leaves nothing behind', async () => {
   ground.go(SEOUL)
   await pass(0.5)
   const canvas = host.querySelector('canvas')!
+  expect(observers.size).toBe(2)
   ground.destroy()
+  expect(observers.size).toBe(0)
   expect(host.childElementCount).toBe(0)
   expect(loseContext).toHaveBeenCalledOnce()
   // The browser answers that with an event.

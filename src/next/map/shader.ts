@@ -8,9 +8,10 @@ import { lightLeft } from '../scene/haze'
     cover 13% of the ground, 15 a third, 35 nearly two thirds, 75 and 150 almost all of it. */
 const DEPTH_KM = 5
 
-/** The share of the ground that is covered. Where there is no value that is all of it:
-    left clear, it would pass for clean air. */
-export const covering = (pm25: number | null) => (pm25 === null ? 1 : 1 - lightLeft(pm25, DEPTH_KM))
+/** The share of the ground that is covered. Where there is no value that is all of it, for
+    clear ground would pass for clean air. Only there: the shader knows such a cell by its 1. */
+export const covering = (pm25: number | null) =>
+  pm25 === null ? 1 : Math.min(1 - lightLeft(pm25, DEPTH_KM), 0.999)
 
 export const FRAGMENT = `#version 300 es
 precision highp float;
@@ -24,29 +25,38 @@ uniform vec2 uSize;                    // the canvas, in its own pixels
 uniform vec2 uCorner;                  // the point of the plane at its top left
 uniform float uScale;                  // how many radians a pixel is wide
 uniform vec2 uFirst;                   // longitude and latitude of the first cell
-uniform float uRise, uCover;
+uniform float uCover;
 
 const float PI = 3.14159265;
 const vec3 AIR = vec3(.845, .872, .882);
 const vec3 INK = vec3(.075, .13, .17);
 
-/* Goes through the value of every cell, and is round in between (Catmull-Rom). */
+/* Between the middle two of four values in a row. It is round there (Catmull-Rom), but never
+   beyond the two: next to thick smoke the ground would look clearer than all around it is. */
+float between(vec4 v, float f) {
+  float curve = v.y + .5 * f * (v.z - v.x
+    + f * (2. * v.x - 5. * v.y + 4. * v.z - v.w + f * (3. * (v.y - v.z) + v.w - v.x)));
+  return clamp(curve, min(v.y, v.z), max(v.y, v.z));
+}
+
+/* Goes through the value of every cell. */
 float coveringAt(vec2 cell) {
-  vec2 size = vec2(textureSize(uAir, 0));
-  vec2 f = fract(cell), base = cell - f + .5;
-  vec2 before = f * (f * (1. - .5 * f) - .5);
-  vec2 here = 1. + f * f * (1.5 * f - 2.5);
-  vec2 next = f * (.5 + f * (2. - 1.5 * f));
-  vec2 after = f * f * (.5 * f - .5);
-  // One reading between two cells is worth both of them.
-  vec2 both = here + next;
-  vec2 at[3] = vec2[](base - 1., base + next / both, base + 2.);
-  vec2 weight[3] = vec2[](before, both, after);
-  float sum = 0.;
-  for (int j = 0; j < 3; j++)
-    for (int i = 0; i < 3; i++)
-      sum += weight[i].x * weight[j].y * texture(uAir, vec2(at[i].x, at[j].y) / size).r;
-  return clamp(sum, 0., 1.);
+  ivec2 size = textureSize(uAir, 0), corner = ivec2(floor(cell)) - 1;
+  vec2 f = fract(cell);
+  vec4 rows;
+  float hole = 0.;
+  for (int j = 0; j < 4; j++) {
+    vec4 row;
+    for (int i = 0; i < 4; i++) {
+      ivec2 at = ivec2((corner.x + i + size.x) % size.x, clamp(corner.y + j, 0, size.y - 1));
+      row[i] = texelFetch(uAir, at, 0).r;
+      // A cell without a value is covered as far as its edges, and less and less beyond them.
+      vec2 beyond = max(abs(vec2(i, j) - 1. - f) - .5, 0.);
+      if (row[i] == 1.) hole = max(hole, 1. - smoothstep(0., .5, length(beyond)));
+    }
+    rows[j] = between(row, f.x);
+  }
+  return max(between(rows, f.y), hole);
 }
 
 void main() {
@@ -55,8 +65,7 @@ void main() {
   vec2 onPicture = vec2(place.x / 360. + .5, .5 - place.y / 180.);
   float degrees = 360. / float(textureSize(uAir, 0).x);
 
-  // The haze comes down on the ground when the map opens.
-  float share = 1. - pow(1. - coveringAt((place - uFirst) / degrees), uRise);
+  float share = coveringAt((place - uFirst) / degrees);
   // The worst air is a little brown: white has nothing left to say how bad it is.
   vec3 air = AIR * mix(vec3(1), vec3(1, .95, .86), smoothstep(.82, 1., share));
   // There are no values beyond the first row and the last.

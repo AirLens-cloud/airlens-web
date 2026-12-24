@@ -46,9 +46,8 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
   let painter = createPainter(canvas, FRAGMENT)
 
   const camera = new Camera()
-  // Covered until the picture is there, and then the haze comes down on it.
+  // All of it is covered until the picture is in. Never less than the values say.
   const cover = new Spring(1, 2.5)
-  const rise = new Spring(0, 1)
   let playing = false
   let lands: Lands | null = null
   let place: Point | null = null
@@ -114,12 +113,13 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
     if (!place) return
     const { x, y } = camera.seen(place)
     ring.style.transform = `translate(${x}px, ${y}px)`
+    if (!ring.parentNode) host.append(ring)
   }
 
   function onFrame(dt: number): Pace {
     if (!fits) fit()
     const step = playing ? dt : Infinity
-    const moves = [camera, cover, rise].map((each) => each.step(step)).includes(true)
+    const moves = [camera, cover].map((each) => each.step(step)).includes(true)
     const { near, far } = camera.ends
     if (near !== ends.near || far !== ends.far) told.onEnds((ends = { near, far }))
 
@@ -130,7 +130,6 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
       painter.set('uCorner', shortWay(x), y)
       painter.set('uScale', camera.at.scale / size.sharp)
       painter.set('uCover', cover.value)
-      painter.set('uRise', rise.value)
       painter.paint()
     }
     return moves ? 'moving' : 'still'
@@ -154,7 +153,8 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
   let running = true
   /** Without the graphics or the picture, the lines still tell where things are. */
   function makeDo() {
-    if (!running) return
+    // The browser answers the release with an event of its own.
+    if (!running || lines.parentNode) return
     painter?.release()
     painter = null
     canvas.replaceWith(lines)
@@ -172,7 +172,6 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
       if (!running || !painter) return
       painter.load('uGround', image, true)
       cover.target = 0
-      rise.target = 1
       loop.kick()
     }, makeDo)
   } else {
@@ -196,11 +195,8 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
       const near = (first ? OPENS : COMES)[isPhone() ? 'phone' : 'wide']
       place = toPlane(spot)
       camera.go(place, near)
-      if (first) {
-        // There is nowhere to come from.
-        camera.step(Infinity)
-        host.append(ring)
-      }
+      // There is nowhere to come from.
+      if (first) camera.step(Infinity)
       trackCountry()
     },
     zoom(by) {

@@ -177,4 +177,18 @@ describe('the view', () => {
     const widest = Math.min(TURN / 900, (NORTH - SOUTH) / 700) * 900
     expect(wide).toBeCloseTo(widest / 3)
   })
+
+  it.each([
+    [0, 0],
+    [WIDTH, -80],
+  ])('is as it was after a time with nothing open (%i by %i)', (width, height) => {
+    camera.go(SEOUL, 3)
+    camera.step(Infinity)
+    const before = edges()
+    camera.fit(width, height)
+    camera.fit(WIDTH, HEIGHT)
+    for (const side of ['west', 'north', 'east', 'south'] as const) {
+      expect(edges()[side]).toBeCloseTo(before[side])
+    }
+  })
 })

@@ -49,12 +49,12 @@ export class Camera {
   private open: Point = { x: 0, y: 0 }
   private widest = 1
 
-  /** The open part has this size now. */
+  /** The open part has this size now. It can be none: large text makes a large panel. */
   fit(width: number, height: number): void {
-    const widest = Math.min(TURN / width, (NORTH - SOUTH) / height)
+    this.open = { x: Math.max(width, 1), y: Math.max(height, 1) }
+    const widest = Math.min(TURN / this.open.x, (NORTH - SOUTH) / this.open.y)
     const grown = widest / this.widest
     const arrived = this.at === this.target
-    this.open = { x: width, y: height }
     this.widest = widest
     this.target = this.keep({ ...this.aim, scale: this.target.scale * grown })
     this.at = arrived ? this.target : this.keep({ ...this.at, scale: this.at.scale * grown })
