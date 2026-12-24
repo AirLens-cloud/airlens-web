@@ -33,8 +33,8 @@ function Source({ code }: { code: string }) {
       <>
         <Estimated />{' '}
         {t(
-          'Checked against ground stations, ranges like the one under the value held the measured average about three times in four.',
-          '지상 관측과 견주면 네 번 중 세 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다.',
+          'Checked against ground stations, ranges like the one under the value held the measured average about seven times in ten.',
+          '지상 관측과 견주면 열 번 중 일곱 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다.',
         )}
       </>
     )

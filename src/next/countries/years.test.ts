@@ -4,9 +4,9 @@ import { writeAverage } from './record'
 import { marksOf, measuredOf, writeCourse, writeNote, writeSince, yearsOf, type Year } from './years'
 
 const write = (pm25: number) => writeAverage(pm25)
-/** The years from 1998 on that have these averages. */
+/** The years from 1998 on, estimated at these averages. */
 const since1998 = (...averages: number[]): Year[] =>
-  averages.map((pm25, i) => ({ year: 1998 + i, pm25 }))
+  averages.map((pm25, i) => ({ year: 1998 + i, pm25, range: [pm25 / 2, pm25 * 2] }))
 const course = (...averages: number[]) => writeCourse(since1998(...averages), write)
 
 const country = (code: string, years: number[]): Country => ({
@@ -50,30 +50,38 @@ describe('the years of a country', () => {
 describe('the course of the years', () => {
   it('goes up or down, and says when it was highest', () => {
     expect(course(19.1, 29, 26)).toEqual([
-      'In 2000 the yearly average was 26 µg/m³, up from 19 in 1998. The highest was 29, in 1999.',
-      '연평균은 1998년 19에서 2000년 26 µg/m³까지 올랐습니다. 가장 높은 값은 1999년의 29입니다.',
+      'In 2000 the estimated yearly average was 26 µg/m³, up from 19 in 1998. The highest was 29, in 1999.',
+      '추정한 연평균은 1998년 19에서 2000년 26 µg/m³까지 올랐습니다. 가장 높은 값은 1999년의 29입니다.',
     ])
     expect(course(12, 15, 11, 11.2)).toEqual([
-      'In 2001 the yearly average was 11 µg/m³, down from 12 in 1998. The highest was 15, in 1999.',
-      '연평균은 1998년 12에서 2001년 11 µg/m³까지 내렸습니다. 가장 높은 값은 1999년의 15입니다.',
+      'In 2001 the estimated yearly average was 11 µg/m³, down from 12 in 1998. The highest was 15, in 1999.',
+      '추정한 연평균은 1998년 12에서 2001년 11 µg/m³까지 내렸습니다. 가장 높은 값은 1999년의 15입니다.',
     ])
   })
 
   it('ends at the highest or the lowest of them', () => {
     expect(course(19, 22, 26)).toEqual([
-      'In 2000 the yearly average was 26 µg/m³, up from 19 in 1998. It was the highest of the 3 years.',
-      '연평균은 1998년 19에서 2000년 26 µg/m³까지 올랐습니다. 3년 가운데 가장 높은 값입니다.',
+      'In 2000 the estimated yearly average was 26 µg/m³, up from 19 in 1998. It was the highest of the 3 years.',
+      '추정한 연평균은 1998년 19에서 2000년 26 µg/m³까지 올랐습니다. 3년 가운데 가장 높은 값입니다.',
     ])
     expect(course(18, 12, 8.8)).toEqual([
-      'In 2000 the yearly average was 8.8 µg/m³, down from 18 in 1998. It was the lowest of the 3 years.',
-      '연평균은 1998년 18에서 2000년 8.8 µg/m³까지 내렸습니다. 3년 가운데 가장 낮은 값입니다.',
+      'In 2000 the estimated yearly average was 8.8 µg/m³, down from 18 in 1998. It was the lowest of the 3 years.',
+      '추정한 연평균은 1998년 18에서 2000년 8.8 µg/m³까지 내렸습니다. 3년 가운데 가장 낮은 값입니다.',
     ])
   })
 
   it('has not moved where both ends are written alike', () => {
     expect(course(13.4, 11, 15, 12.6)).toEqual([
-      'In 2001 the yearly average was 13 µg/m³, about the same as in 1998. The highest was 15, in 2000.',
-      '2001년 연평균은 13 µg/m³이며 1998년과 거의 같습니다. 가장 높은 값은 2000년의 15입니다.',
+      'In 2001 the estimated yearly average was 13 µg/m³, about the same as in 1998. The highest was 15, in 2000.',
+      '추정한 2001년 연평균은 13 µg/m³이며 1998년과 거의 같습니다. 가장 높은 값은 2000년의 15입니다.',
+    ])
+  })
+
+  it('says so where they were measured', () => {
+    const years = yearsOf(country('KR', []), 1998)
+    expect(writeCourse(years, write)).toEqual([
+      'In 2024 the measured yearly average was 16 µg/m³, down from 26 in 2015. It was the lowest of the 10 years.',
+      '관측한 연평균은 2015년 26에서 2024년 16 µg/m³까지 내렸습니다. 10년 가운데 가장 낮은 값입니다.',
     ])
   })
 

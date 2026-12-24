@@ -1,13 +1,15 @@
 /**
  * National annual-mean PM2.5 as a government publishes it from its own
- * monitoring stations — measured values, unlike the satellite-based estimate
- * `api/countrySeries.ts` reads.
+ * monitoring stations — measured values, unlike the satellite-based estimates
+ * that countries are compared by.
  *
  * Hand-copied, so each entry says where it came from and when it was last
- * compared with the source. Korea only for now: up to 2019 the two agree
- * (2019: 24 measured, 24.3 estimated), then they part (2023: 19 and 25.9), and
- * the estimate alone would hide that Korea's air got cleaner. The source page
- * lists its next release, which adds 2025, for 2026-12-31.
+ * compared with the source. Korea only for now. The estimates of the current
+ * site (`api/countrySeries.ts`) agree with it up to 2019 (24 measured, 24.3
+ * estimated) and then part from it (2023: 19 and 25.9): alone they would hide
+ * that Korea's air got cleaner. Those of the redesign
+ * (`next/countries/averages.json`) stay within 10% of it. The source page lists
+ * its next release, which adds 2025, for 2026-12-31.
  */
 export interface OfficialAnnualPm25 {
   /** Ascending by year. Whole numbers, exactly as published. */

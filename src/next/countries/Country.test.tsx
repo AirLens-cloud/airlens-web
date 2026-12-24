@@ -79,13 +79,13 @@ it('says how the air of the country went', () => {
   expect(document.title).toBe('Japan · AirLens')
   expect(title()).toBe('Japan since 2021')
   expect(intro()).toBe(
-    'In 2023 the yearly average was 13 µg/m³, down from 15.3 in 2021. The highest was 15.3, in 2021.',
+    'In 2023 the estimated yearly average was 13 µg/m³, down from 15.3 in 2021. The highest was 15.3, in 2021.',
   )
   korean()
   expect(document.title).toBe('일본 · AirLens')
   expect(title()).toBe('일본의 3년')
   expect(intro()).toBe(
-    '연평균은 2021년 15.3에서 2023년 13 µg/m³까지 내렸습니다. 가장 높은 값은 2021년의 15.3입니다.',
+    '추정한 연평균은 2021년 15.3에서 2023년 13 µg/m³까지 내렸습니다. 가장 높은 값은 2021년의 15.3입니다.',
   )
 })
 
@@ -207,9 +207,9 @@ it('compares the last year with them below, whichever is open', () => {
   const below = () =>
     [...document.querySelectorAll('.nx-standards .nx-slices-text')].map((view) => linesOf(view)[0])
   expect(find('.nx-standards h2')!.textContent).toBe('The national standard is 15. The WHO says 5.')
-  expect(below()).toEqual(['WHO guideline', '2023 average', 'National standard'])
+  expect(below()).toEqual(['WHO guideline', '2023 estimate', 'National standard'])
   goTo(0)
-  expect(below()).toEqual(['WHO guideline', '2023 average', 'National standard'])
+  expect(below()).toEqual(['WHO guideline', '2023 estimate', 'National standard'])
 })
 
 it('calls the standard of the EU by its name', () => {
@@ -245,11 +245,11 @@ it('never writes a year that is over the standard as if it was within', () => {
 it('says that these are estimates, and how far they can be trusted', () => {
   open('JP')
   expect(notes()[2]).toBe(
-    'Yearly averages are weighted by where people live. They are estimates from satellites and models, not measurements (WashU SatPM V5.GL.07.02). Checked against ground stations, ranges like the one under the value held the measured average about three times in four. The skyline of Tokyo. Video from Pexels.',
+    'Yearly averages are weighted by where people live. They are estimates from satellites and models, not measurements (WashU SatPM V5.GL.07.02). Checked against ground stations, ranges like the one under the value held the measured average about seven times in ten. The skyline of Tokyo. Video from Pexels.',
   )
   korean()
   expect(notes()[2]).toBe(
-    '연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정한 것이며, 측정값이 아닙니다(WashU SatPM V5.GL.07.02). 지상 관측과 견주면 네 번 중 세 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다. 도쿄 도심. Pexels 영상.',
+    '연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정한 것이며, 측정값이 아닙니다(WashU SatPM V5.GL.07.02). 지상 관측과 견주면 열 번 중 일곱 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다. 도쿄 도심. Pexels 영상.',
   )
   expect(screen.getByRole('link', { name: SOURCE.name }).getAttribute('href')).toBe(SOURCE.url)
 })
@@ -258,7 +258,7 @@ it('has what the government measured where there is that, and the estimate under
   open('KR')
   expect(title()).toBe('South Korea since 2015')
   expect(intro()).toBe(
-    'In 2024 the yearly average was 16 µg/m³, down from 26 in 2015. It was the lowest of the 10 years.',
+    'In 2024 the measured yearly average was 16 µg/m³, down from 26 in 2015. It was the lowest of the 10 years.',
   )
   expect(sky.cut!.slices).toHaveLength(10)
   // The estimates end a year earlier.

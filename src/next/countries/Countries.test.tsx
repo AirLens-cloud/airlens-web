@@ -262,6 +262,16 @@ it.each([
   expect(notes()[0]).toBe(ko)
 })
 
+it('has those with the same average in the same place', async () => {
+  have({ FI: 3.9, DE: 8.7, JP: 8.7, KR: 15.7 })
+  await open()
+  expect(notes()[0]).toContain('4th of 4')
+  for (const at of [1, 2]) {
+    fireEvent.change(slider(), { target: { value: at } })
+    expect(notes()[0]).toContain('2nd of 4')
+  }
+})
+
 it('writes the same number everywhere for one that only just missed the guideline', async () => {
   have({ AU: 5.04, KR: 25.94 })
   await open()
@@ -334,6 +344,9 @@ describe('until it knows the place', () => {
     expect(title()).toBe('In 2023, 2 of 6 countries met the WHO guideline')
     expect(intro()).toContain('from Finland at 4.6 to Pakistan at 80')
     expect(screen.getByRole('status').textContent).toBe('Finding out where you are…')
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(screen.getByRole('status').textContent).toBe('지금 계신 곳을 알아보는 중입니다…')
+    act(() => useLang.setState({ lang: 'en' }))
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
       'A covered sky: there is no value to draw yet.',
     )
@@ -344,6 +357,21 @@ describe('until it knows the place', () => {
     act(() => useLocationChoiceStore.setState({ approx: { status: 'ready', location: inJapan() } }))
     expect(says()[0]).toBe('Japan')
     expect(table).toHaveBeenCalled()
+  })
+
+  it('does not open one that would soon give way to that of the place', () => {
+    // We have nothing on Hong Kong, so the country that they are in comes next.
+    wait()
+    act(() => useLocationChoiceStore.setState({ choice: HONG_KONG }))
+    expect(find('.nx-slices-text')).toBeNull()
+    act(() => useLocationChoiceStore.setState({ approx: { status: 'ready', location: inJapan() } }))
+    expect(says()[0]).toBe('Japan')
+  })
+
+  it('does not wait where that would make no difference', () => {
+    wait()
+    act(() => useLocationChoiceStore.setState({ choice: BUSAN }))
+    expect(says()[0]).toBe('South Korea')
   })
 
   it('opens the one that is looked for', () => {

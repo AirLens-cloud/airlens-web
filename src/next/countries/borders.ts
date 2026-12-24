@@ -5,9 +5,12 @@
  * Those it shares a border with, the ones with the most people first. Where these are fewer
  * than three, the nearest others within 450 km are added, or up to two within 1,000 km.
  * Canada, Mauritius and New Zealand have no more than one. Measured on the public-domain maps
- * of Natural Earth (1:50m). By hand, Japan got China as a fourth, Australia got New Zealand in
- * place of Timor-Leste, and the United States got Cuba in place of Russia, which is near to them
- * in the Bering Strait only.
+ * of Natural Earth (1:50m): the west of Western Sahara is Morocco there, French Guiana is not
+ * France, and we took Somaliland for a part of Somalia.
+ *
+ * By hand, Japan got China beside the three that are nearer, Australia got New Zealand in place
+ * of Timor-Leste, and the United States got Cuba in place of Russia, which is near to them in
+ * the Bering Strait only.
  */
 const NEXT_TO: Record<string, string> = {
   AD: 'FR ES', AE: 'SA OM QA', AF: 'CN PK IR UZ TJ TM', AL: 'GR MK XK ME', AM: 'TR IR AZ GE',

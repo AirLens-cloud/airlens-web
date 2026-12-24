@@ -2,7 +2,7 @@
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import type { Both } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
-import { averages, edition, from, page } from './averages.json'
+import { averages, edition, from, page, to } from './averages.json'
 
 export interface Country {
   code: string
@@ -51,7 +51,7 @@ export function writeChange(by: number): string {
 /** The estimates as they were published. `scripts/country-averages.mjs` writes the file. */
 export const RECORD: CountryRecord = {
   from,
-  to: from + averages.KR.length - 1,
+  to,
   countries: Object.entries(averages)
     .map(([code, years]) => ({ code, name: fullCountryName(code), years }))
     .sort((a, b) => latest(a) - latest(b) || a.name[0].localeCompare(b.name[0])),

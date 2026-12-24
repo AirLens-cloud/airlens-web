@@ -47,7 +47,7 @@ code, not just with this deployment.
 
 | File | Source | License | Required attribution |
 |---|---|---|---|
-| `src/next/countries/averages.json` | Yearly PM2.5 by country, weighted by population, 1998 to 2025: the country table of [SatPM V5.GL.07.02](https://www.satpm.org/satpm-v5-gl-07-02), by the Atmospheric Composition Analysis Group at Washington University in St. Louis. `scripts/country-averages.mjs` takes 170 countries and that one column out of it. The values are unchanged | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | van Donkelaar, A., et al. (2021), Monthly Global Estimates of Fine Particulate Matter and Their Uncertainty, *Environmental Science & Technology*, [doi:10.1021/acs.est.1c05309](https://doi.org/10.1021/acs.est.1c05309). The screens name it and link to it. |
+| `src/next/countries/averages.json` | Yearly PM2.5 by country, weighted by population, 1998 to 2025: the country table of [SatPM V5.GL.07.02](https://www.satpm.org/satpm-v5-gl-07-02), by the Atmospheric Composition Analysis Group at Washington University in St. Louis. `scripts/country-averages.mjs` takes 170 countries and that one column out of it. The values are unchanged | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | van Donkelaar, A., et al. (2021), Monthly Global Estimates of Fine Particulate Matter and Their Uncertainty, *Environmental Science & Technology*, [doi:10.1021/acs.est.1c05309](https://doi.org/10.1021/acs.est.1c05309). The screens name the edition and link to its page, which asks for this paper |
 
 **Bundled textures**
 

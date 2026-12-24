@@ -55,24 +55,26 @@ export const writeSince = ([en, ko]: Both, years: Year[]): Both => [
   `${ko}의 ${years.length}년`,
 ]
 
-/** "In 2023 the yearly average was 26 µg/m³, up from 19 in 1998. The highest was 29, in 2014." */
+/** "In 2025 the estimated yearly average was 8.7 µg/m³, down from 13 in 1998. The highest was
+    15, in 2000." */
 export function writeCourse(years: Year[], write: Write): Both {
   const [first, last] = [years[0], years[years.length - 1]]
+  const [how, howKo] = last.range ? ['estimated', '추정한'] : ['measured', '관측한']
   const [was, is] = [write(first.pm25), write(last.pm25)]
   const [up, went] = last.pm25 > first.pm25 ? ['up', '올랐습니다'] : ['down', '내렸습니다']
   const course: Both =
     was === is
       ? [
           `about the same as in ${first.year}`,
-          `${last.year}년 연평균은 ${is} µg/m³이며 ${first.year}년과 거의 같습니다.`,
+          `${howKo} ${last.year}년 연평균은 ${is} µg/m³이며 ${first.year}년과 거의 같습니다.`,
         ]
       : [
           `${up} from ${was} in ${first.year}`,
-          `연평균은 ${first.year}년 ${was}에서 ${last.year}년 ${is} µg/m³까지 ${went}.`,
+          `${howKo} 연평균은 ${first.year}년 ${was}에서 ${last.year}년 ${is} µg/m³까지 ${went}.`,
         ]
   const extreme = writeExtreme(years, write)
   return [
-    `In ${last.year} the yearly average was ${is} µg/m³, ${course[0]}. ${extreme[0]}`,
+    `In ${last.year} the ${how} yearly average was ${is} µg/m³, ${course[0]}. ${extreme[0]}`,
     `${course[1]} ${extreme[1]}`,
   ]
 }

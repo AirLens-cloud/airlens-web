@@ -22,10 +22,10 @@ import { writeFile } from 'node:fs/promises'
 import { countriesOf, REGIONS } from '../src/next/countries/regions.ts'
 
 const EDITION = 'V5.GL.07.02'
-const PAGE = 'https://www.satpm.org/satpm-v5-gl-07-02'
-const TABLE =
-  'https://satpmdata.s3.amazonaws.com/V5GL0702/RegionSummaries/GlobalPM25-V5GL0702-Annual-1998-2025-wThresFrac.csv'
 const [FROM, TO] = [1998, 2025]
+const PAGE = `https://www.satpm.org/satpm-${EDITION.toLowerCase().replaceAll('.', '-')}`
+const short = EDITION.replaceAll('.', '')
+const TABLE = `https://satpmdata.s3.amazonaws.com/${short}/RegionSummaries/GlobalPM25-${short}-Annual-${FROM}-${TO}-wThresFrac.csv`
 const OUT = new URL('../src/next/countries/averages.json', import.meta.url)
 
 /** What the table calls those that Node has another name for. */
@@ -46,27 +46,36 @@ const NAMES = {
 const answer = await fetch(TABLE)
 if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
 const [head, ...rows] = (await answer.text()).trim().split(/\r?\n/).map((line) => line.split(','))
-const [region, year, average] = ['Region', 'Year', 'Population-Weighted PM2.5 [ug/m3]'].map((name) => {
+const columns = ['Region', 'Year', 'Population-Weighted PM2.5 [ug/m3]'].map((name) => {
   const at = head.indexOf(name)
   if (at < 0) throw new Error(`the table has no column "${name}"`)
   return at
 })
 
-const table = new Map(rows.map((row) => [`${row[region]} ${row[year]}`, Number(row[average])]))
+/** By name, and then by year. */
+const table = new Map()
+for (const row of rows) {
+  const [name, year, average] = columns.map((at) => row[at])
+  const averages = table.get(name) ?? new Map()
+  if (averages.has(year)) throw new Error(`the table has ${year} of "${name}" twice`)
+  table.set(name, averages.set(year, Number(average)))
+}
 const english = new Intl.DisplayNames('en', { type: 'region' })
-const years = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i)
+const years = Array.from({ length: TO - FROM + 1 }, (_, i) => String(FROM + i))
 
 const lines = REGIONS.flatMap(([region]) => countriesOf(region))
   .sort()
   .map((code) => {
     const name = NAMES[code] ?? english.of(code)
-    const averages = years.map((year) => table.get(`${name} ${year}`))
+    const averages = years.map((year) => table.get(name)?.get(year))
     if (!averages.every((value) => value > 0)) throw new Error(`${code}: not every year of "${name}" is there`)
+    table.delete(name)
     return `    "${code}": [${averages.join(', ')}]`
   })
 
 await writeFile(
   OUT,
-  `{\n  "edition": "${EDITION}",\n  "page": "${PAGE}",\n  "from": ${FROM},\n  "averages": {\n${lines.join(',\n')}\n  }\n}\n`,
+  `{\n  "edition": "${EDITION}",\n  "page": "${PAGE}",\n  "from": ${FROM},\n  "to": ${TO},\n  "averages": {\n${lines.join(',\n')}\n  }\n}\n`,
 )
 console.log(`${lines.length} countries, ${FROM} to ${TO}`)
+console.log('Not taken, for regions.ts does not have them:', [...table.keys()].join(', '))

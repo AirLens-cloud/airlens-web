@@ -48,19 +48,19 @@ export default function Countries() {
   const { picked, passed, pick, pass } = useOpen<string>()
 
   const { countries } = RECORD
-  /** The one that is open: the first of these that we have. */
-  const wanted = [
-    passed,
-    picked,
-    location && countryAt(location),
-    approx.status === 'ready' ? approx.location.country : null,
-    'KR',
-  ]
-  const find = (code?: string | null) => countries.findIndex((country) => country.code === code)
-  const at = Math.max(0, wanted.map(find).find((i) => i >= 0) ?? 0)
-  // Before the place is known there would be one open that soon gives way to another.
-  const open = location || picked ? countries[at] : undefined
+  /** The place of the first of these that we have. */
+  const find = (...codes: (string | null | undefined)[]) =>
+    codes
+      .map((code) => countries.findIndex((country) => country.code === code))
+      .find((place) => place >= 0)
+  const own = find(passed, picked, location && countryAt(location))
+  // While the country that they are in may still come, one opened without it would soon give way.
+  const waiting = own === undefined && approx.status === 'pending'
+  const at = own ?? find(approx.status === 'ready' ? approx.location.country : null, 'KR') ?? 0
+  const open = waiting ? undefined : countries[at]
   const against = open && t(...writeAgainst(latest(open)))
+  // Those with the same average share a place.
+  const nth = writeNth(1 + countries.filter((one) => open && latest(one) < latest(open)).length)
 
   return (
     <>
@@ -101,15 +101,15 @@ export default function Countries() {
           step={t('Country, clearest first', '맑은 순서로 본 나라')}
           said={open && `${t(...open.name)}, ${writeAverage(latest(open))} µg/m³, ${against}`}
         >
-          <p role="status">{t('Finding out where you are…', '어디인지 알아보는 중입니다…')}</p>
+          <p role="status">{t('Finding out where you are…', '지금 계신 곳을 알아보는 중입니다…')}</p>
         </Slices>
         {open && (
           <div className="nx-countries-notes">
             <p>
               <b>{against}</b>{' '}
               {t(
-                `${writeNth(at + 1)[0]} of ${countries.length}, clearest first`,
-                `맑은 순서로 ${countries.length}곳 중 ${writeNth(at + 1)[1]}`,
+                `${nth[0]} of ${countries.length}, clearest first`,
+                `맑은 순서로 ${countries.length}곳 중 ${nth[1]}`,
               )}
             </p>
             <a className="nx-button" href={href(`/country/${open.code}`)}>
