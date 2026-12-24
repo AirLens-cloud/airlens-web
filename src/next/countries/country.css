@@ -1,0 +1,120 @@
+/* One country: its years, and the last of them beside what it is set against. */
+.nx-country .nx-slices {
+  --number: min(var(--nx-fs-hour), 11.5svh);
+}
+
+.nx-country .nx-slices-value b {
+  font-size: min(var(--number), calc(var(--room) / (var(--chars) * 0.6)));
+}
+
+/* As high as the text over the sky, but for a little: the name stands clear of it. */
+.nx-country .nx-slices-room {
+  height: calc(20px + 2.7 * var(--nx-fs-answer) + 0.9 * var(--number));
+}
+
+/* A line stops beside a number that stands in its way. */
+.nx-country .nx-slices-bars b {
+  position: relative;
+  z-index: 1;
+  padding-inline: 4px;
+  background: var(--nx-paper);
+}
+
+@container (max-width: 1280px) {
+  /* Twenty-six numbers would run into each other: the years that are named keep theirs. */
+  .nx-country .nx-slices-bars:has(> :nth-child(20)) > :not([data-open]):not(:nth-child(3n + 1)) > b {
+    visibility: hidden;
+  }
+}
+
+.nx-country-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: var(--nx-fs-small);
+}
+
+/* As the line is drawn across the bars. */
+.nx-country-marks li::before {
+  content: '';
+  display: inline-block;
+  width: 28px;
+  margin-right: 8px;
+  border-top: 1.5px dashed var(--nx-ink-soft);
+  vertical-align: 0.3em;
+}
+
+.nx-country-marks [data-solid]::before {
+  border-top-style: solid;
+}
+
+.nx-standards {
+  padding-top: 0;
+}
+
+.nx-standards .nx-slices {
+  margin-top: clamp(28px, 4vw, 56px);
+}
+
+.nx-standards .nx-slices-view {
+  height: clamp(300px, 36vw, 520px);
+}
+
+.nx-standards .nx-slices-value b {
+  font-variant-numeric: normal;
+}
+
+.nx-standards-source {
+  margin-top: 16px;
+  overflow-wrap: anywhere; /* a name in Japanese has no spaces */
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+@media (max-width: 768px) {
+  /* Room for the longest of its sentences: the view below must not move once they come. */
+  .nx-country .nx-countries-head p {
+    min-height: 2lh;
+  }
+
+  .nx-country .nx-slices-room {
+    height: calc(42px + 2.5 * var(--nx-fs-body) + 0.9 * var(--number));
+  }
+
+  /* Ten years leave room for more of their names than the twenty-six that others have. */
+  .nx-country .nx-slices-bars:not(:has(> :nth-child(20))) > :nth-child(3n + 1) > small {
+    visibility: visible;
+  }
+
+  .nx-standards .nx-slices {
+    width: calc(100% + 16px);
+    margin-left: -8px;
+  }
+
+  .nx-standards .nx-slices-text {
+    padding-inline: 12px;
+    font-size: var(--nx-fs-small);
+  }
+
+  .nx-standards .nx-slices-text > * {
+    --room: calc(var(--open) * 100cqw - 24px);
+  }
+
+  /* All of the names take two lines, so that the numbers stand side by side. */
+  .nx-standards .nx-slices-text > :first-child {
+    width: min-content;
+    min-height: 2lh;
+  }
+}
+
+@media (max-width: 480px) {
+  .nx-country .nx-countries-head p {
+    min-height: 3lh;
+  }
+}
+
+@media (max-width: 360px) {
+  .nx-country .nx-slices {
+    --open: 0.46;
+  }
+}

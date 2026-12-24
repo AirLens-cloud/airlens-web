@@ -222,10 +222,10 @@ it('says of the open one how it compares, and leads on to its own page', async (
   expect(says()).toEqual(['South Korea', '26 µg/m³'])
   expect(notes()).toEqual([
     '5.2 times the WHO guideline 5th of 6, clearest first',
-    'South Korea since 2022',
+    'South Korea since 2015',
     'Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in 3 countries, not measurements (WashU ACAG). AI-made scene, not a real place.',
   ])
-  expect(screen.getByRole('link', { name: 'South Korea since 2022' }).getAttribute('href')).toBe('/country/KR')
+  expect(screen.getByRole('link', { name: 'South Korea since 2015' }).getAttribute('href')).toBe('/country/KR')
   expect(slider().getAttribute('aria-valuetext')).toBe(
     'South Korea, 26 µg/m³, 5.2 times the WHO guideline',
   )
@@ -233,9 +233,17 @@ it('says of the open one how it compares, and leads on to its own page', async (
   expect(says()).toEqual(['대한민국', '26 µg/m³'])
   expect(notes()).toEqual([
     'WHO 권고의 5.2배 맑은 순서로 6곳 중 5번째',
-    '대한민국의 2년',
+    '대한민국의 10년',
     '연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 3개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG). AI로 만든 장면이며 실제 장소가 아닙니다.',
   ])
+})
+
+it('has the years that the page of the country begins with on the button to it', async () => {
+  await open()
+  // Those of South Korea are what it has measured itself, from 2015 on.
+  expect(screen.getByRole('link').textContent).toBe('South Korea since 2015')
+  fireEvent.change(slider(), { target: { value: 0 } })
+  expect(screen.getByRole('link').textContent).toBe('Finland since 2022')
 })
 
 it.each([

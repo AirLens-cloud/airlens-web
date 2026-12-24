@@ -3,8 +3,15 @@ import type { Estimates } from '../lib/air'
 import { useT, type Both } from '../lib/lang'
 import './place.css'
 
-/** Stands where a value would, once it is clear that there is none. `children` says of what. */
-export function Missing({ children }: { children: ReactNode }) {
+interface MissingProps {
+  /** What there is no value of. */
+  children: ReactNode
+  /** Where to go from here, if trying again would not help. */
+  way?: ReactNode
+}
+
+/** Stands where a value would, once it is clear that there is none. */
+export function Missing({ children, way }: MissingProps) {
   const t = useT()
   return (
     <div className="nx-lost" role="alert">
@@ -15,9 +22,11 @@ export function Missing({ children }: { children: ReactNode }) {
           '값이 없을 때는 숫자를 지어내지 않고 그림을 덮어 둡니다.',
         )}
       </p>
-      <button type="button" className="nx-button" onClick={() => window.location.reload()}>
-        {t('Try again', '다시 불러오기')}
-      </button>
+      {way ?? (
+        <button type="button" className="nx-button" onClick={() => window.location.reload()}>
+          {t('Try again', '다시 불러오기')}
+        </button>
+      )}
     </div>
   )
 }

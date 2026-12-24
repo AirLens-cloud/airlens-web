@@ -330,6 +330,8 @@ describe('Today', () => {
     fireEvent.pointerMove(hours, { ...touch, clientX: 5000 })
     expect(which()).toBe(23)
     fireEvent.pointerUp(hours, touch)
+    fireEvent.pointerDown(hours, { ...touch, clientX: 100 + 70 })
+    fireEvent.pointerUp(hours, touch)
     fireEvent.click(hours, { clientX: 100 + 70 })
     expect(which()).toBe(2)
   })
