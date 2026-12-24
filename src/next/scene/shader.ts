@@ -94,7 +94,8 @@ void main() {
   if (uSquare > 0.) px = (floor(px / uSquare) + .5) * uSquare;
   float pm25 = uPm25, height = uSun;
   if (uCut > 0.) {
-    vec2 slice = texelFetch(uAcross, ivec2(px.x, 0), 0).rg;
+    // On the edge of the view a square may just begin: its middle is beyond the last column.
+    vec2 slice = texelFetch(uAcross, ivec2(min(px.x, uSize.x - 1.), 0), 0).rg;
     pm25 = slice.x;
     height = slice.y;
   }

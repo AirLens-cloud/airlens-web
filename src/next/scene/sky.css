@@ -51,13 +51,15 @@
 }
 
 /* A part of the view, which stands next to the sky. Without a canvas the picture behind the
-   parts is one still: each lays its own haze over it, and its own night. */
+   parts is one still: each lays its own haze over it, and its own night. Under a canvas the
+   still is covered (see Sky.tsx), and they lay nothing. */
 .nx-part {
   --haze: 0;
   --night: 0;
 }
 
-.nx-sky:not(:has([data-covered])) ~ * .nx-part {
+/* But the half of a part is in the night of that part already. */
+.nx-sky:not(:has([data-covered])) ~ * .nx-part:not(.nx-part > *) {
   background: rgb(var(--nx-shade) / var(--night));
 }
 

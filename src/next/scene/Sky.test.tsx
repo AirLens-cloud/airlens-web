@@ -285,6 +285,22 @@ describe('Sky with graphics', () => {
     expect(veil().style.opacity).toBe('1')
   })
 
+  it('leaves the haze of the parts of a view to the canvas', async () => {
+    // Where sky.css has each part lay its own over the still.
+    const bare = () => document.querySelector('.nx-sky:not(:has([data-covered]))')
+    const { unmount } = render(<Stage pm25={40} />)
+    fireEvent.load(still())
+    expect(bare()).not.toBeNull()
+    unmount()
+    fakeGraphics()
+    render(<Stage pm25={40} />)
+    fireEvent.load(still())
+    expect(bare()).toBeNull()
+    await pass(10)
+    expect(canvas()).not.toBeNull()
+    expect(bare()).toBeNull()
+  })
+
   it('loads picture and letters once, however often the view changes meanwhile', async () => {
     decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
     fakeGraphics()
