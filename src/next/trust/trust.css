@@ -1,0 +1,400 @@
+/* Two models for every city: its part of the view has two halves, and two dots stand below it. */
+.nx-pairs .nx-slices {
+  --open: 0.36;
+  --number: min(var(--nx-fs-hour), 11.5svh);
+}
+
+.nx-pairs .nx-slices-value b {
+  font-size: min(var(--number), calc(var(--room) / (var(--chars) * 0.6)));
+}
+
+/* As high as what stands above the word: a name, then a line and a number in each half. */
+.nx-pairs .nx-slices-room {
+  height: calc(32px + 1.35 * var(--nx-fs-answer) + var(--nx-fs-small) + 0.9 * var(--number));
+}
+
+/* What the two values are, on levels that are all as high as each other. */
+.nx-dots {
+  --high: 114px;
+  --line: 1px;
+
+  position: relative;
+  height: var(--high);
+  margin-top: 20px;
+  background: repeating-linear-gradient(
+    to top,
+    var(--nx-paper-line) 0 1px,
+    #0000 1px calc(100% / 6)
+  );
+}
+
+.nx-dots > * {
+  --mark: var(--nx-year);
+}
+
+.nx-dots > :is([data-agree], [data-open]) {
+  --mark: var(--nx-ink);
+}
+
+.nx-dots svg {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 0.5px);
+  overflow: visible;
+  width: 1px;
+  height: 100%;
+  stroke: var(--mark);
+  stroke-linecap: round; /* or there would be nothing where the two say the same */
+  stroke-width: 1.5px;
+}
+
+.nx-dots [data-open] > svg {
+  left: 25%;
+  width: 50%;
+  stroke-width: 2.5px;
+}
+
+.nx-dots i {
+  --at: 0;
+
+  position: absolute;
+  bottom: calc(var(--at) * 100%);
+  left: 50%;
+  transform: translate(-50%, 50%);
+}
+
+.nx-dots [data-open] > [data-model='analysis'] {
+  left: 25%;
+}
+
+.nx-dots [data-open] > [data-model='forecast'] {
+  left: 75%;
+}
+
+.nx-slices:not([data-still]) .nx-dots :is(svg, i) {
+  transition:
+    left 0.45s var(--nx-ease),
+    width 0.45s var(--nx-ease);
+}
+
+/* A dot for the analysis, in a ring for the forecast where the two say the same. They are
+   filled by their borders: backgrounds are gone where a system forces its own colours. */
+:is(.nx-dots, .nx-dots-key) i {
+  width: 4px;
+  height: 4px;
+  border: 2px solid var(--mark);
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-paper);
+}
+
+.nx-dots i[data-model='analysis'] {
+  z-index: 1;
+}
+
+.nx-dots i[data-model='forecast'] {
+  width: 9px;
+  height: 9px;
+  border-width: 1.5px;
+}
+
+:is(.nx-dots [data-open], .nx-dots-key li) > i {
+  width: 13px;
+  height: 13px;
+  border-width: 7px;
+}
+
+:is(.nx-dots [data-open], .nx-dots-key li) > i[data-model='forecast'] {
+  width: 17px;
+  height: 17px;
+  border-width: 3px;
+}
+
+/* Where one level ends and the next begins. */
+.nx-dots small {
+  --at: 0;
+
+  position: absolute;
+  bottom: calc(var(--at) * 100%);
+  left: 4px;
+  padding-inline: 4px;
+  background: var(--nx-paper);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translateY(50%);
+}
+
+.nx-dots-key {
+  --mark: var(--nx-ink);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  grid-column: 1 / -1;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-dots-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* What a dark line stands for. */
+.nx-dots-key li > i:not([data-model]) {
+  width: 3px;
+  height: 17px;
+  border: 0;
+  border-radius: 0;
+  background: var(--mark);
+}
+
+.nx-sources {
+  padding-top: 0;
+}
+
+.nx-ages {
+  margin-top: clamp(36px, 4vw, 56px);
+}
+
+:is(.nx-ages > div, .nx-ages li) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.72fr);
+  gap: 0 clamp(24px, 4vw, 64px);
+}
+
+.nx-ages > div {
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--nx-ink);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+/* Each stands where its hour is. */
+.nx-ages > div > :first-child {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-column: 2;
+}
+
+.nx-ages > div span:nth-child(2) {
+  text-align: center;
+}
+
+.nx-ages > div span:last-child {
+  text-align: right;
+}
+
+/* The name, what it is and what it cannot tell. Beside all three its age, and the license. */
+.nx-ages li {
+  grid-template-rows: repeat(3, auto);
+  align-items: center;
+  padding-block: 24px;
+  font-size: var(--nx-fs-label);
+  line-height: 1.5;
+}
+
+.nx-ages li + li {
+  border-top: 1px solid var(--nx-paper-line);
+}
+
+.nx-ages li > * {
+  grid-column: 1;
+}
+
+.nx-ages li > div {
+  grid-area: 1 / 2 / -1;
+  padding-block: 8px 12px;
+  border-right: 1px solid var(--nx-year);
+  background: linear-gradient(to right, var(--nx-paper-line) 1px, #0000 1px) 0 / 50% 100%;
+}
+
+.nx-ages li > :last-child {
+  grid-area: 1 / 3 / -1;
+}
+
+.nx-ages h3 {
+  margin-bottom: 4px;
+}
+
+.nx-ages li > p {
+  color: var(--nx-ink-soft);
+}
+
+.nx-ages li > :nth-child(4) {
+  margin-top: 4px;
+  color: var(--nx-ink);
+}
+
+.nx-ages li > div > p {
+  padding-right: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* From then to now, where all of them end. */
+.nx-ages i {
+  --share: 0;
+
+  position: relative;
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 3px;
+  margin: 12px 0 0 auto;
+  background: var(--nx-ink);
+}
+
+.nx-ages i::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border: 7px solid var(--nx-ink);
+  border-radius: var(--nx-r-pill);
+  transform: translate(-50%, -50%);
+}
+
+.nx-paths {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  font-size: var(--nx-fs-label);
+  line-height: 1.5;
+}
+
+.nx-paths dt {
+  color: var(--nx-gold);
+}
+
+.nx-paths dd {
+  color: var(--nx-on-ink-soft);
+}
+
+.nx-ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px clamp(24px, 4vw, 64px);
+}
+
+.nx-ways li {
+  position: relative;
+  padding-top: 20px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-ways h2 {
+  font-size: var(--nx-fs-part);
+}
+
+.nx-ways a {
+  text-decoration: none;
+}
+
+/* All of it leads there. */
+.nx-ways a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.nx-ways li:hover a {
+  text-decoration: underline;
+}
+
+.nx-ways p {
+  margin-top: 8px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-label);
+}
+
+@media (max-width: 1024px) {
+  /* A long name takes a second line. */
+  .nx-pairs .nx-slices-room {
+    height: calc(44px + 1.35 * var(--nx-fs-answer) + var(--nx-fs-small) + 0.9 * var(--number));
+  }
+
+  /* What the values mean has a line of its own, however long the name on the button beside it. */
+  .nx-pairs .nx-compare-notes b {
+    display: block;
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-pairs .nx-slices {
+    --open: 0.6;
+  }
+
+  /* So do the names of the models. */
+  .nx-pairs .nx-slices-room {
+    height: calc(56px + 1.25 * var(--nx-fs-body) + var(--nx-fs-small) + 0.9 * var(--number));
+  }
+
+  .nx-dots {
+    --high: 108px;
+  }
+
+  /* About two pixels for each: only the open one has room for its dots. */
+  .nx-dots > :not([data-open]) > i {
+    display: none;
+  }
+
+  :is(.nx-ages > div, .nx-ways) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-ages > div > :first-child {
+    grid-column: auto;
+  }
+
+  .nx-ages > div > :last-child {
+    display: none;
+  }
+
+  /* The age stands at the end of the name's line, and its own line below both. */
+  .nx-ages li {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 16px;
+    gap: 4px 16px;
+    padding-block: 20px 24px;
+  }
+
+  .nx-ages li > * {
+    grid-column: 1 / -1;
+  }
+
+  .nx-ages li > h3 {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+
+  .nx-ages li > div {
+    display: contents;
+  }
+
+  .nx-ages li > div > p {
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+
+  .nx-ages i {
+    grid-area: 2 / 1 / auto / -1;
+    margin-top: 0;
+  }
+
+  /* The rest stands below that line, even where there is none. */
+  .nx-ages li > :nth-child(3) {
+    grid-row: 3;
+  }
+
+  .nx-ages li > :nth-child(4) {
+    grid-row: 4;
+  }
+
+  .nx-ages li > :last-child {
+    grid-area: 5 / 1 / auto / -1;
+    font-size: var(--nx-fs-small);
+  }
+}
