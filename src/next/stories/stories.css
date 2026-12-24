@@ -1,5 +1,7 @@
 /* What the screen opens with: a story in the smoke that it is about. */
 .nx-smoke {
+  --side: 300px; /* the notes in the corner */
+
   position: relative;
   isolation: isolate;
   display: flex;
@@ -48,7 +50,7 @@
   position: absolute;
   right: max(var(--nx-gutter), (100% - var(--nx-width)) / 2 + var(--nx-gutter));
   bottom: 40px;
-  width: 300px;
+  width: var(--side);
   padding: 0;
   color: var(--nx-on-shade);
 }
@@ -68,7 +70,7 @@
 
 .nx-smoke-foot > .nx-wrap {
   display: block;
-  padding-right: calc(var(--nx-gutter) + 348px);
+  padding-right: calc(var(--nx-gutter) + var(--side) + 48px);
   padding-bottom: 40px;
   text-decoration: none;
 }
@@ -252,6 +254,8 @@
 /* One below the other: the sky stays at the top while the list goes by under it. */
 @media (max-width: 640px), (max-width: 768px) and (orientation: portrait) {
   .nx-tales-both {
+    --view: max(32svh, 216px);
+
     display: block;
   }
 
@@ -270,7 +274,7 @@
   }
 
   .nx-tales-view {
-    height: max(32svh, 216px);
+    height: var(--view);
   }
 
   .nx-tales-view .nx-sky {
@@ -287,7 +291,7 @@
   }
 
   .nx-tales-list a {
-    scroll-margin-top: calc(max(32svh, 216px) + 80px);
+    scroll-margin-top: calc(var(--view) + 80px);
   }
 
   .nx-tales-list li {
