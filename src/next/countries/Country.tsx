@@ -13,6 +13,7 @@ import { useOpen } from '../scene/useOpen'
 import type { ScreenProps } from '../screens'
 import FindCountry from './FindCountry'
 import Head from './Head'
+import Neighbors from './Neighbors'
 import { useRecord, writeAgainst, writeAverage, type Country as Averages } from './record'
 import Standards from './Standards'
 import { marksOf, writeCourse, writeNote, writeSince, yearsOf } from './years'
@@ -184,6 +185,7 @@ export default function Country({ params }: ScreenProps) {
       {open && (
         <Standards {...{ name, standard, marks, picture, write }} last={shown[last]} />
       )}
+      {record && country && <Neighbors {...{ record, country }} />}
     </>
   )
 }

@@ -31,7 +31,7 @@ function open(standard: AnnualPm25Standard | null, year: Year, more = {}) {
 
 const title = () => screen.getByRole('heading').textContent
 const lead = () => document.querySelector('.nx-lead')!.textContent
-const source = () => document.querySelector('.nx-standards-source')?.textContent
+const source = () => document.querySelector('.nx-country-source')?.textContent
 const views = () =>
   [...document.querySelectorAll('.nx-slices-text')].map((view) =>
     [...view.children].map((line) => line.textContent),

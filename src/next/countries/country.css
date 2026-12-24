@@ -48,7 +48,7 @@
   border-top-style: solid;
 }
 
-.nx-standards {
+:is(.nx-standards, .nx-neighbors) {
   padding-top: 0;
 }
 
@@ -64,7 +64,7 @@
   font-variant-numeric: normal;
 }
 
-.nx-standards-source {
+.nx-country-source {
   margin-top: 16px;
   overflow-wrap: anywhere; /* a name in Japanese has no spaces */
   color: var(--nx-ink-soft);

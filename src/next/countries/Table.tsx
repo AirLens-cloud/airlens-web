@@ -1,15 +1,10 @@
 import { memo, useId, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import { fetchPolicySummary } from '../../api/policy'
-import { useCachedResource } from '../../hooks/useCachedResource'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
-import type { PolicySummary } from '../../types/policy'
 import { useLang, useT, type Both } from '../lib/lang'
 import { href } from '../routes'
-import { areRead, judge, type Verdict } from './policy'
 import {
   changeOf,
-  DAY_MS,
   latest,
   writeAverage,
   writeChange,
@@ -17,6 +12,7 @@ import {
   type CountryRecord,
 } from './record'
 import { countriesOf, REGIONS, type Region } from './regions'
+import { measuredOf } from './years'
 import './table.css'
 
 /** Where the scale ends (µg/m³), unless a country is above it. */
@@ -34,39 +30,32 @@ const ORDERS: Order[] = [
   [['Haziest first', '뿌연 순서'], (a, b) => latest(b) - latest(a)],
 ]
 
-const POLICY: Both = ['Policy effect', '정책 효과']
-
-const VERDICTS: Record<Verdict['is'], Both> = {
-  'not-estimated': ['Not estimated', '추정 안 함'],
-  unclear: ['No clear effect', '뚜렷하지 않음'],
-  unproven: ['Unproven', '입증 안 됨'],
-  passed: ['passed every check', '점검 모두 통과'],
-  unread: ['Checks on its page', '점검은 나라 화면에'],
+/** What the estimates can miss, by a country where stations measured a change that is not
+    even half as large in them. */
+function writeMissed({ from, countries }: CountryRecord): Both | undefined {
+  for (const country of countries) {
+    const measured = measuredOf(country, from)
+    if (measured.length === 0) continue
+    const [first, last] = [measured[0], measured[measured.length - 1]]
+    const [then, now] = [first.estimate!, last.estimate!]
+    const change = last.pm25 - first.pm25
+    if (change === 0 || (now - then) / change >= 0.5) continue
+    const [en, ko] = country.name
+    return [
+      `Estimates can miss a change: stations in ${en} measured ${first.pm25} in ${first.year} and ${last.pm25} in ${last.year}, where these have ${writeAverage(then)} and ${writeAverage(now)}.`,
+      `추정이라 놓치는 변화도 있습니다. ${ko}의 관측값은 ${first.year}년 ${first.pm25}, ${last.year}년 ${last.pm25}인데 이 추정은 ${writeAverage(then)}, ${writeAverage(now)}입니다.`,
+    ]
+  }
 }
 
-/** "Unproven (−6.0)", "−3.4 passed every check". */
-function Effect({ verdict }: { verdict: Verdict }) {
-  const t = useT()
-  const words = t(...VERDICTS[verdict.is])
-  if (!('change' in verdict)) return words
-  const change = writeChange(verdict.change)
-  return verdict.is === 'passed' ? <b>{`${change} ${words}`}</b> : `${words} (${change})`
-}
-
-/** Every country in a row of its own: where it was, where it is, and what its policies did.
+/** Every country in a row of its own: where it was and where it is.
     It stays as it is while the mouse goes over the picture above it. */
-export default memo(function Table({ record: { from, to, countries } }: { record: CountryRecord }) {
+export default memo(function Table({ record }: { record: CountryRecord }) {
+  const { from, to, countries } = record
   const t = useT()
   const lang = useLang((s) => s.lang)
   const id = useId()
   const rows = useRef<HTMLDivElement>(null)
-  /** `null` when they could not be loaded. */
-  const policies = useCachedResource<PolicySummary | 'loading' | null>(
-    'policy-summary',
-    fetchPolicySummary,
-    DAY_MS,
-    'loading',
-  )
   const [region, setRegion] = useState<Region>()
   const [order, setOrder] = useState(0)
   const [whole, setWhole] = useState(false)
@@ -80,6 +69,7 @@ export default memo(function Table({ record: { from, to, countries } }: { record
   const shown = there || whole ? list : list.slice(0, FIRST)
 
   const end = Math.max(END, ...countries.flatMap((country) => [country.years[0], latest(country)]))
+  const missed = writeMissed(record)
   // As it is written: one that shows no change is not clearer.
   const down = countries.filter((country) => writeChange(changeOf(country)).startsWith('−')).length
 
@@ -103,17 +93,7 @@ export default memo(function Table({ record: { from, to, countries } }: { record
             `The open dot is ${from}, the filled dot is ${to}, and the upright line is the WHO guideline.`,
             `빈 점은 ${from}년, 찬 점은 ${to}년입니다. 세로선이 WHO 권고입니다.`,
           )}{' '}
-          {policies
-            ? t(
-                '“Policy effect” compares the years since a policy began with similar countries that had none.',
-                '‘정책 효과’는 정책을 시작한 뒤의 값을 그런 정책이 없던 비슷한 나라들과 견준 것입니다.',
-              )
-            : t('We could not load what their policies did.', '정책의 효과는 불러오지 못했습니다.')}
-          {(policies === 'loading' || (policies && areRead(policies))) &&
-            t(
-              ' “Unproven” means the estimate did not pass every check.',
-              ' ‘입증 안 됨’은 추정이 점검을 모두 통과하지는 못했다는 뜻입니다.',
-            )}
+          {missed && t(...missed)}
         </p>
       </div>
       <div className="nx-table-tools">
@@ -172,7 +152,6 @@ export default memo(function Table({ record: { from, to, countries } }: { record
             <span className="nx-spoken">, µg/m³</span>
           </span>
           <span role="columnheader">{t(`since ${from}`, `${from}년보다`)}</span>
-          <span role="columnheader">{t(...POLICY)}</span>
         </div>
         {shown.map((country) => (
           <div key={country.code} role="row">
@@ -199,13 +178,6 @@ export default memo(function Table({ record: { from, to, countries } }: { record
                   `, ${from}년에는 ${writeAverage(country.years[0])}`,
                 )}
               </span>
-            </span>
-            <span role="cell">
-              {/* On a phone there is no column that says it. */}
-              <small aria-hidden="true">{t(...POLICY)}</small>
-              {policies === null
-                ? '—'
-                : policies !== 'loading' && <Effect verdict={judge(policies, country.code)} />}
             </span>
           </div>
         ))}

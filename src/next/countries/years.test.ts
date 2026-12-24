@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Country } from './record'
 import { writeAverage } from './record'
-import { marksOf, writeCourse, writeNote, writeSince, yearsOf, type Year } from './years'
+import { marksOf, measuredOf, writeCourse, writeNote, writeSince, yearsOf, type Year } from './years'
 
 const write = (pm25: number) => writeAverage(pm25)
 /** The years from 1998 on that have these averages. */
@@ -33,6 +33,15 @@ describe('the years of a country', () => {
       { year: 2023, pm25: 19, estimate: 25.94 },
       { year: 2024, pm25: 16, estimate: undefined },
     ])
+  })
+
+  it('were measured only where a government did, and only those of the record count', () => {
+    expect(measuredOf(country('KR', [27.7, 24.1, 23.7]), 2016)).toEqual([
+      { year: 2016, pm25: 26, estimate: 27.7 },
+      { year: 2017, pm25: 25, estimate: 24.1 },
+      { year: 2018, pm25: 23, estimate: 23.7 },
+    ])
+    expect(measuredOf(country('JP', [12.8, 13.2]), 2022)).toEqual([])
   })
 
   it('are named after the first of them, or by how many there are', () => {

@@ -22,6 +22,10 @@ export function yearsOf({ code, years, ranges }: Country, from: number): Year[] 
   return official.points.map((point) => ({ ...point, estimate: years[point.year - from] }))
 }
 
+/** Those of them that were measured, and that the estimates have as well. */
+export const measuredOf = (country: Country, from: number): Year[] =>
+  yearsOf(country, from).filter(({ estimate }) => estimate !== undefined)
+
 /** A value that the averages are set against. */
 export interface Mark {
   of: Both

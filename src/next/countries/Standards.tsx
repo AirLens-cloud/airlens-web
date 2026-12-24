@@ -113,7 +113,7 @@ export default function Standards(props: StandardsProps) {
         </div>
       </div>
       {standard && (
-        <p className="nx-standards-source">
+        <p className="nx-country-source">
           {standard.pm25 ? t('Standard: ', '기준: ') : t('Law: ', '법령: ')}
           <a href={standard.url} dir="auto">
             {standard.law}

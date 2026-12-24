@@ -307,6 +307,16 @@ it('leads to another country that is looked for', async () => {
   expect(assign).toHaveBeenCalledExactlyOnceWith('/country/KR')
 })
 
+it('goes on with its standard, and with the countries around it', async () => {
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue([...ALL, series('CN', [33.1, 32.8, 33.6])])
+  await open('KR')
+  expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+    'The national standard is 15. The WHO says 5.',
+    'In 2023, 1 of these 2 neighbors had clearer air',
+  ])
+  expect(within(find('.nx-neighbors')!).getByRole('link', { name: 'Japan' })).toBeDefined()
+})
+
 describe('without years to show', () => {
   it('says that we have none on the country, and where there are some', async () => {
     await open('MC')
@@ -321,7 +331,7 @@ describe('without years to show', () => {
     expect(alert.queryByRole('button')).toBeNull()
     expect(sky.pm25).toBeNull()
     expect(find('.nx-countries-notes')).toBeNull()
-    expect(find('.nx-standards')).toBeNull()
+    expect(find('.nx-section')).toBeNull()
     korean()
     expect(alert.getByRole('heading').textContent).toBe('모나코의 연평균 자료가 없습니다.')
     expect(alert.getByRole('link').textContent).toBe('자료가 있는 5개국 보기')
@@ -338,7 +348,7 @@ describe('without years to show', () => {
       'A covered sky: there is no value to draw yet.',
     )
     expect(find('.nx-countries-notes')).toBeNull()
-    expect(find('.nx-standards')).toBeNull()
+    expect(find('.nx-section')).toBeNull()
   })
 
   it('says so when the record does not come', async () => {

@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { writeValue } from '../lib/air'
-import { partAt, useDrag } from '../lib/drag'
+import { partAt, useDrag, useMoved } from '../lib/drag'
 import { usePlaying } from '../lib/motion'
 import { HILLS_KM, lightLeft } from './haze'
 import type { PictureName } from './pictures'
@@ -124,14 +124,7 @@ export default function Slices({
     const { left } = row.current!.getBoundingClientRect()
     return Array.from(row.current!.children, (slice) => slice.getBoundingClientRect().left - left)
   }
-  /** Where the mouse was last. Safari also reports one that rests while the page scrolls
-      under it. */
-  const spot = useRef('')
-  const hasMoved = ({ clientX, clientY }: MouseEvent) => {
-    const last = spot.current
-    spot.current = `${clientX} ${clientY}`
-    return spot.current !== last
-  }
+  const hasMoved = useMoved()
   /** All of them from one edge to the other, however wide the open one is. A finger, or a
       mouse on narrow ones, stays on the slice it opens either way. */
   const openAlong = ({ clientX }: MouseEvent, go: (at: number) => void = onOpen) =>

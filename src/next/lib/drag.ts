@@ -10,6 +10,17 @@ export function partAt(element: Element, x: number, parts: number): number {
   return Math.min(parts - 1, Math.max(0, Math.floor(((x - left) / width) * parts)))
 }
 
+/** Tells whether the mouse has moved since the last time that it was asked about. Safari also
+    reports one that rests while the page scrolls under it. */
+export function useMoved() {
+  const spot = useRef('')
+  return ({ clientX, clientY }: MouseEvent): boolean => {
+    const last = spot.current
+    spot.current = `${clientX} ${clientY}`
+    return spot.current !== last
+  }
+}
+
 /** For something that is pressed, or dragged along sideways: `go` is told where. */
 export function useDrag(go: (event: MouseEvent) => void) {
   /** The last press. A finger may be about to scroll the page. */
