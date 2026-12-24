@@ -1,8 +1,9 @@
-import { memo, useId, useRef, useState, type CSSProperties } from 'react'
-import { flushSync } from 'react-dom'
+import { memo, useId, useState, type CSSProperties } from 'react'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import { useLang, useT, type Both } from '../lib/lang'
+import { useWhole } from '../lib/useWhole'
 import { href } from '../routes'
+import Picks from '../shell/Picks'
 import {
   changeOf,
   latest,
@@ -36,10 +37,9 @@ export default memo(function Table({ record }: { record: CountryRecord }) {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const id = useId()
-  const rows = useRef<HTMLDivElement>(null)
   const [region, setRegion] = useState<Region>()
   const [order, setOrder] = useState(0)
-  const [whole, setWhole] = useState(false)
+  const { list: rows, whole, showAll } = useWhole<HTMLDivElement>(FIRST)
 
   const orders: Order[] = [
     ...ORDERS,
@@ -52,12 +52,6 @@ export default memo(function Table({ record }: { record: CountryRecord }) {
   const end = Math.max(END, ...countries.flatMap((country) => [country.years[0], latest(country)]))
   // As it is written: one that shows no change is not clearer.
   const down = countries.filter((country) => writeChange(changeOf(country)).startsWith('−')).length
-
-  function showAll() {
-    flushSync(() => setWhole(true))
-    // The button is gone. The reader goes on with the first one that it has brought.
-    rows.current!.querySelectorAll('a')[FIRST].focus({ preventScroll: true })
-  }
 
   return (
     <section className="nx-wrap nx-section">
@@ -75,22 +69,16 @@ export default memo(function Table({ record }: { record: CountryRecord }) {
           )}
         </p>
       </div>
-      <div className="nx-table-tools">
-        <div className="nx-table-regions" role="group" aria-label={t('Region', '지역')}>
-          <button type="button" aria-pressed={!region} onClick={() => setRegion(undefined)}>
-            {t(`All ${countries.length}`, `모두 ${countries.length}곳`)}
-          </button>
-          {REGIONS.map(([key, name]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={region === key}
-              onClick={() => setRegion(key)}
-            >
-              {t(...name)}
-            </button>
-          ))}
-        </div>
+      <div className="nx-tools">
+        <Picks
+          label={t('Region', '지역')}
+          options={[
+            [undefined, t(`All ${countries.length}`, `모두 ${countries.length}곳`)],
+            ...REGIONS.map(([key, name]): [Region, string] => [key, t(...name)]),
+          ]}
+          picked={region}
+          onPick={setRegion}
+        />
         <label>
           {t('Order', '순서')}
           <span>

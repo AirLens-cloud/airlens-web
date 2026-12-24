@@ -159,7 +159,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "wei2021_himawari",
-    title: "Himawari-8-derived diurnal variations in ground-level PM\n                    2.5\n                    pollution across China using the fast space-time Light Gradient Boosting Machine (LightGBM)",
+    title: "Himawari-8-derived diurnal variations in ground-level PM2.5 pollution across China using the fast space-time Light Gradient Boosting Machine (LightGBM)",
     authors: ["Wei", "Li", "Pinker", "Wang", "Sun", "Xue"],
     year: 2021,
     arxivId: null,
@@ -170,7 +170,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "li2017_geodl",
-    title: "Estimating Ground‐Level PM\n                    2.5\n                    by Fusing Satellite and Station Observations: A Geo‐Intelligent Deep Learning Approach",
+    title: "Estimating Ground-Level PM2.5 by Fusing Satellite and Station Observations: A Geo-Intelligent Deep Learning Approach",
     authors: ["Li", "Shen", "Yuan", "Zhang", "Zhang"],
     year: 2017,
     arxivId: null,
@@ -203,7 +203,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "porcheddu2024",
-    title: "Post-process correction improves the accuracy of satellite PM\n                    2.5\n                    retrievals",
+    title: "Post-process correction improves the accuracy of satellite PM2.5 retrievals",
     authors: ["Porcheddu", "Kolehmainen", "Lähivaara", "Lipponen"],
     year: 2024,
     arxivId: null,
@@ -217,7 +217,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "porcheddu2025",
-    title: "Machine learning data fusion for high spatio-temporal resolution PM\n                    2.5",
+    title: "Machine learning data fusion for high spatio-temporal resolution PM2.5",
     authors: ["Porcheddu", "Kolehmainen", "Lähivaara", "Lipponen"],
     year: 2025,
     arxivId: null,
@@ -229,7 +229,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "review2026",
-    title: "Satellite-driven prediction of fine particulate matter (PM\n                    2.5\n                    ) concentrations: machine learning and explainable artificial intelligence",
+    title: "Satellite-driven prediction of fine particulate matter (PM2.5) concentrations: machine learning and explainable artificial intelligence",
     authors: ["Nguyen", "Trinh"],
     year: 2026,
     arxivId: null,
@@ -333,7 +333,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "roberts2017",
-    title: "Cross‐validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure",
+    title: "Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure",
     authors: ["Roberts", "Bahn", "Ciuti", "Boyce", "Elith", "Guillera‐Arroita"],
     year: 2017,
     arxivId: null,
@@ -866,7 +866,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   },
   {
     refId: "no2_extreme",
-    title: "Probabilistic forecasting approaches for extreme NO$_2$ episodes: a comparison of models",
+    title: "Probabilistic forecasting approaches for extreme NO2 episodes: a comparison of models",
     authors: ["Sebastián Pérez Vasseur", "José L. Aznarte"],
     year: 2020,
     arxivId: "2003.11356",

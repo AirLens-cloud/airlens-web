@@ -29,6 +29,27 @@ it('opens in the language of the address, and in the last one chosen when it com
   expect(screen.getByText('There is no page at this address.')).toBeDefined()
 })
 
+it('goes to the part of the screen that the address stands for', async () => {
+  let grown = () => {}
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(run: () => void) {
+        grown = run
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  const terms = document.body.appendChild(document.createElement('section'))
+  terms.id = 'terms'
+  terms.scrollIntoView = vi.fn()
+  window.history.replaceState(null, '', '/next/glossary')
+  await act(async () => start({ kind: 'screen', screen: 'methods', params: {}, part: 'terms' }))
+  grown()
+  expect(terms.scrollIntoView).toHaveBeenCalledOnce()
+})
+
 it('shows the day of the city that the address names, and leaves the other screens alone', async () => {
   const tokyo = { name: 'Tokyo', country_code: 'JP', lat: 35.68, lon: 139.65, hourly: [] }
   const fetch = vi.fn(async () => new Response(JSON.stringify({ cities: [tokyo] })))

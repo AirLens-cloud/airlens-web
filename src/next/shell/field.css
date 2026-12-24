@@ -1,0 +1,51 @@
+/* A field to search with. */
+.nx-find {
+  position: relative;
+}
+
+.nx-find > svg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  width: 20px;
+  height: 20px;
+  margin-block: auto;
+  fill: none;
+  stroke: var(--nx-paper);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.nx-find input {
+  display: block;
+  width: 100%;
+  height: 56px;
+  padding: 0 24px 0 56px;
+  border: 0;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+  font: inherit;
+  font-weight: 520;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+/* What empties it, where a browser has that: its own would be dark on dark. */
+.nx-find input::-webkit-search-cancel-button {
+  width: 24px;
+  height: 24px;
+  background:
+    linear-gradient(45deg, #0000 47%, currentColor 47% 53%, #0000 53%),
+    linear-gradient(-45deg, #0000 47%, currentColor 47% 53%, #0000 53%);
+  cursor: pointer;
+  appearance: none;
+}
+
+.nx-find input::placeholder {
+  color: inherit;
+  opacity: 1;
+}

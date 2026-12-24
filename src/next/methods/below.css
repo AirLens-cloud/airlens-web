@@ -1,0 +1,247 @@
+/* The texts below the view: kinds of values, how to read one, words and papers. */
+
+/* The entry that a link names. */
+:is(.nx-kinds article, .nx-reading article, .nx-words dl > div):target {
+  background: linear-gradient(
+    90deg,
+    #0000,
+    var(--nx-named) 4% 96%,
+    #0000
+  );
+}
+
+/* A kind in a row: its name, what it is, where it falls short and where to see it. */
+.nx-kinds {
+  margin-top: clamp(36px, 4vw, 56px);
+}
+
+.nx-kinds > * {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr) 190px;
+  gap: 0 clamp(20px, 3vw, 40px);
+  align-items: baseline;
+  padding-block: 24px;
+  border-top: 1px solid var(--nx-paper-line);
+  line-height: 1.5;
+}
+
+/* What the columns are. */
+.nx-kinds > :first-child {
+  padding-block: 0 8px;
+  border: 0;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+.nx-kinds > :nth-child(2) {
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-kinds h3 {
+  font-size: var(--nx-fs-lead);
+}
+
+:is(.nx-kinds, .nx-reading) article > p:nth-of-type(n + 2) {
+  color: var(--nx-ink-soft);
+}
+
+.nx-kinds a {
+  color: var(--nx-ink);
+  font-weight: 560;
+}
+
+/* On the colour of the advice on today's screen. */
+.nx-reading {
+  background: var(--nx-floor);
+}
+
+.nx-reading > div > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(36px, 4vw, 56px) clamp(28px, 4vw, 56px);
+  margin-top: clamp(36px, 4vw, 56px);
+}
+
+.nx-reading article {
+  padding-top: 20px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-reading article > p {
+  margin-top: 8px;
+  line-height: 1.55;
+}
+
+.nx-reading h3 + p {
+  margin-top: 12px;
+}
+
+.nx-words .nx-find {
+  justify-self: end;
+  width: min(360px, 100%);
+}
+
+/* How many there are. Without a query it says nothing and takes no room. */
+.nx-found {
+  color: var(--nx-ink-soft);
+}
+
+.nx-found:not(:empty) {
+  margin-top: 20px;
+}
+
+.nx-words > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 48px clamp(28px, 4vw, 56px);
+  margin-top: clamp(36px, 4vw, 56px);
+}
+
+.nx-words h3 {
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--nx-ink);
+}
+
+.nx-words dl > div {
+  padding-block: 12px 16px;
+  border-bottom: 1px solid var(--nx-paper-line);
+}
+
+.nx-words dt {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nx-words dd {
+  margin-top: 4px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-label);
+  line-height: 1.5;
+}
+
+.nx-papers .nx-tools {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+
+.nx-papers .nx-find {
+  flex: none;
+  width: min(330px, 34%);
+}
+
+/* A paper in a row: its year, its title over its authors, and what it is about. */
+.nx-papers ul:not(:empty) {
+  margin-top: 24px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-papers li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 230px;
+  gap: 0 24px;
+  align-items: baseline;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--nx-paper-line);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.4;
+}
+
+.nx-papers li > :first-child {
+  font-size: var(--nx-fs-body);
+}
+
+.nx-papers a {
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-body);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+/* The whole row leads there. */
+.nx-papers a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.nx-papers li:hover a {
+  text-decoration: underline;
+}
+
+.nx-papers li p {
+  margin-top: 4px;
+}
+
+.nx-papers > .nx-button {
+  margin-top: 28px;
+}
+
+@media (max-width: 1024px) {
+  .nx-kinds > :first-child {
+    display: none;
+  }
+
+  /* In place of the names of the columns. */
+  .nx-kinds .nx-spoken {
+    position: static;
+    clip-path: none;
+  }
+
+  .nx-kinds > * {
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 4px 28px;
+  }
+
+  .nx-kinds article > :not(h3) {
+    grid-column: 2;
+  }
+
+  :is(.nx-reading > div > div, .nx-words > div:last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nx-papers .nx-tools {
+    flex-wrap: wrap;
+  }
+
+  .nx-papers .nx-find {
+    width: min(360px, 100%);
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-kinds > * {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 20px;
+  }
+
+  .nx-kinds article > :not(h3) {
+    grid-column: 1;
+  }
+
+  .nx-kinds article > :last-child {
+    margin-top: 4px;
+  }
+
+  :is(.nx-reading > div > div, .nx-words > div:last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.nx-words, .nx-papers) .nx-find {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .nx-papers li {
+    grid-template-columns: 46px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  .nx-papers li > :last-child {
+    grid-column: 2;
+    margin-top: 4px;
+  }
+}

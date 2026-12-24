@@ -43,6 +43,11 @@ describe('resolve', () => {
     expect(at('/trust/')).toMatchObject({ kind: 'screen', screen: 'trust' })
   })
 
+  it('opens the methods at the words for the address of the former glossary', () => {
+    expect(at('/glossary')).toEqual({ kind: 'screen', screen: 'methods', params: {}, part: 'terms' })
+    expect(at('/methodology')).toEqual({ kind: 'screen', screen: 'methods', params: {} })
+  })
+
   it('opens the country page for a link to one country', () => {
     expect(at('/insights?country=kr')).toEqual({ kind: 'moved', to: '/country/KR' })
     expect(at('/insights?country=../x')).toMatchObject({ kind: 'screen', screen: 'countries' })

@@ -25,6 +25,7 @@
   --nx-bar: rgb(255 255 255 / 0.54);
   --nx-gold: #f4b942;
   --nx-gold-hover: #ffd06a;
+  --nx-named: #fdf1cf; /* behind the entry that a link names */
   --nx-mark: #ff5c00; /* the logo's crossbar and fire dots on the map, nothing else */
 
   /* Air quality levels: for dots, bars and the map, never for text. */

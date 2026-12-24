@@ -47,13 +47,14 @@ export const SCREEN_PATHS = {
 
 /** What an address leads to. */
 export type Place =
-  | { kind: 'screen'; screen: Screen; params: Record<string, string> }
+  /** `part` is the id of what it opens at, unless a `#` names another. */
+  | { kind: 'screen'; screen: Screen; params: Record<string, string>; part?: string }
   | { kind: 'moved'; to: string }
   | { kind: 'missing' }
 
-const screenAt = (path: string, screen: Screen): Route<Place> => ({
+const screenAt = (path: string, screen: Screen, part?: string): Route<Place> => ({
   path,
-  render: (params) => ({ kind: 'screen', screen, params }),
+  render: (params) => ({ kind: 'screen', screen, params, part }),
 })
 
 const SCREENS: Route<Place>[] = [
@@ -68,7 +69,7 @@ const SCREENS: Route<Place>[] = [
   screenAt('/news/:slug', 'story'),
   screenAt('/trust', 'trust'),
   screenAt('/methodology', 'methods'),
-  screenAt('/glossary', 'methods'),
+  screenAt('/glossary', 'methods', 'terms'),
   screenAt('/about', 'about'),
   screenAt('/legal/:doc', 'about'),
 ]
