@@ -1,47 +1,65 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { start, asked, map } = vi.hoisted(() => {
-  const asked: string[] = []
-  return { asked, start: vi.fn(() => void asked.push('start')), map: { comes: true } }
-})
-vi.mock('./start', () => ({ start }))
-vi.mock('./screens', () => ({
-  LATER: {
-    // Not a mock: those take care of a rejection that nobody else does.
-    map: async () => {
-      asked.push('map')
-      if (!map.comes) throw new Error('offline')
-    },
-  },
-}))
+/** Something that comes when the test says so. */
+function awaited<T>() {
+  let come = (_: T) => {}
+  let fail = (_: Error) => {}
+  const promise = new Promise<T>((resolve, reject) => {
+    come = resolve
+    fail = reject
+  })
+  return { promise, come, fail }
+}
+
+let asked: string[]
+let map: ReturnType<typeof awaited<void>>
+let rest: ReturnType<typeof awaited<{ start: typeof start }>>
+const start = vi.fn()
 
 async function open(address: string) {
   window.history.replaceState(null, '', address)
   await import('./main')
-  await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(asked).toContain('the rest'))
 }
 
 beforeEach(() => {
   vi.resetModules()
-  map.comes = true
-})
-
-afterEach(() => {
-  asked.length = 0
   start.mockClear()
+  asked = []
+  map = awaited()
+  rest = awaited()
+  vi.doMock('./start', () => {
+    asked.push('the rest')
+    return rest.promise
+  })
+  vi.doMock('./screens', () => ({
+    LATER: {
+      map: () => {
+        asked.push('the map')
+        return map.promise
+      },
+    },
+  }))
 })
 
 describe('the start', () => {
-  it('asks for the code of the screen at the address without waiting for the rest', async () => {
+  it('asks for the code of the screen at the address and for the rest at once', async () => {
     await open('/next/globe')
-    expect(asked).toEqual(['map', 'start'])
-    expect(start).toHaveBeenCalledWith({ kind: 'screen', screen: 'map', params: {} })
+    // Neither has come yet.
+    expect(asked).toEqual(['the map', 'the rest'])
+    expect(start).not.toHaveBeenCalled()
+    rest.come({ start })
+    // Nor does it wait for the map then.
+    await vi.waitFor(() => expect(start).toHaveBeenCalled())
+    expect(start).toHaveBeenCalledExactlyOnceWith({ kind: 'screen', screen: 'map', params: {} })
   })
 
   it('goes on when that code does not come', async () => {
-    map.comes = false
     await open('/next/globe')
-    expect(asked).toEqual(['map', 'start'])
+    // Nobody else takes care of this: the test run would end with an error.
+    map.fail(new Error('offline'))
+    rest.come({ start })
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
   })
 
   it.each([
@@ -49,7 +67,8 @@ describe('the start', () => {
     ['/next/nowhere', { kind: 'missing' }],
   ])('asks for no other screen at %s', async (address, place) => {
     await open(address)
-    expect(asked).toEqual(['start'])
-    expect(start).toHaveBeenCalledWith(place)
+    rest.come({ start })
+    await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith(place))
+    expect(asked).toEqual(['the rest'])
   })
 })
