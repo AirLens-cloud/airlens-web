@@ -125,7 +125,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  padding-left: 9px;
+  padding-left: 8px;
   color: var(--nx-on-shade);
   font-size: var(--nx-fs-small);
   font-weight: 560;
@@ -159,7 +159,7 @@
 }
 
 .nx-map-names [data-turned] {
-  padding: 0 9px 0 0;
+  padding: 0 8px 0 0;
 }
 
 .nx-map-names [data-turned]::before {
