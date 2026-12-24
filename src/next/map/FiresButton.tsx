@@ -57,7 +57,7 @@ export default function FiresButton({ ready, note, onSpots }: FiresButtonProps) 
     <>
       <p ref={note} className="nx-map-note" role="status">
         {on && t(...(loaded ? describe(loaded) : LOADING))}
-        {fires === 'failed' && t(...FAILED)}
+        {wanted && fires === 'failed' && t(...FAILED)}
       </p>
       <button
         type="button"

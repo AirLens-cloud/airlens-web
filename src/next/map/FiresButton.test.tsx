@@ -82,6 +82,17 @@ it('says so when they do not come, and tries again', async () => {
   expect(note()).toContain('strongest')
 })
 
+it('does not say so to one who has turned away', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  let fail = (_: Error) => {}
+  vi.mocked(loadFires).mockReturnValueOnce(new Promise((_, no) => (fail = no)))
+  open()
+  await press()
+  await press()
+  await act(async () => fail(new TypeError('offline')))
+  expect(note()).toBe('')
+})
+
 it('takes them back once they are not those of the last two days, and loads them anew', async () => {
   vi.useFakeTimers()
   const until = Date.now() + 3_600_000

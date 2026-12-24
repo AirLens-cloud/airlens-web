@@ -54,6 +54,7 @@ export async function readFrames(source: string, request: RequestInit): Promise<
   const response = await fetch(source, request)
   if (!response.ok) throw new Error(`status ${response.status}`)
   const [first, ...lines] = (await response.text()).trimEnd().split('\n')
+  if (lines.length === 0) throw new Error('no times')
   const { latMin, lonMin, dLat, nLat, nLon, frames } = JSON.parse(first) as Head
   const read = new Map<number, Frame>()
   for (const line of lines) {

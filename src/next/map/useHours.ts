@@ -26,7 +26,8 @@ export function useHours<None extends string>(
   section: RefObject<Element | null>,
 ) {
   const playing = usePlaying()
-  const [picked, pick] = useState<Frame | null>(null)
+  /** The time that is shown, and none for the newest. */
+  const [picked, pick] = useState<number | null>(null)
   const [running, run] = useState(false)
 
   // The header's button stops them too. After that they go by when they are asked to again.
@@ -46,13 +47,14 @@ export function useHours<None extends string>(
     hours.sort((a, b) => a.ms - b.ms)
     return { hours, newest: hours.findLast(({ lead }) => lead === 0)! }
   }, [loaded, others])
-  const at = hours.findIndex((hour) => hour === (picked ?? newest))
+  const found = hours.findIndex(({ ms }) => ms === picked)
+  const at = found < 0 ? hours.findIndex((hour) => hour === newest) : found
   const last = at === hours.length - 1
   const next = hours[last ? 0 : at + 1]
 
   useEffect(() => {
     if (!running) return
-    const timer = setTimeout(() => pick(next), last ? LAST_STAY : STAY)
+    const timer = setTimeout(() => pick(next.ms), last ? LAST_STAY : STAY)
     return () => clearTimeout(timer)
   }, [running, next, last])
 
@@ -77,12 +79,12 @@ export function useHours<None extends string>(
     running,
     pick(at: number) {
       run(false)
-      pick(hours[at])
+      pick(hours[at].ms)
     },
     toggle() {
       run(!running)
       // At once, or the press would seem to have done nothing.
-      if (!running) pick(next)
+      if (!running) pick(next.ms)
     },
   }
 }

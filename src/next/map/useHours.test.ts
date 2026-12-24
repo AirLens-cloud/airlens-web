@@ -126,6 +126,15 @@ it('goes to the time that is picked, and stays there', () => {
   expect(at()).toBe(6)
 })
 
+it('stays at the time that is picked when the hours come anew, as long as they have it', () => {
+  const { now, at, pick, rerender } = open()
+  pick(4)
+  rerender({ newest: NEWEST, others: OTHERS.map((hour) => ({ ...hour })) })
+  expect(at()).toBe(6)
+  rerender({ newest: NEWEST, others: OTHERS.slice(0, 2) })
+  expect(now().hours[now().at]).toBe(NEWEST)
+})
+
 it('goes by at a press, and from the end back to the beginning', () => {
   const { now, at, toggle } = open()
   toggle()

@@ -105,6 +105,7 @@ describe('a file of more than one time', () => {
 
   it.each([
     ['is broken off', `${file(HEAD, LINE)}{"frame":0,"ba`],
+    ['has no time at all', file(HEAD)],
     ['leaves out what a line goes on from', file(HEAD, NEXT)],
     ['has a time with a part of its cells', file(HEAD, LINE, { ...NEXT, steps: [1] })],
   ])('is not read when it %s', async (_, text) => {

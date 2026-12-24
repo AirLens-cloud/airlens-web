@@ -554,6 +554,18 @@ describe('the other hours', () => {
     expect(here()[3]).toContain('This value is old.')
   })
 
+  it.each([
+    [-1, 'The value is off the top of our scale. Check a local source before you go out.'],
+    [900, ''],
+  ])('have the room for what stands in place of a level, at %i tenths', async (later, words) => {
+    vi.mocked(loadHours).mockResolvedValue([analysis(later, 5 - 27, 27)])
+    await open(analysis())
+    await act(async () => told().onOpen())
+    const level = document.querySelector('.nx-map-here .nx-level [data-longest]')!
+    expect(level.getAttribute('data-longest')).toBe(words)
+    expect(level.textContent).toBe('Unhealthy for sensitive groups')
+  })
+
   it('do not call a forecast that is off the scale an analysis', async () => {
     vi.mocked(loadHours).mockResolvedValue([analysis(-1, 5 - 27, 27)])
     await open(analysis())

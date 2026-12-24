@@ -365,10 +365,15 @@
   visibility: hidden;
 }
 
-/* At most three lines, which are no higher than the number. */
+/* Words in place of a level keep the room of the dot, though it has no color then: with it, the
+   same words need the same lines at every hour. */
 .nx-map-here .nx-level {
   align-self: center;
   line-height: 1.2;
+}
+
+.nx-map-here .nx-level .nx-map-steady {
+  align-items: center;
 }
 
 .nx-map-about {
@@ -388,11 +393,6 @@
     grid-column: auto;
     margin-top: 0;
   }
-}
-
-/* Words in place of a level have no dot. */
-.nx-map-here .nx-level:not([data-level])::before {
-  content: none;
 }
 
 .nx-map-links {

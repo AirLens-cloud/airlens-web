@@ -283,6 +283,8 @@ export default function WorldMap() {
     writeFrom({ ms: now, lead: 12 }, now, lang),
     allOld || along.some((said) => known(said)?.stale),
   )
+  /** The same of what stands in place of a level. */
+  const longestLevel = along.includes('beyond-scale') ? t(...NO_VALUE['beyond-scale']) : ''
   const back = () => {
     press(null)
     // The button goes away, and the keyboard would be left nowhere.
@@ -345,7 +347,11 @@ export default function WorldMap() {
                     </span>
                   </p>
                   <p className="nx-level" data-level={value?.tier}>
-                    {t(...(typeof said === 'string' ? NO_VALUE[said] : LEVEL_NAMES[said.tier]))}
+                    <span className="nx-map-steady" data-longest={longestLevel}>
+                      <span>
+                        {t(...(typeof said === 'string' ? NO_VALUE[said] : LEVEL_NAMES[said.tier]))}
+                      </span>
+                    </span>
                   </p>
                   <p className="nx-map-about nx-map-steady" data-longest={longest}>
                     <span>{about}</span>
