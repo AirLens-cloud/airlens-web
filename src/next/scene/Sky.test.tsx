@@ -8,6 +8,8 @@ import type { Cut, Moment } from './skyState'
 
 let decode: () => Promise<void>
 let pictures: number
+/** All that the scene asked for. */
+let asked: { crossOrigin?: string; src?: string }[]
 /** What the observers of the scene are told: on or off the screen, and a new size. */
 let show: (isIntersecting: boolean) => void
 let resize: () => void
@@ -85,6 +87,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   decode = () => Promise.resolve()
   pictures = 0
+  asked = []
   const observer = (listen: (tell: (entries: object[]) => void) => void) =>
     class {
       constructor(tell: (entries: object[]) => void) {
@@ -109,6 +112,11 @@ beforeEach(() => {
   vi.stubGlobal(
     'Image',
     class {
+      crossOrigin?: string
+      src?: string
+      constructor() {
+        asked.push(this)
+      }
       decode = () => {
         pictures += 1
         return decode()
@@ -277,6 +285,18 @@ describe('Sky with graphics', () => {
     expect(canvas()).not.toBeNull()
     expect(pictures).toBe(2) // the picture and its depth
     expect(document.fonts.load).toHaveBeenCalledOnce()
+    // In the same way as the still, or the browser would load that twice.
+    expect(asked[0].src).toBe(still().getAttribute('src'))
+    expect([still(), ...asked].map(({ crossOrigin }) => crossOrigin)).toEqual(Array(3).fill('anonymous'))
+  })
+
+  it('tells the haze where the hills and the sun are in the picture', async () => {
+    const { given } = fakeGraphics()
+    render(<Stage pm25={40} picture="tokyo" />)
+    await pass(1)
+    expect(given).toMatchObject({ uRidge: 0.625, uSunAt: 0.5 })
+    expect(still().style.getPropertyValue('--ridge')).toBe('0.625')
+    expect(Number(still().style.getPropertyValue('--shape'))).toBeCloseTo(16 / 9)
   })
 
   it('fades in, unless the reader has paused it', async () => {
@@ -626,6 +646,7 @@ describe('Sky over the day ahead', () => {
 describe('The film of the sky', () => {
   const play = vi.fn<() => Promise<void>>()
   const pause = vi.fn()
+  const load = vi.fn()
   const askForFrame = vi.fn<(tell: () => void) => void>()
   /** The one that was opened last. */
   const film = () => askForFrame.mock.contexts.at(-1) as HTMLVideoElement | undefined
@@ -635,10 +656,11 @@ describe('The film of the sky', () => {
   beforeEach(() => {
     play.mockReset().mockResolvedValue()
     pause.mockReset()
+    load.mockReset()
     askForFrame.mockReset()
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play)
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause)
-    vi.spyOn(HTMLMediaElement.prototype, 'load').mockReturnValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(load)
     Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
       configurable: true,
       value: askForFrame,
@@ -661,12 +683,17 @@ describe('The film of the sky', () => {
     texImage2D.mockClear()
     await pass(1)
     expect(texImage2D).not.toHaveBeenCalled()
-    for (let i = 1; i <= 2; i++) {
+    for (let i = 1; i <= 4; i++) {
       turn()
-      await pass(1)
+      // At the very next frame of the page, or it would look uneven.
+      await pass(0.016)
       expect(texImage2D).toHaveBeenCalledTimes(i)
       expect(texImage2D.mock.lastCall!.at(-1)).toBe(film())
+      expect(askForFrame).toHaveBeenCalledTimes(i + 1)
     }
+    // The scene goes on moving, with the frame it has.
+    await pass(1)
+    expect(texImage2D).toHaveBeenCalledTimes(4)
   })
 
   it('stands still with the scene, off the screen and in a hidden tab', async () => {
@@ -706,10 +733,12 @@ describe('The film of the sky', () => {
     expect(film()!.src).toContain('/plain-')
     unmount()
     expect(film()!.hasAttribute('src')).toBe(false)
+    expect(load.mock.contexts).toEqual([hills, film()])
     expect(vi.getTimerCount()).toBe(0)
+    play.mockClear()
     pause.mockClear()
     document.dispatchEvent(new Event('visibilitychange'))
-    expect(pause).not.toHaveBeenCalled()
+    expect([play, pause].flatMap(({ mock }) => mock.calls)).toEqual([])
   })
 
   it('is not loaded while nothing may move, until the reader lets it', async () => {
@@ -740,11 +769,16 @@ describe('The film of the sky', () => {
   })
 
   it('leaves the still where the device refuses to play it', async () => {
-    play.mockRejectedValue(new DOMException('to save the battery', 'NotAllowedError'))
+    let refused = 0
+    // Not by a mock: that would take care of the refusal itself.
+    HTMLMediaElement.prototype.play = () => {
+      refused += 1
+      return Promise.reject(new DOMException('to save the battery', 'NotAllowedError'))
+    }
     const { texImage2D } = fakeGraphics()
     render(<Stage pm25={40} />)
     await pass(10)
-    expect(play).toHaveBeenCalled()
+    expect(refused).toBe(1)
     expect(canvas()).not.toBeNull()
     expect(texImage2D.mock.calls.flat()).not.toContain(film())
   })

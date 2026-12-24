@@ -43,7 +43,6 @@ export function openFilm(src: string, onFrame: () => void): Film {
       else video.pause()
     },
     close() {
-      video.pause()
       // Only without an address does the browser let go of what it has loaded.
       video.removeAttribute('src')
       video.load()

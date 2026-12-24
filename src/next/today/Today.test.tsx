@@ -213,6 +213,7 @@ describe('Today', () => {
     expect(says()).toEqual(['08:00, now', '10 µg/m³', 'Good'])
     expect(slider()!.max).toBe('23')
     expect(slider()!.getAttribute('aria-valuetext')).toBe('08:00, now, PM2.5 10, Good')
+    expect(find('.nx-sky img')!.getAttribute('src')).toContain('/seoul-')
     expect(notes()).toEqual([
       '08:00, now −2 °C, wind 3 m/s, 0% chance of rain or snow Open-Meteo',
       expect.stringMatching(

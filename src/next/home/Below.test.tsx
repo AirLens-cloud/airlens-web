@@ -148,6 +148,8 @@ describe('Where the number comes from', () => {
       images().map((img) => /([a-z-]+?)(-[0-9a-f]{8})?\.webp/.exec(img.getAttribute('src')!)![1])
     open({ readings: NEVER, posts: NEVER })
     expect(pictures()).toEqual(['seoul-cells', 'seoul-far', 'seoul'])
+    // As the first screen asks for them, or the browser would load them twice.
+    expect(images().map((img) => img.getAttribute('crossorigin'))).toEqual(Array(3).fill('anonymous'))
     expect(lead()).toBe(
       'One view, drawn only as well as each source knows it. Jongmyo and Bukhansan, Seoul. Video from Pexels.',
     )

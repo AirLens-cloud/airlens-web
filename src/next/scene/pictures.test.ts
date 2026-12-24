@@ -27,7 +27,7 @@ it('has another view for a city whose footage did not come, and only for that on
   expect(result.current).toBe('hills')
   expect(pictureOf('Tokyo')).toBe('tokyo')
   expect(loseFootage('tokyo')).toBe(true)
-  expect(pictureOf('Tokyo')).toBe('plain')
+  expect([pictureOf('Tokyo'), pictureOf('Seoul')]).toEqual(['plain', 'hills'])
   // Nothing stands in for a view that is ours.
   expect(loseFootage('hills')).toBe(false)
   expect(pictureOf('Busan')).toBe('hills')
