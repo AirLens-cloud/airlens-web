@@ -161,28 +161,13 @@
   font-weight: 600;
 }
 
-.nx-value-number {
+.nx-read .nx-value-number {
   grid-column: 1 / -1;
   align-self: baseline;
-  color: var(--nx-ink-soft);
-  font-size: var(--nx-fs-small);
-  line-height: 1;
-  white-space: nowrap;
 }
 
-.nx-value-number b {
-  color: var(--nx-ink);
+.nx-read:not(:first-of-type) .nx-value-number b {
   font-size: var(--nx-fs-value-small);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 0.9;
-  letter-spacing: -0.05em;
-  /* Digits of equal width leave air at the edge: line them up with the text. */
-  margin-left: -0.05em;
-}
-
-.nx-read:first-of-type .nx-value-number b {
-  font-size: var(--nx-fs-value);
 }
 
 .nx-meaning {
@@ -200,7 +185,7 @@
   letter-spacing: -0.02em;
 }
 
-.nx-lost {
+.nx-value > .nx-lost {
   grid-column: span 2;
 }
 
@@ -220,7 +205,7 @@
     padding: 24px;
   }
 
-  .nx-place {
+  .nx-value > .nx-place {
     grid-column: 1 / -1;
   }
 }
@@ -252,7 +237,7 @@
     padding: 20px;
   }
 
-  .nx-lost {
+  .nx-value > .nx-lost {
     grid-column: auto;
   }
 }

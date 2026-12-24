@@ -2,8 +2,14 @@ import type { Estimates } from '../lib/air'
 import { useT, type Both } from '../lib/lang'
 import './place.css'
 
-/** Stands where a value would, once neither model has one for the place. */
-export default function Lost({ said, city }: { said: Estimates; city: Both | null }) {
+/** Stands where a value would, once it is clear that there is none for the place. */
+export default function Lost({
+  said,
+  city,
+}: {
+  said: Pick<Estimates, 'analysis'>
+  city: Both | null
+}) {
   const t = useT()
   return (
     <div className="nx-lost" role="alert">
@@ -19,8 +25,8 @@ export default function Lost({ said, city }: { said: Estimates; city: Both | nul
       </h2>
       <p>
         {t(
-          'When there is no value we leave the sky covered instead of guessing a number.',
-          '값이 없을 때는 숫자를 지어내지 않고 하늘을 덮어 둡니다.',
+          'When there is no value we cover the picture instead of guessing a number.',
+          '값이 없을 때는 숫자를 지어내지 않고 그림을 덮어 둡니다.',
         )}
       </p>
       <button type="button" className="nx-button" onClick={() => window.location.reload()}>

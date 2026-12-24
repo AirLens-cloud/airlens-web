@@ -360,6 +360,24 @@ main {
   --level: var(--nx-hazardous);
 }
 
+.nx-value-number {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.nx-value-number b {
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-value);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  /* Digits of equal width leave air at the edge: line them up with the text. */
+  margin-left: -0.05em;
+}
+
 .nx-level {
   display: flex;
   align-items: center;

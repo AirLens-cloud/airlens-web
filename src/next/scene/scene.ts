@@ -1,6 +1,5 @@
-import { BP, maxWidthQuery } from '../../lib/breakpoints'
 import { startLoop, type Pace } from './loop'
-import { createPainter } from './painter'
+import { createPainter, isPhone, sharpness } from './painter'
 import { PICTURES, type PictureName } from './pictures'
 import { FRAGMENT } from './shader'
 import { SkyState, type View } from './skyState'
@@ -41,9 +40,6 @@ const ABOVE_CLOCK = 0.42
 /** Farther to the right than any sky goes (CSS pixels). */
 const OUTSIDE = 1e5
 
-/** The pictures have two million pixels: on a big screen, more of them only cost. */
-const MOST_PIXELS = 4e6
-
 /**
  * Lays a canvas over the still picture in `host` and keeps drawing the view it
  * is given.
@@ -69,7 +65,6 @@ export function startScene(
   const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
   const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
   let fits = false
-  let phone = false
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let wordFrame: Frame = [0, 0, 1, 1]
@@ -82,13 +77,7 @@ export function startScene(
   function fit() {
     fits = true
     const sky = host.getBoundingClientRect()
-    // As the CSS asks it: a scrollbar counts there, but not in the width of the sky.
-    phone = window.matchMedia(maxWidthQuery(BP.LG)).matches
-    scale = Math.min(
-      window.devicePixelRatio,
-      phone ? 2 : 1.5,
-      Math.sqrt(MOST_PIXELS / (sky.width * sky.height)),
-    )
+    scale = sharpness(sky.width, sky.height)
     canvas.width = Math.round(sky.width * scale)
     canvas.height = Math.round(sky.height * scale)
 
@@ -113,7 +102,7 @@ export function startScene(
         width: text.offsetWidth - padding * 2,
         top: state.moment.clock ? ridge * ABOVE_CLOCK : text.offsetTop + text.offsetHeight + GAP,
         ridge,
-        centred: !phone,
+        centred: !isPhone(),
       },
       scale,
     )
