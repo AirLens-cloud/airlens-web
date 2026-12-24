@@ -8,14 +8,15 @@ const PATIENCE_MS = 20_000
 /**
  * Takes the reader back to where they were on a page that is loaded again: a
  * reload, or a tab the phone had dropped. On a first visit it takes them to the
- * part that the address names (/trust#api). The browser tries once, when the page
- * has loaded. Ours is still short then: it grows when the forecast is in, and
- * again when the reader comes near its lower part.
+ * part that the address names (/trust#api), or to the one that the page opens at.
+ * The browser tries once, when the page has loaded. Ours is still short then: it
+ * grows when the forecast is in, and again when the reader comes near its lower part.
  */
-export function scrollBack(visit: NavigationTimingType | undefined): void {
+export function scrollBack(visit: NavigationTimingType | undefined, opensAt = ''): void {
   const key = `airlens-scroll:${window.location.pathname}`
   const again = visit === 'reload' || visit === 'back_forward'
-  const named = again ? '' : window.location.hash.slice(1)
+  const { hash } = window.location
+  const named = again ? '' : hash.slice(1) || opensAt
   // Where to go; 0 once the reader is there, or goes their own way.
   let top = again ? Number(recall(key, 'sessionStorage')) : 0
 
@@ -29,8 +30,11 @@ export function scrollBack(visit: NavigationTimingType | undefined): void {
   let calm = 0
   const growth = new ResizeObserver(() => {
     const part = document.getElementById(named)
-    if (part) part.scrollIntoView({ behavior: 'instant' })
-    else if (!named) window.scrollTo({ top, behavior: 'instant' })
+    if (part) {
+      // For its :target the browser, too, has to be sent there again.
+      if (hash && !part.matches(':target')) window.location.replace(hash)
+      part.scrollIntoView({ behavior: 'instant' })
+    } else if (!named) window.scrollTo({ top, behavior: 'instant' })
     window.clearTimeout(calm)
     const there = named ? part : Math.round(window.scrollY) >= top
     calm = window.setTimeout(stop, there ? CALM_MS : PATIENCE_MS)

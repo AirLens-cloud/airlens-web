@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useT, type Both } from '../lib/lang'
+import Field from '../shell/Field'
 import './find.css'
 
 interface FindProps<Item> {
@@ -85,33 +86,25 @@ export default function Find<Item>({
   }
 
   return (
-    <div className="nx-find">
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="8.6" cy="8.6" r="6.1" />
-        <path d="m13.2 13.2 4.6 4.6" />
-      </svg>
-      <input
-        ref={ref}
-        type="text"
-        role="combobox"
-        aria-label={t(...label)}
-        aria-autocomplete="list"
-        aria-expanded={found.length > 0}
-        aria-controls={found.length > 0 ? id : undefined}
-        aria-activedescendant={marked && `${id}-${at}`}
-        placeholder={t(...label)}
-        autoComplete="off"
-        spellCheck={false}
-        enterKeyHint="go"
-        value={query}
-        onClick={() => show(query)}
-        onChange={(event) => {
-          setQuery(event.target.value)
-          show(event.target.value)
-        }}
-        onKeyDown={onKeyDown}
-        onBlur={() => setOpen(false)}
-      />
+    <Field
+      ref={ref}
+      label={t(...label)}
+      type="text"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded={found.length > 0}
+      aria-controls={found.length > 0 ? id : undefined}
+      aria-activedescendant={marked && `${id}-${at}`}
+      enterKeyHint="go"
+      value={query}
+      onClick={() => show(query)}
+      onChange={(event) => {
+        setQuery(event.target.value)
+        show(event.target.value)
+      }}
+      onKeyDown={onKeyDown}
+      onBlur={() => setOpen(false)}
+    >
       {found.length > 0 && (
         <div
           id={id}
@@ -147,6 +140,6 @@ export default function Find<Item>({
           {answer}
         </p>
       )}
-    </div>
+    </Field>
   )
 }

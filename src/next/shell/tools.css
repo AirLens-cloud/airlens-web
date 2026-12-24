@@ -1,0 +1,68 @@
+/* What stands above a list: what to show of it, and how. */
+.nx-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: clamp(36px, 4vw, 56px);
+}
+
+.nx-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:is(.nx-picks button, .nx-tools select) {
+  min-height: var(--nx-tap);
+  padding-inline: 16px;
+  border: 0;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-floor);
+  color: var(--nx-ink);
+  font: inherit;
+  font-size: var(--nx-fs-label);
+  font-weight: 540;
+  transition: background-color 0.2s;
+}
+
+.nx-picks button:hover {
+  background: var(--nx-floor-line);
+}
+
+.nx-picks button[aria-pressed='true'] {
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+}
+
+.nx-tools label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+/* The arrow of the list, which the browser would draw in its own way. */
+.nx-tools label > span {
+  position: relative;
+}
+
+.nx-tools label > span::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--nx-ink);
+  border-width: 0 2px 2px 0;
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.nx-tools select {
+  padding-right: 40px;
+  appearance: none;
+}

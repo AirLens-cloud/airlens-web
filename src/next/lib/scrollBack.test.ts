@@ -21,11 +21,11 @@ function leave() {
 }
 
 /** Loads the page: short at first, and at its top. */
-function load(visit?: NavigationTimingType) {
+function load(visit?: NavigationTimingType, opensAt?: string) {
   watching.clear()
   room = 0
   scrollTo(0)
-  scrollBack(visit)
+  scrollBack(visit, opensAt)
 }
 
 beforeEach(() => {
@@ -181,6 +181,47 @@ describe('an address that names a part of the page', () => {
     addPart(() => 3000)
     growTo(5000)
     expect(window.scrollY).toBe(3000)
+  })
+
+  it('is marked by the browser as well, which had looked for it too early', () => {
+    const { pathname, hash } = window.location
+    const replace = vi.fn(() => expect(window.scrollY).toBe(0))
+    vi.stubGlobal('location', { pathname, hash, replace })
+    let marked = false
+    addPart(() => 3000)
+    vi.spyOn(document.getElementById('api')!, 'matches').mockImplementation(
+      (selector) => selector === ':target' && marked,
+    )
+    load('navigate')
+    growTo(5000)
+    expect(replace).toHaveBeenCalledExactlyOnceWith('#api')
+    expect(window.scrollY).toBe(3000)
+    marked = true
+    growTo(6000)
+    expect(replace).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['', 3000],
+    ['#nowhere', 0],
+  ])('is the one that the page opens at only if it names none (%s)', (hash, place) => {
+    const replace = vi.fn()
+    vi.stubGlobal('location', { pathname: '/next/glossary', hash, replace })
+    addPart(() => 3000)
+    vi.spyOn(document.getElementById('api')!, 'matches').mockReturnValue(false)
+    load('navigate', 'api')
+    growTo(5000)
+    expect(window.scrollY).toBe(place)
+    // With no name in it this would load the page again, and again.
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('is not gone to where neither the address nor the page names it', () => {
+    window.history.replaceState(null, '', '/next/trust')
+    load('navigate')
+    addPart(() => 3000)
+    growTo(5000)
+    expect(window.scrollY).toBe(0)
   })
 
   it('stays where it is on the screen while what is above it grows, and then is left alone', () => {

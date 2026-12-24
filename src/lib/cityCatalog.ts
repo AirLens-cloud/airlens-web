@@ -9,6 +9,7 @@
  */
 import type { ForecastCity } from '../types/forecast'
 import { CITY_ALIASES } from './cityAliases'
+import { fold } from './fold'
 import { fetchForecast } from './today/forecastSource'
 
 export interface WeatherCity {
@@ -32,13 +33,6 @@ export async function loadCityCatalog(): Promise<WeatherCity[]> {
   const forecast = await fetchForecast()
   if (!forecast) throw new Error('city catalog unavailable: no forecast source answered')
   return forecast.cities.map(toWeatherCity).sort((a, b) => a.name.localeCompare(b.name, 'en'))
-}
-
-/** Lower-case with accents dropped, so "sao paulo" finds "São Paulo". Put back
- * together at the end: with Korean syllables left in pieces, "서" would also
- * start "성도" and take Enter to Chengdu instead of Seoul. */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase()
 }
 
 /** What the search can find: a city, or a country. */
