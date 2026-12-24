@@ -30,7 +30,7 @@ export function scrollBack(visit: NavigationTimingType | undefined): void {
   const growth = new ResizeObserver(() => {
     const part = document.getElementById(named)
     if (part) part.scrollIntoView({ behavior: 'instant' })
-    else window.scrollTo({ top, behavior: 'instant' })
+    else if (!named) window.scrollTo({ top, behavior: 'instant' })
     window.clearTimeout(calm)
     const there = named ? part : Math.round(window.scrollY) >= top
     calm = window.setTimeout(stop, there ? CALM_MS : PATIENCE_MS)

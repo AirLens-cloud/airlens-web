@@ -25,6 +25,7 @@ vi.mock('../scene/Sky', () => ({
 
 const HOUR = 3_600_000
 const ago = (hours: number) => Date.now() - hours * HOUR
+const written = (hours: number) => new Date(ago(hours)).toISOString()
 
 /** What the analysis and the forecast say, or nothing. Each city lies ten degrees east of the
     one before it, on the equator. */
@@ -47,14 +48,14 @@ const analysis = (air: Air): Frame => ({
   tenths: Int16Array.from({ length: 36 }, (_, i) => (Object.values(air)[i]?.[0] ?? -0.1) * 10),
 })
 const forecast = (air: Air): ForecastPayload => ({
-  generated_at: new Date(ago(3)).toISOString(),
+  generated_at: written(3),
   model_version: 'v1',
   cities: Object.entries(air).map(([name, [, pm25]], i) => ({
     name,
     country_code: 'KR',
     lat: 0,
     lon: i * 10,
-    hourly: pm25 === null ? [] : [{ time: new Date(ago(0.5)).toISOString(), pm25 }],
+    hourly: pm25 === null ? [] : [{ time: written(0.5), pm25 }],
   })),
 })
 
@@ -177,14 +178,29 @@ it('says whose view it is, how old the values are and why they part', () => {
   expect(notes()[3]).toBe(
     'Each line joins the two values of a city. The faint ones across are where one level of air quality ends and the next begins. ' +
       'All 4 cities share one view: Jongmyo and Bukhansan, Seoul. Video from Pexels. ' +
+      'Cities left out because one of the two has no value to draw: 2. ' +
       'The model analysis is from 5 hours ago. The city forecast is for this hour, and was fetched 3 hours ago. ' +
-      'They part because they are different models, because the analysis has one value for roughly 100 km, and because it is some hours older. ' +
+      'They part because they are different models, because the analysis has one value for roughly 100 km, and because it is from an earlier hour. ' +
       'Neither gives a range or a quality score.',
   )
   // Of one and the same city, whichever is open.
   goTo(2)
   expect(says()[0]).toBe('Paris PM2.5, µg/m³')
   expect(notes()[3]).toContain('All 4 cities share one view: Jongmyo and Bukhansan, Seoul.')
+  korean()
+  expect(notes()[3]).toContain('한쪽에 그릴 값이 없어 뺀 도시: 2곳.')
+})
+
+it('speaks of cities that are left out only where there are any', () => {
+  open({ air: { Seoul: [16, 92], Busan: [15.2, 12] } })
+  expect(notes()[3]).not.toContain('left out')
+})
+
+it('has the two of a single city on their scale as well', () => {
+  open({ air: { Seoul: [16, 92] } })
+  expect(says()).toEqual(['Seoul PM2.5, µg/m³', 'Model analysis 16', 'City forecast 92'])
+  expect(pairs().map((pair) => pair.querySelectorAll('small').length)).toEqual([5])
+  expect(screen.queryByRole('slider')).toBeNull()
 })
 
 describe('the dots', () => {
@@ -196,6 +212,8 @@ describe('the dots', () => {
       sixths(1 + 15 / 20, 2 + 1 / 20), // moderate and unhealthy for sensitive groups
       sixths(1 + 1 / 20, 4 + 17 / 75), // moderate and very unhealthy
     ])
+    // They stand where another screen has its bars.
+    expect(find('.nx-slices-bars')).toBeNull()
     expect(pairs()[3].querySelector('[data-model=forecast]')).toBe(pairs()[3].querySelectorAll('i')[1])
   })
 
@@ -248,14 +266,16 @@ describe('the city that is open first', () => {
     expect(find('.nx-slices-text')).toBeNull()
     expect(sky.pm25).toBeNull()
     expect(sky.cut).toBeUndefined()
-    expect(screen.getByRole('status').textContent).toBe('Loading the values…')
+    expect(screen.getByRole('status').textContent).toBe('Finding out where you are…')
     // How many agree does not depend on it.
     expect(title()).toBe('Two models agree in 2 of 4 cities')
     // Nor is there anything below that would be pushed down.
     expect(find('.nx-wait')).not.toBeNull()
     expect(document.getElementById('sources')).toBeNull()
+    korean()
+    expect(screen.getByRole('status').textContent).toBe('지금 계신 곳을 알아보는 중입니다…')
     act(() => useLocationChoiceStore.setState({ choice: BUSAN }))
-    expect(says()[0]).toBe('Busan PM2.5, µg/m³')
+    expect(says()[0]).toBe('부산 PM2.5, µg/m³')
     expect(find('.nx-wait')).toBeNull()
   })
 
@@ -328,6 +348,8 @@ describe('while there are no two values', () => {
     korean()
     expect(title()).toBe('두 모델은 얼마나 맞아떨어질까요?')
     expect(screen.getByRole('status').textContent).toBe('값을 불러오는 중입니다…')
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(screen.getByText('도시 목록을 불러오는 중입니다…')).toBeDefined()
   })
 
   it.each([
@@ -345,14 +367,25 @@ describe('while there are no two values', () => {
     expect(screen.getByRole('alert').textContent).toContain('두 모델의 값을 불러오지 못했습니다.')
   })
 
-  it('says so where they have no city in common, whether or not the reader’s place is known', () => {
-    open({ air: { Seoul: [20, null], Busan: [null, 12] }, place: 'loading' })
+  it.each([
+    ['they have no city in common', { air: { Seoul: [20, null], Busan: [null, 12] } }],
+    ['the analysis is old', { values: { ...analysis(AIR), ms: ago(49) } }],
+    ['the forecast is old', { said: { ...forecast(AIR), generated_at: written(49) } }],
+  ] as [string, Given][])('says so where %s, whether or not the reader’s place is known', (_, given) => {
+    open({ ...given, place: 'loading' })
     expect(screen.getByRole('alert').textContent).toContain(
-      'The two models have no city in common right now.',
+      'Right now there is no city that both models have a fresh value for.',
     )
     expect(title()).toBe('How far do two models agree?')
+    fireEvent.click(screen.getByRole('combobox'))
+    expect(screen.getByText('There is no city to find right now.')).toBeDefined()
     korean()
-    expect(screen.getByRole('alert').textContent).toContain('두 모델의 값이 함께 있는 도시가 없습니다.')
+    expect(screen.getByRole('alert').textContent).toContain('두 모델의 새 값이 모두 있는 도시가 없습니다.')
+  })
+
+  it('still compares those of two days ago', () => {
+    open({ values: { ...analysis(AIR), ms: ago(47) }, said: { ...forecast(AIR), generated_at: written(47) } })
+    expect(title()).toBe('Two models agree in 2 of 4 cities')
   })
 })
 

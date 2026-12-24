@@ -10,6 +10,8 @@ export const WHY_SILENT: Record<Silence, Both> = {
   'too-far': [`None within ${ADVICE_RADIUS_KM} km`, `${ADVICE_RADIUS_KM}km 안에 없음`],
 }
 
+export const AGE_UNKNOWN: Both = ['age unknown', '시각 모름']
+
 /** Which model this is, and how old its value is or why it has none. */
 export function useSource(model: Model, said: Estimate | Silence, city: Both | null): [string, string] {
   const t = useT()
@@ -18,7 +20,7 @@ export function useSource(model: Model, said: Estimate | Silence, city: Both | n
   if (typeof said === 'string') return [name, t(...WHY_SILENT[said])]
 
   const age = said.ageMs === null ? null : writeAge(said.ageMs, lang)
-  const unknown = t('age unknown', '시각 모름')
+  const unknown = t(...AGE_UNKNOWN)
   if (!said.city) return [name, age ?? unknown]
   // A forecast is for now: the age is that of our copy. It does not tell when its run began.
   const got = age ? t(`fetched ${age}`, `${age}에 받음`) : unknown

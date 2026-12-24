@@ -57,7 +57,7 @@ interface SlicesProps {
   write?: (pm25: number) => string
   /** What the two halves of each are, where they have them. */
   halves?: [left: string, right: string]
-  /** What stands under the view instead of the bars. */
+  /** What stands under the view instead of the bars, also under one that is not cut. */
   chart?: ReactNode
   /** Across the bars, each at its value. */
   lines?: Line[]
@@ -242,9 +242,10 @@ export default function Slices({
         </div>
         {!open && <div className="nx-slices-blank">{children}</div>}
       </div>
+      {open && chart}
       {areMany && (
         <>
-          {chart ?? (
+          {!chart && (
             <div className="nx-slices-row nx-slices-bars" aria-hidden="true">
               {slices.map(({ id, pm25, level, foot }, i) => (
                 <div key={id} data-open={i === at || undefined} data-level={level}>

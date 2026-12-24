@@ -8,7 +8,7 @@ interface FindCityProps {
   onPick: (city: WeatherCity) => void
   label?: Both
   /** The only ones to find. Without them it is all that have a forecast. */
-  among?: WeatherCity[]
+  among?: WeatherCity[] | 'loading'
   ref?: Ref<HTMLInputElement>
 }
 
@@ -53,6 +53,9 @@ export default function FindCity({
       return t('The list of cities could not be loaded.', '도시 목록을 불러오지 못했습니다.')
     }
     if (typeof all === 'string') return t('Loading the cities…', '도시 목록을 불러오는 중입니다…')
+    if (all.length === 0) {
+      return t('There is no city to find right now.', '지금은 찾을 수 있는 도시가 없습니다.')
+    }
     const found = search(cities, query)
     return found.length > 0
       ? found

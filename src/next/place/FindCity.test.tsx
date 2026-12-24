@@ -200,6 +200,17 @@ describe('City search', () => {
     expect(screen.getByRole('status').textContent).toBe('이 2개 도시에는 없습니다.')
   })
 
+  it('says so while those are on their way, and where there are none', async () => {
+    const { rerender } = render(<FindCity onPick={onPick} among="loading" />)
+    await act(async () => void fireEvent.click(field()))
+    expect(screen.getByRole('status').textContent).toBe('Loading the cities…')
+    rerender(<FindCity onPick={onPick} among={[]} />)
+    expect(screen.getByRole('status').textContent).toBe('There is no city to find right now.')
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(screen.getByRole('status').textContent).toBe('지금은 찾을 수 있는 도시가 없습니다.')
+    expect(loadCityCatalog).not.toHaveBeenCalled()
+  })
+
   it('says so when the cities cannot be loaded, and tries again on the next press', async () => {
     vi.mocked(loadCityCatalog).mockRejectedValueOnce(new Error('offline'))
     await open()

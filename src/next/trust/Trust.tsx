@@ -98,6 +98,7 @@ export default function Trust() {
   const pairs =
     typeof frame === 'string' || typeof forecast === 'string' ? [] : pairsOf(frame, forecast, now)
   const cities = pairs.map(({ city }) => city)
+  const leftOut = typeof forecast === 'string' ? 0 : forecast.cities.length - pairs.length
 
   const near = location && pickNearestCity(cities, location.lat, location.lon)
   const own = near && near.distanceKm <= ADVICE_RADIUS_KM ? near.city.name : undefined
@@ -132,7 +133,7 @@ export default function Trust() {
         >
           <FindCity
             label={['Find a city', '도시 찾기']}
-            among={cities.map(toWeatherCity)}
+            among={loading ? 'loading' : cities.map(toWeatherCity)}
             onPick={(city) => pick(city.name)}
           />
         </Head>
@@ -167,14 +168,18 @@ export default function Trust() {
           }
         >
           {waiting ? (
-            <p role="status">{t('Loading the values…', '값을 불러오는 중입니다…')}</p>
+            <p role="status">
+              {loading
+                ? t('Loading the values…', '값을 불러오는 중입니다…')
+                : t('Finding out where you are…', '지금 계신 곳을 알아보는 중입니다…')}
+            </p>
           ) : (
             <Missing>
               {failed
                 ? t('We could not load the two models.', '두 모델의 값을 불러오지 못했습니다.')
                 : t(
-                    'The two models have no city in common right now.',
-                    '지금은 두 모델의 값이 함께 있는 도시가 없습니다.',
+                    'Right now there is no city that both models have a fresh value for.',
+                    '지금은 두 모델의 새 값이 모두 있는 도시가 없습니다.',
                   )}
             </Missing>
           )}
@@ -209,10 +214,16 @@ export default function Trust() {
                 `Each line joins the two values of a city. The faint ones across are where one level of air quality ends and the next begins. All ${pairs.length} cities share one view: `,
                 `선 하나가 한 도시의 두 값을 잇습니다. 가로로 그은 옅은 선은 대기질 등급이 바뀌는 값입니다. ${pairs.length}개 도시에 같은 풍경을 썼습니다: `,
               )}
-              <Credit picture={picture} /> {t(...writeTimes(frame, open.forecast, now))}{' '}
+              <Credit picture={picture} />{' '}
+              {leftOut > 0 &&
+                t(
+                  `Cities left out because one of the two has no value to draw: ${leftOut}. `,
+                  `한쪽에 그릴 값이 없어 뺀 도시: ${leftOut}곳. `,
+                )}
+              {t(...writeTimes(frame, open.forecast, now))}{' '}
               {t(
-                'They part because they are different models, because the analysis has one value for roughly 100 km, and because it is some hours older. Neither gives a range or a quality score.',
-                '둘이 다른 까닭은 모델이 서로 다르고, 모델 분석은 약 100km를 값 하나로 나타내며, 몇 시간 먼저의 값이기 때문입니다. 두 모델 모두 값의 범위나 품질 점수를 주지 않습니다.',
+                'They part because they are different models, because the analysis has one value for roughly 100 km, and because it is from an earlier hour. Neither gives a range or a quality score.',
+                '둘이 다른 까닭은 모델이 서로 다르고, 모델 분석은 약 100km를 값 하나로 나타내며, 더 이른 시각의 값이기 때문입니다. 두 모델 모두 값의 범위나 품질 점수를 주지 않습니다.',
               )}
             </p>
           </div>
@@ -225,10 +236,10 @@ export default function Trust() {
           <Sources />
           <Service
             id="api"
-            title={t('Use the same values, no key needed', '같은 값을 열쇠 없이 쓸 수 있습니다')}
+            title={t('A public API, no key needed', '열쇠 없이 쓰는 공개 API')}
             lead={t(
-              'A read-only public API. Every response names its source and says what the value cannot tell you. One address can ask 120 times a minute.',
-              '읽기 전용 공개 API입니다. 응답마다 자료의 출처와 이 값이 알려 주지 못하는 것이 함께 옵니다. 주소 하나에서 1분에 120번까지 부를 수 있습니다.',
+              'It is read-only and does not have the city forecast. Every response names its source and says what the value cannot tell you. One address can ask 120 times a minute.',
+              '읽기만 할 수 있고, 도시 예보는 들어 있지 않습니다. 응답마다 자료의 출처와 이 값이 알려 주지 못하는 것이 함께 옵니다. 주소 하나에서 1분에 120번까지 부를 수 있습니다.',
             )}
           >
             <dl className="nx-paths">

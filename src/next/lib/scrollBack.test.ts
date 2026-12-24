@@ -198,6 +198,15 @@ describe('an address that names a part of the page', () => {
     expect(window.scrollY).toBe(0)
   })
 
+  it('leaves a reader where they are while the page does not have it', () => {
+    load('navigate')
+    growTo(5000)
+    // Not every way to scroll tells us that it is the reader's.
+    scrollTo(1000)
+    growTo(6000)
+    expect(window.scrollY).toBe(1000)
+  })
+
   it('does not take back a reader who goes elsewhere', () => {
     load('navigate')
     addPart(() => 3000)

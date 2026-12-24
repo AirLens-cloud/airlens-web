@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { officialAnnualPm25 } from '../../content/officialAnnualPm25'
 import { useNow } from '../../hooks/useNow'
 import { RECORD, SOURCE } from '../countries/record'
 import { HOUR_MS, MODEL_NAMES, writeAge } from '../lib/air'
@@ -7,7 +8,7 @@ import { useForecast } from '../lib/forecast'
 import { useLang, useT, type Both } from '../lib/lang'
 import { useRanges } from '../lib/ranges'
 import { useReadings } from '../lib/readings'
-import { WHY_SILENT } from '../lib/useSource'
+import { AGE_UNKNOWN, WHY_SILENT } from '../lib/useSource'
 import { FIRES_FILE } from '../map/fires'
 import { WIND_FILE } from '../map/wind'
 import WhenNear from '../shell/WhenNear'
@@ -23,9 +24,8 @@ function Age({ ms, write }: { ms: Time; write: (ago: string) => Both }) {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const now = useNow()
-  if (typeof ms === 'string' || Number.isNaN(ms)) {
-    return <p>{t(...WHY_SILENT[ms === 'loading' ? ms : 'failed'])}</p>
-  }
+  if (typeof ms === 'string') return <p>{t(...WHY_SILENT[ms])}</p>
+  if (Number.isNaN(ms)) return <p>{t(...AGE_UNKNOWN)}</p>
   const age = now - ms
   return (
     <>
@@ -73,6 +73,8 @@ const NOAA = 'https://www.emc.ncep.noaa.gov/emc/pages/numerical_forecast_systems
 const GEFS = page('NOAA GEFS-Aerosols', `${NOAA}/gefs.php`)
 const OPEN_METEO = page('Open-Meteo', 'https://open-meteo.com/')
 const CC_BY = page('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/')
+/** The only country whose page has them. */
+const KOREA = officialAnnualPm25('KR')!
 
 interface Source {
   name: Both
@@ -226,14 +228,19 @@ export default function Sources() {
         <>
           {page(SOURCE.name, SOURCE.url)}
           {t(
-            `, ${RECORD.countries.length} countries from ${RECORD.from} on`,
-            `, ${RECORD.from}년부터의 ${RECORD.countries.length}개국 값`,
+            `, ${RECORD.countries.length} countries from ${RECORD.from} on, and for South Korea `,
+            `, ${RECORD.from}년부터의 ${RECORD.countries.length}개국 값. 한국은 `,
           )}
+          {page(
+            t('the averages its government measured', '정부가 관측 지점에서 잰 연평균'),
+            KOREA.sourceUrl,
+          )}
+          {t('', '도 함께 씁니다')}
         </>
       ),
       blind: [
-        'They are estimates from satellites and models. Stations measured other averages in many countries.',
-        '위성과 모델로 추정한 값입니다. 땅에서 잰 연평균과 다른 나라가 많습니다.',
+        'Those from satellites and models are estimates, and stations measured other averages in many countries.',
+        '위성과 모델로 낸 값은 추정이라, 땅에서 잰 연평균과 다른 나라가 많습니다.',
       ],
       age: <p>{t(`end in ${RECORD.to}`, `${RECORD.to}년까지`)}</p>,
       license: (
@@ -254,8 +261,8 @@ export default function Sources() {
         <h2>{t('Every value has an age and a blind spot', '값마다 나이와 빈틈이 있습니다')}</h2>
         <p className="nx-lead">
           {t(
-            'The line shows how long ago each was measured, made or fetched. Below its name is what it cannot tell you.',
-            '선은 재거나 계산하거나 받은 지 얼마나 지났는지를 나타냅니다. 이름 아래에는 그 자료가 알려 주지 못하는 것을 적었습니다.',
+            'The line goes back to when each was measured, made or fetched, or to the hour it is for. Below its name is what it cannot tell you.',
+            '선은 재거나 계산하거나 받은 때, 또는 그 값의 시각까지 거슬러 올라갑니다. 이름 아래에는 그 자료가 알려 주지 못하는 것을 적었습니다.',
           )}
         </p>
       </div>

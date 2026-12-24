@@ -1,4 +1,4 @@
-/** The cities that both models have a value for, side by side. */
+/** The cities that both models have a fresh value for, side by side. */
 import type { ForecastCity, ForecastPayload } from '../../types/forecast'
 import { analysisAt, gap, known, LEVEL_NAMES, type Estimate } from '../lib/air'
 import type { Frame } from '../lib/analysis'
@@ -20,7 +20,8 @@ export function pairsOf(frame: Frame, forecast: ForecastPayload, now: number): P
     .flatMap((city) => {
       const analysis = known(analysisAt(frame, city, now))
       const hour = known(forecastFor(forecast, city, now))
-      if (!analysis || !hour) return []
+      // An old value is about another day. Next to one of today it says nothing of the models.
+      if (!analysis || !hour || analysis.stale || hour.stale) return []
       return { city, analysis, forecast: hour, ...gap(analysis.pm25, hour.pm25) }
     })
     .sort((a, b) => a.diff - b.diff)

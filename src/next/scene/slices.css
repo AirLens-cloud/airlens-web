@@ -59,6 +59,8 @@
 }
 
 .nx-slices-row > :only-child {
+  --open: 1;
+
   flex-grow: 1;
 }
 
@@ -135,10 +137,6 @@
   --room: calc(var(--open) * 100cqw - 48px);
 
   width: var(--room);
-}
-
-.nx-slices-row > :only-child .nx-slices-text > * {
-  --room: calc(100cqw - 48px);
 }
 
 .nx-slices-value {

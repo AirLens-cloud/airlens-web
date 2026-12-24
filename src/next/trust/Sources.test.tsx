@@ -111,10 +111,13 @@ it('says of each whose it is, what it cannot tell and what its license is', () =
     'It is meant to hold 8 readings out of 10, so about 2 out of 10 fall outside.',
     'License: Made by AirLens',
   ])
-  expect(years[0]).toBe('WashU SatPM V5.GL.07.02, 170 countries from 1998 on')
+  expect(years[0]).toBe(
+    'WashU SatPM V5.GL.07.02, 170 countries from 1998 on, and for South Korea the averages its government measured',
+  )
+  expect(screen.getByRole('link', { name: /government measured/ }).getAttribute('href')).toContain('index.go.kr')
   act(() => useLang.setState({ lang: 'ko' }))
   expect(rows()[4].textContent).toContain('OpenAQ를 거쳐 받는 측정값')
-  expect(rows()[8].textContent).toContain('1998년부터의 170개국 값')
+  expect(rows()[8].textContent).toContain('1998년부터의 170개국 값. 한국은 정부가 관측 지점에서 잰 연평균도 함께 씁니다')
 })
 
 it('draws no line for a time that is still on its way, that is not to be had or that makes no sense', () => {
@@ -126,7 +129,7 @@ it('draws no line for a time that is still on its way, that is not to be had or 
   render(<Sources />)
   expect(ages().map(([, age, line]) => [age, line])).toEqual([
     ['Loading…', null],
-    ['Could not be loaded', null],
+    ['age unknown', null],
     ['Loading…', null],
     ['Could not be loaded', null],
     ['Loading…', null],
