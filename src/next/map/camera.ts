@@ -48,8 +48,10 @@ export class Camera {
   /** What is in the middle of the open part of the map, which the panel does not cover. */
   at: View = { x: 0, y: 0, scale: 1 }
   private target = this.at
-  /** What would be in the middle if the map had no ends. */
-  private aim: Point = { x: 0, y: 0 }
+  /** What it would show if the map had no ends. */
+  private aim = this.at
+  /** A hand has left it like this: no place has to be in the middle any more. */
+  private left = false
   private speed = LANDING
   private open: Point = { x: 0, y: 0 }
   private widest = 1
@@ -63,17 +65,14 @@ export class Camera {
     const widest = Math.min(TURN / this.open.x, (NORTH - SOUTH) / this.open.y)
     const grown = widest / this.widest
     this.widest = widest
-    const scale = target.scale * grown
-    if (aim === target) {
-      // A hand has left it like this. Its top stays: the panel below grows and shrinks.
-      this.head(
-        this.keep({ x: aim.x, y: aim.y + (open.y * target.scale - this.open.y * scale) / 2, scale }),
-        this.speed,
-      )
-    } else {
-      this.target = this.keep({ ...aim, scale })
-    }
-    this.at = at === target ? this.target : this.keep({ ...at, scale: at.scale * grown })
+    const lower = (open.y - this.open.y) / 2
+    // A place stays in the middle, and the view as full of the world. What a hand has left
+    // does not move at all: only the panel below it grows and shrinks.
+    const fitted = ({ x, y, scale }: View): View =>
+      this.left ? { x, y: y + lower * scale, scale } : { x, y, scale: scale * grown }
+    this.aim = fitted(aim)
+    this.target = this.keep(this.aim)
+    this.at = at === target ? this.target : this.keep(fitted(at))
   }
 
   /** From 1, a view full of the world, to 9. */
@@ -113,15 +112,18 @@ export class Camera {
 
   /** Goes to a point of the plane, and at least this close. */
   go({ x, y }: Point, zoomed: number): void {
-    this.aim = { x: this.at.x + shortWay(x - this.at.x), y }
-    this.target = this.keep({ ...this.aim, scale: this.widest / Math.max(zoomed, this.zoomed) })
+    const scale = this.widest / Math.max(zoomed, this.zoomed)
+    this.aim = { x: this.at.x + shortWay(x - this.at.x), y, scale }
+    this.target = this.keep(this.aim)
+    this.left = false
     this.speed = LANDING
     this.asked = zoomed
   }
 
-  /** Comes closer to where it went last, or goes away from there. */
+  /** Comes closer to where it went last, or where a hand has left it, or goes away from there. */
   zoom(by: number): void {
-    this.target = this.keep({ ...this.aim, scale: this.target.scale / by })
+    this.aim = { ...this.aim, scale: this.target.scale / by }
+    this.target = this.keep(this.aim)
     this.speed = ZOOMING
   }
 
@@ -148,8 +150,13 @@ export class Camera {
     this.push(-x / LANDING, -y / LANDING, LANDING)
   }
 
-  stop(): void {
-    this.head(this.at, LANDING)
+  /** Stops where it is. What this returns sends it on, unless it was moved meanwhile. */
+  stop(): () => void {
+    const { at, target, aim, left, speed } = this
+    this.head(at, LANDING)
+    return () => {
+      if (this.target === at) Object.assign(this, { target, aim, left, speed })
+    }
   }
 
   /** Moves on by `dt` seconds, or all the way with `Infinity`. False once it is there. */
@@ -174,6 +181,7 @@ export class Camera {
   private head(target: View, speed: number): void {
     this.target = target
     this.aim = target
+    this.left = true
     this.speed = speed
   }
 

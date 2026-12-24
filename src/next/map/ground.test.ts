@@ -340,7 +340,7 @@ describe('the ground', () => {
     ground.go(SEOUL)
     await pass(3)
     const tell = (name: string, x: number) =>
-      host.dispatchEvent(new MouseEvent(name, { clientX: x, clientY: 300, bubbles: true }))
+      host.dispatchEvent(new MouseEvent(name, { clientX: x, clientY: 300, buttons: 1, bubbles: true }))
     /** Throws the map to the left, and says how far it went after that. */
     const thrown = async () => {
       tell('pointerdown', 700)

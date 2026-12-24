@@ -131,6 +131,15 @@ describe('the view', () => {
     expect(camera.ends).toEqual({ near: false, far: true })
   })
 
+  it('does not move when it is asked for more than that', () => {
+    camera.go(SEOUL, 9)
+    camera.step(Infinity)
+    camera.zoomAt(3, { x: 100, y: 100 })
+    camera.step(Infinity)
+    expect(camera.seen(SEOUL).x).toBeCloseTo(WIDTH / 2)
+    expect(camera.seen(SEOUL).y).toBeCloseTo(HEIGHT / 2)
+  })
+
   it('zooms smoothly too, but does not take as long', () => {
     camera.go(SEOUL, 2)
     const flight = travel().length
@@ -186,6 +195,67 @@ describe('the view', () => {
     expect(camera.seen(SEOUL).y).toBeCloseTo(HEIGHT / 2)
   })
 
+  it.each([
+    ['on a tall screen, which is full of the world at another height', 800, 800, () => {}],
+    ['after the buttons have zoomed', WIDTH, HEIGHT, () => camera.zoom(1.8)],
+  ])('stays there too %s', (_, width, height, act) => {
+    camera.fit(width, height)
+    camera.go(SEOUL, 3)
+    camera.step(Infinity)
+    camera.stop()
+    act()
+    camera.step(Infinity)
+    const here = { x: 200, y: 100 }
+    const held = camera.under(here)
+    const { scale } = camera.at
+    camera.fit(width, height - 60)
+    expect(camera.at.scale).toBeCloseTo(scale, 10)
+    expect(camera.under(here).x).toBeCloseTo(held.x)
+    expect(camera.under(here).y).toBeCloseTo(held.y)
+  })
+
+  it('does not jump when that happens on the way', () => {
+    camera.go(SEOUL, 3)
+    camera.step(Infinity)
+    camera.push(400, 0)
+    camera.step(0.05)
+    const held = camera.under({ x: 200, y: 100 })
+    camera.fit(WIDTH, HEIGHT - 60)
+    expect(camera.under({ x: 200, y: 100 }).x).toBeCloseTo(held.x)
+    expect(camera.under({ x: 200, y: 100 }).y).toBeCloseTo(held.y)
+  })
+
+  it('comes back to where a hand has left it, however far away it was', () => {
+    camera.go(SANTIAGO, 6)
+    camera.step(Infinity)
+    camera.stop()
+    camera.zoom(1 / 100)
+    camera.step(Infinity)
+    expect(camera.seen(SANTIAGO).y).toBeGreaterThan(HEIGHT / 2 + 20)
+    camera.zoom(6)
+    camera.step(Infinity)
+    expect(camera.seen(SANTIAGO).y).toBeCloseTo(HEIGHT / 2)
+  })
+
+  it('goes on after a stop, unless something else has moved it since', () => {
+    camera.go(SEOUL, 3)
+    camera.step(0.1)
+    const goOn = camera.stop()
+    expect(camera.step(0.1)).toBe(false)
+    goOn()
+    expect(camera.step(0.1)).toBe(true)
+    camera.step(Infinity)
+    expect(camera.seen(SEOUL).x).toBeCloseTo(WIDTH / 2)
+
+    camera.go(SANTIAGO, 3)
+    camera.step(0.1)
+    const late = camera.stop()
+    camera.go(REYKJAVIK, 3)
+    late()
+    camera.step(Infinity)
+    expect(camera.seen(REYKJAVIK).x).toBeCloseTo(WIDTH / 2)
+  })
+
   it('holds a finger only after the reader has come closer by hand', () => {
     camera.go(SEOUL, 1.6)
     expect(camera.held).toBe(false)
@@ -233,11 +303,14 @@ describe('the view', () => {
   })
 
   it.each([
-    [0, 0],
-    [WIDTH, -80],
-  ])('is as it was after a time with nothing open (%i by %i)', (width, height) => {
+    [0, 0, false],
+    [WIDTH, -80, false],
+    [0, 0, true],
+    [WIDTH, -80, true],
+  ])('is as it was after a time with nothing open (%i by %i, by hand: %s)', (width, height, left) => {
     camera.go(SEOUL, 3)
     camera.step(Infinity)
+    if (left) camera.stop()
     const before = edges()
     camera.fit(width, height)
     camera.fit(WIDTH, HEIGHT)

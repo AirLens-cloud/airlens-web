@@ -3,6 +3,7 @@ import { Camera, shortWay, toPlane, type Point } from './camera'
 import { followHands } from './hands'
 
 const SEOUL = toPlane({ lat: 37.57, lon: 126.98 })
+const DELHI = toPlane({ lat: 28.7, lon: 77.1 })
 
 let host: HTMLElement
 let camera: Camera
@@ -15,9 +16,10 @@ const onTap = vi.fn()
 const at = (x: number, y: number) => ({ clientX: x + 20, clientY: y + 100 })
 
 function tell(name: string, how: MouseEventInit & Partial<Record<string, unknown>> = {}, ms = 0) {
-  const { pointerId = 1, pointerType = 'mouse', touches, key, ...rest } = how
-  const event = new MouseEvent(name, { cancelable: true, bubbles: true, ...rest })
-  Object.assign(event, { pointerId, pointerType, touches, key })
+  const { pointerId = 1, pointerType = 'mouse', touches, key, repeat, ...rest } = how
+  const { isPrimary = pointerId === 1 } = rest
+  const event = new MouseEvent(name, { cancelable: true, bubbles: true, buttons: 1, ...rest })
+  Object.assign(event, { pointerId, pointerType, isPrimary, touches, key, repeat })
   Object.defineProperty(event, 'timeStamp', { value: ms })
   host.dispatchEvent(event)
   return event
@@ -67,6 +69,33 @@ describe('a hand', () => {
     expect(onTap).not.toHaveBeenCalled()
   })
 
+  it('keeps hold of it outside of the map', () => {
+    tell('pointerdown', { ...at(300, 200), pointerId: 7 })
+    expect(host.setPointerCapture).toHaveBeenCalledExactlyOnceWith(7)
+  })
+
+  it('leaves it where it rested, even if it trembles when it lets go', () => {
+    const ms = draw({ x: 300, y: 200 }, { x: 420, y: 200 })
+    tell('pointermove', at(421, 200), ms + 500)
+    tell('pointerup', at(421, 200), ms + 510)
+    arrive()
+    expect(seoul().x).toBeCloseTo(621, 0)
+  })
+
+  it('does not stick to it when its release was lost', () => {
+    const ms = draw({ x: 300, y: 200 }, { x: 420, y: 200 })
+    tell('pointermove', { ...at(500, 200), buttons: 0 }, ms + 16)
+    tell('pointermove', at(560, 200), ms + 32)
+    expect(seoul().x).toBeCloseTo(620)
+    // Nor does the next one meet it, as if there were two.
+    tell('pointerdown', at(300, 200))
+    tell('pointerdown', { ...at(100, 200), pointerType: 'touch', pointerId: 5, isPrimary: true })
+    const { scale } = camera.at
+    tell('pointermove', { ...at(160, 200), pointerType: 'touch', pointerId: 5 }, 16)
+    expect(camera.at.scale).toBe(scale)
+    expect(seoul().x).toBeCloseTo(680)
+  })
+
   it('throws the map, which glides on the same way', () => {
     const ms = draw({ x: 300, y: 200 }, { x: 420, y: 200 })
     tell('pointerup', at(420, 200), ms + 16)
@@ -98,7 +127,18 @@ describe('a hand', () => {
     const { x } = seoul()
     tell('pointerup', at(308, 200), ms + 16)
     arrive()
-    expect(seoul().x - x).toBeLessThan(1)
+    expect(seoul().x - x).toBeLessThan(2)
+  })
+
+  it('starts anew, however soon it comes back', () => {
+    const ms = draw({ x: 300, y: 200 }, { x: 420, y: 200 })
+    tell('pointerup', at(420, 200), ms)
+    tell('pointerdown', at(300, 200), ms + 50)
+    tell('pointermove', at(305, 200), ms + 66)
+    const { x } = seoul()
+    tell('pointerup', at(305, 200), ms + 70)
+    arrive()
+    expect(seoul().x - x).toBeLessThan(40)
   })
 
   it('does not throw it for a reader who does not want things to move', () => {
@@ -165,6 +205,30 @@ describe('a hand', () => {
     expect(seoul().y).toBeCloseTo(y + 60)
   })
 
+  it('lets the map go on its way when it was for the page', () => {
+    const finger = { ...at(300, 200), pointerType: 'touch' }
+    for (const end of [
+      () => tell('pointercancel', finger, 16),
+      () => tell('pointerup', { ...finger, ...at(300, 260) }, 16),
+    ]) {
+      camera.go(DELHI, 2)
+      camera.step(0.1)
+      tell('pointerdown', finger)
+      expect(camera.step(0.1)).toBe(false)
+      end()
+      expect(camera.step(0.1)).toBe(true)
+      arrive()
+      expect(camera.seen(DELHI).x).toBeCloseTo(500)
+      // It is still that place that stays in the middle.
+      camera.fit(1000, 400)
+      expect(camera.seen(DELHI).y).toBeCloseTo(200)
+      camera.fit(1000, 500)
+      camera.go(SEOUL, 2)
+      arrive()
+    }
+    expect(onTap).not.toHaveBeenCalled()
+  })
+
   it('goes up and down with a mouse from the start', () => {
     draw({ x: 300, y: 200 }, { x: 300, y: 170 })
     expect(seoul().y).toBeCloseTo(220)
@@ -227,11 +291,13 @@ describe('two fingers', () => {
   })
 
   it('may lie on one spot', () => {
+    const { scale } = camera.at
     tell('pointerdown', { ...at(400, 250), ...left })
     tell('pointerdown', { ...at(400, 250), ...right })
-    tell('pointermove', { ...at(400, 250), ...left }, 16)
-    tell('pointermove', { ...at(400, 200), ...left }, 32)
-    expect(Number.isFinite(seoul().x)).toBe(true)
+    for (const [x, closer] of [[400, 1], [402, 2], [400, 1]]) {
+      tell('pointermove', { ...at(x, 250), ...left }, 16)
+      expect(scale / camera.at.scale).toBeCloseTo(closer)
+    }
   })
 })
 
@@ -300,6 +366,15 @@ describe('the keyboard', () => {
   it('reads the place in the middle with Enter', () => {
     tell('keydown', { key: 'Enter' })
     expect(onTap).toHaveBeenCalledExactlyOnceWith({ x: 500, y: 250 })
+  })
+
+  it('stops the map for that, and does not read on while the key is held', () => {
+    tell('keydown', { key: 'ArrowRight' })
+    camera.step(0.05)
+    tell('keydown', { key: 'Enter' })
+    expect(camera.step(0.05)).toBe(false)
+    tell('keydown', { key: 'Enter', repeat: true })
+    expect(onTap).toHaveBeenCalledOnce()
   })
 
   it('leaves the other keys alone, and those that the browser zooms with', () => {

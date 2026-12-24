@@ -175,9 +175,7 @@ export default function WorldMap() {
             // As many lines while it loads, so that the panel stays as it is.
             <div className="nx-map-here" aria-live="polite">
               <h2>
-                {spotted
-                  ? t(`PM2.5 at ${spotted[0]}`, `${spotted[1]} 초미세먼지(PM2.5)`)
-                  : t(...valueIn(city))}
+                {t(...(spotted ? valueIn(spotted, 'at') : valueIn(city)))}
               </h2>
               <p className="nx-value-number">
                 <b>{value ? writeValue(value.pm25) : '–'}</b> µg/m³
@@ -205,7 +203,11 @@ export default function WorldMap() {
               )}
             </div>
           )}
-          <Place elsewhere={pressed ? ELSEWHERE : undefined} label={FIND} />
+          <Place
+            elsewhere={pressed ? ELSEWHERE : undefined}
+            // Without values there is no map to press.
+            label={frame === 'failed' ? undefined : FIND}
+          />
         </div>
       </div>
     </section>

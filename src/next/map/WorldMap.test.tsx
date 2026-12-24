@@ -241,6 +241,8 @@ it('says so when the values do not come, and leaves the world covered', async ()
   expect(map()).toBeUndefined()
   expect(head()).toContain('no values to show, so all of the map stays covered')
   expect(head()).not.toContain('looks like cloud')
+  // There is nothing to press.
+  expect(screen.getByRole('combobox', { name: 'Find your city' })).toBeDefined()
 })
 
 it('does not wait for the place to say so', async () => {

@@ -61,9 +61,9 @@ export function spotName({ lat, lon }: Spot, code = ''): Both {
 }
 
 /** What a value is of. Without a name, the place is where the reader is. */
-export const valueIn = (city: Both | null): Both =>
-  city
-    ? [`PM2.5 in ${city[0]}`, `${city[1]} 초미세먼지(PM2.5)`]
+export const valueIn = (place: Both | null, at = 'in'): Both =>
+  place
+    ? [`PM2.5 ${at} ${place[0]}`, `${place[1]} 초미세먼지(PM2.5)`]
     : ['PM2.5 where you are', '지금 있는 곳의 초미세먼지(PM2.5)']
 
 /** The particle that suits the last sound of a Korean word: 서울이, 도쿄가. */

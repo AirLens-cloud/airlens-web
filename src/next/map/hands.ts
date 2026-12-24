@@ -6,6 +6,9 @@ const TREMBLES = { mouse: 4, finger: 8 }
 /** A hand that rested this long before it let go did not throw the map (ms). */
 const RESTED = 60
 
+/** Over how long the speed of a hand is taken (s). */
+const SMOOTHED = 0.03
+
 const ARROWS: Record<string, [x: number, y: number]> = {
   ArrowLeft: [-90, 0],
   ArrowRight: [90, 0],
@@ -24,6 +27,8 @@ interface Told {
 
 const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+/** Two fingers on one spot would say that the map is endlessly far away. */
+const spread = (a: Point, b: Point) => Math.max(distance(a, b), 1)
 
 /** Lets the mouse, fingers and keys move the camera. Returns what ends it. */
 export function followHands(host: HTMLElement, camera: Camera, told: Told): () => void {
@@ -51,35 +56,42 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
   /** How fast the hand goes (px a second), and when it last moved. */
   let speed: Point = { x: 0, y: 0 }
   let last = 0
+  /** Sends the map on, if the finger that stopped it was not for the map. */
+  let goOn = () => {}
 
   on('pointerdown', (event) => {
     if (event.button !== 0) return
     host.setPointerCapture(event.pointerId)
+    // The first finger: whatever is left of others has never been told to go.
+    if (event.isPrimary) fingers.clear()
     fingers.set(event.pointerId, pointOf(event))
     drags = fingers.size > 1
     speed = { x: 0, y: 0 }
     last = event.timeStamp
-    camera.stop()
+    goOn = camera.stop()
   })
 
   on('pointermove', (event) => {
     const from = fingers.get(event.pointerId)
     if (!from) return
+    // The menu of a right click may keep the release of the mouse to itself.
+    if (!(event.buttons & 1)) return void fingers.delete(event.pointerId)
     const to = pointOf(event)
     const [other] = [...fingers].filter(([id]) => id !== event.pointerId)
     if (other) {
       const [, rests] = other
-      // Two fingers on one spot say nothing about how close.
-      const by = distance(to, rests) / Math.max(distance(from, rests), 1)
+      const by = spread(to, rests) / spread(from, rests)
       camera.drag(middle(from, rests), middle(to, rests), by)
     } else {
       if (!drags && (trembles(event, from, to) || scrolls(event, from, to))) return
       drags = true
       camera.drag(from, to)
       const passed = Math.max(event.timeStamp - last, 1) / 1000
-      // Smoothed: a single late event must not throw the map across an ocean.
-      speed.x += ((to.x - from.x) / passed - speed.x) * 0.4
-      speed.y += ((to.y - from.y) / passed - speed.y) * 0.4
+      // A single late event must not throw the map across an ocean. What was before a rest
+      // is forgotten.
+      const share = 1 - Math.exp(-passed / SMOOTHED)
+      speed.x += ((to.x - from.x) / passed - speed.x) * share
+      speed.y += ((to.y - from.y) / passed - speed.y) * share
     }
     last = event.timeStamp
     fingers.set(event.pointerId, to)
@@ -89,13 +101,17 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
   const letGo = (event: PointerEvent) => {
     const from = fingers.get(event.pointerId)
     fingers.delete(event.pointerId)
-    // With `pointercancel` the browser has taken the finger back, to scroll the page.
-    if (!from || fingers.size > 0 || event.type === 'pointercancel') return
+    if (!from || fingers.size > 0) return
     const to = pointOf(event)
+    // The browser has taken the finger back, to scroll the page.
+    const taken = event.type === 'pointercancel'
     if (drags) {
-      if (told.glides() && event.timeStamp - last < RESTED) camera.release(speed)
-    } else if (trembles(event, from, to)) {
+      const thrown = !taken && event.timeStamp - last < RESTED
+      if (thrown && told.glides()) camera.release(speed)
+    } else if (!taken && trembles(event, from, to)) {
       told.onTap(to)
+    } else {
+      goOn()
     }
     told.onMove()
   }
@@ -130,8 +146,11 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
     if (way) camera.push(...way)
     else if (event.key === '+' || event.key === '=') camera.zoom(1.8)
     else if (event.key === '-') camera.zoom(1 / 1.8)
-    else if (event.key === 'Enter') told.onTap(camera.middle)
-    else return
+    else if (event.key === 'Enter' && !event.repeat) {
+      // What is read is in the middle, and stays there.
+      camera.stop()
+      told.onTap(camera.middle)
+    } else return
     event.preventDefault()
     told.onMove()
   })
