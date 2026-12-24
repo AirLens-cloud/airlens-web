@@ -242,10 +242,17 @@ export default function Sources() {
         'Those from satellites and models are estimates, and stations measured other averages in many countries.',
         '위성과 모델로 낸 값은 추정이라, 땅에서 잰 연평균과 다른 나라가 많습니다.',
       ],
-      age: <p>{t(`end in ${RECORD.to}`, `${RECORD.to}년까지`)}</p>,
+      age: (
+        <p>
+          {t(
+            `end in ${RECORD.to}, for South Korea in ${KOREA.points.at(-1)!.year}`,
+            `${RECORD.to}년까지, 한국은 ${KOREA.points.at(-1)!.year}년까지`,
+          )}
+        </p>
+      ),
       license: (
         <>
-          {CC_BY}{' '}
+          {CC_BY} (WashU){' '}
           {page(
             t('van Donkelaar et al. (2021)', 'van Donkelaar 등(2021)'),
             'https://doi.org/10.1021/acs.est.1c05309',

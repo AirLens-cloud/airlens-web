@@ -340,10 +340,6 @@
     --room: calc(var(--open) * 100cqw - var(--beside) - 8px);
   }
 
-  .nx-slices-row > :only-child .nx-slices-text > * {
-    --room: calc(100cqw - 32px);
-  }
-
   /* The unit has a line of its own, or a longer number would push it there. */
   .nx-slices-value b {
     display: block;

@@ -70,7 +70,7 @@ it('says how old each of them is, in words and as a line', () => {
     // It goes no further back than its scale.
     ['Wind on the map', 'from 30 hours ago', 24],
     ['Fires on the map', 'fetched 4 hours ago', 4],
-    ['Yearly averages', 'end in 2025', null],
+    ['Yearly averages', 'end in 2025, for South Korea in 2024', null],
   ])
 })
 
@@ -86,7 +86,7 @@ it('says the same in Korean', () => {
     ['날씨', '‘오늘’ 화면을 열 때 받음'],
     ['지도의 바람', '30시간 전 값'],
     ['지도의 불', '4시간 전에 받음'],
-    ['나라별 연평균', '2025년까지'],
+    ['나라별 연평균', '2025년까지, 한국은 2024년까지'],
   ])
 })
 
@@ -115,6 +115,8 @@ it('says of each whose it is, what it cannot tell and what its license is', () =
     'WashU SatPM V5.GL.07.02, 170 countries from 1998 on, and for South Korea the averages its government measured',
   )
   expect(screen.getByRole('link', { name: /government measured/ }).getAttribute('href')).toContain('index.go.kr')
+  // Nothing says under what terms those of the government come.
+  expect(years[2]).toBe('License: CC BY 4.0 (WashU) van Donkelaar et al. (2021)')
   act(() => useLang.setState({ lang: 'ko' }))
   expect(rows()[4].textContent).toContain('OpenAQ를 거쳐 받는 측정값')
   expect(rows()[8].textContent).toContain('1998년부터의 170개국 값. 한국은 정부가 관측 지점에서 잰 연평균도 함께 씁니다')
@@ -136,7 +138,7 @@ it('draws no line for a time that is still on its way, that is not to be had or 
     ['fetched when you open Today', null],
     ['Could not be loaded', null],
     ['Could not be loaded', null],
-    ['end in 2025', null],
+    ['end in 2025, for South Korea in 2024', null],
   ])
 })
 
