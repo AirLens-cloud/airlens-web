@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore } from '../store/locationChoiceStore'
 import { start } from './start'
 
+// Their code is not needed here.
+vi.mock('./screens', () => ({ LATER: {} }))
+
 let chosen: string | null = null
 
 beforeEach(() => {
@@ -26,10 +29,17 @@ it('opens in the language of the address, and in the last one chosen when it com
   expect(screen.getByText('There is no page at this address.')).toBeDefined()
 })
 
-it('shows the city that the address names', async () => {
+it('shows the day of the city that the address names, and leaves the other screens alone', async () => {
   const tokyo = { name: 'Tokyo', country_code: 'JP', lat: 35.68, lon: 139.65, hourly: [] }
-  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ cities: [tokyo] })))
-  window.history.replaceState(null, '', '/next/nowhere?city=tokyo')
-  await act(async () => start({ kind: 'missing' }))
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ cities: [tokyo] })))
+  vi.stubGlobal('fetch', fetch)
+  const open = (screen: 'map' | 'today', address: string) => {
+    document.body.innerHTML = '<div id="root"></div>'
+    window.history.replaceState(null, '', address)
+    return act(async () => start({ kind: 'screen', screen, params: {} }))
+  }
+  await open('map', '/next/globe?city=tokyo')
+  expect(fetch).not.toHaveBeenCalled()
+  await open('today', '/next/today?city=tokyo')
   await vi.waitFor(() => expect(useLocationChoiceStore.getState().choice?.label).toBe('Tokyo, JP'))
 })

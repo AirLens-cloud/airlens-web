@@ -178,6 +178,14 @@ it('has the line of a row go from one value to the other', () => {
   expect(line(2)).toEqual([0.46, 40.4 / 60])
 })
 
+it('has the line that the highest value is just past, so that it does not look better', () => {
+  open({ said: forecast({ ...KOREA, Seoul: 76 }) })
+  expect(rows()[2][2]).toBe('76, Very unhealthy')
+  const [name, from] = levels().at(-1)!
+  expect(name).toBe('Very unhealthy')
+  expect(from).toBeLessThan(marks(2).forecast)
+})
+
 it('puts what is off the scale last, without a mark', () => {
   open({
     values: analysis({ Seoul: 2000, Busan: 15.2, Jeju: 6 }),
@@ -190,29 +198,46 @@ it('puts what is off the scale last, without a mark', () => {
 it('goes by the forecast without the analysis', () => {
   open({ values: 'failed' })
   expect(rows()).toEqual([
-    ['Jeju', '–', '8.2, Good'],
-    ['Busan', '–', '12, Good'],
-    ['Seoul', '–', '40, Unhealthy for sensitive groups'],
+    ['Jeju', '–no value', '8.2, Good'],
+    ['Busan', '–no value', '12, Good'],
+    ['Seoul', '–no value', '40, Unhealthy for sensitive groups'],
   ])
   expect(marks(0)).toEqual({ forecast: 8.24 / 60 })
+  expect(lead()).toBe(
+    'These are the newest values, not yearly averages. Pick a city to open its day.',
+  )
   expect(about()).toMatch(/^The model analysis could not be loaded\. The city forecast is for this hour/)
   expect(about()).not.toContain('old')
   act(() => useLang.setState({ lang: 'ko' }))
   expect(about()).toMatch(/^모델 분석은 불러오지 못했습니다\. 도시 예보는/)
+  expect(lead()).toBe('연평균이 아니라 가장 새 값입니다. 도시를 누르면 그곳의 오늘이 열립니다.')
+  expect(rows()[0][1]).toBe('–값 없음')
 })
 
 it('has a city whose forecast has run out', () => {
   open({ said: forecast({ ...KOREA, Jeju: null }) })
-  expect(rows()[0]).toEqual(['Jeju', '6, Good', '–'])
+  expect(rows()[0]).toEqual(['Jeju', '6, Good', '–no value'])
   expect(marks(0)).toEqual({ analysis: 0.1 })
   expect(line(0)).toEqual([0.1, 0.1])
+  // The others still have both.
+  expect(lead()).toContain('The longer the line between them')
+  expect(about()).toContain('The city forecast is for this hour')
 })
 
-it.each([
-  ['the analysis', { values: analysis({ Seoul: 20 }, 49) }],
-  ['the forecast', { said: forecast(KOREA, 49) }],
-])('says so when %s is too old to act on', (_, given) => {
-  open(given)
+it('says so when it has run out for all of them, and does not call the new values old', () => {
+  // It covers the day on which it is made and the next one.
+  open({ said: forecast({ Seoul: null, Busan: null, Jeju: null }, 49) })
+  expect(rows()[2]).toEqual(['Seoul', '28, Moderate', '–no value'])
+  expect(lead()).toMatch(/^These are the newest values, not yearly averages\./)
+  expect(about()).toMatch(
+    /^The model analysis is from 5 hours ago\. The city forecast has no value for this hour\. Neither/,
+  )
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(about()).toMatch(/5시간 전 값입니다\. 도시 예보에는 지금 시각의 값이 없습니다\. 두 모델/)
+})
+
+it('says so when the values are too old to act on', () => {
+  open({ values: analysis({ Seoul: 20 }, 49) })
   expect(about()).toContain('Some of these values are old. The air may be different now.')
   act(() => useLang.setState({ lang: 'ko' }))
   expect(about()).toContain('오래된 값이 있습니다. 지금 공기와 다를 수 있습니다.')
@@ -235,8 +260,8 @@ it('holds its room until both have come', () => {
   }
 })
 
-it('leads on to the map where we follow no city', () => {
-  open({ code: 'GH' })
+it('leads on to the map where we follow no city, without waiting for the analysis', () => {
+  open({ code: 'GH', values: 'loading' })
   expect(title()).toBe('The air now is on the map')
   expect(lead()).toBe('We do not follow a city here yet, but the model has a value for any place.')
   expect(screen.getByRole('link', { name: 'Open the map' }).getAttribute('href')).toBe('/globe')
@@ -246,12 +271,21 @@ it('leads on to the map where we follow no city', () => {
   expect(lead()).toContain('이 나라에는 아직 살피는 도시가 없지만')
 })
 
-it('does not say that there is none where the list did not come', () => {
-  open({ said: 'failed' })
-  expect(lead()).toBe('We could not load the cities of this country.')
+it.each([
+  ['the list did not come', { said: 'failed' as const, values: 'loading' as const }],
+  ['none has a value', { said: forecast({ Seoul: null, Jeju: null }), values: 'failed' as const }],
+])('does not say that we follow none where %s', (_, given) => {
+  open(given)
+  expect(lead()).toBe('We could not load the values of the cities in this country.')
   expect(screen.getByRole('link', { name: 'Open the map' })).toBeDefined()
+  expect(screen.queryByRole('table')).toBeNull()
   act(() => useLang.setState({ lang: 'ko' }))
-  expect(lead()).toBe('이 나라의 도시들을 불러오지 못했습니다.')
+  expect(lead()).toBe('이 나라 도시들의 값을 불러오지 못했습니다.')
+})
+
+it('has a table for a value that is off the scale, too', () => {
+  open({ values: analysis({ Seoul: 2000 }), said: forecast({ Seoul: null }) })
+  expect(rows()).toEqual([['Seoul', 'off the scale', '–no value']])
 })
 
 it('is all that there is for a country without years, and nothing without a city as well', () => {

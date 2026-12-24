@@ -9,7 +9,8 @@ const slugOf = (name: string) =>
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .match(/[a-z0-9]+/g)
+    ?.join('-')
 
 /** The address of a city's day. */
 export const dayOf = ({ name }: Pick<WeatherCity, 'name'>) => href(`/today?city=${slugOf(name)}`)
@@ -34,7 +35,8 @@ export async function showAsked(): Promise<void> {
 
   const cities = await loadCityCatalog().catch((): WeatherCity[] => [])
   if (!store.getState().choice) {
-    const city = cities.find(({ name }) => slugOf(name) === slugOf(asked))
+    const slug = slugOf(asked)
+    const city = cities.find(({ name }) => slug && slugOf(name) === slug)
     shown = city
       ? { lat: city.lat, lon: city.lon, label: `${city.name}, ${city.countryCode}`, source: 'search' }
       : own

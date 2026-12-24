@@ -1,4 +1,6 @@
+import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import { loadCityCatalog, type WeatherCity } from '../../lib/cityCatalog'
 import { getApproxLocation } from '../../lib/geo/approxLocation'
 import { resolveLocation } from '../../lib/location/resolveLocation'
@@ -38,6 +40,7 @@ afterEach(() => {
 it('writes the city so that it is found again', async () => {
   expect(dayOf(SAO_PAULO)).toBe('/today?city=sao-paulo')
   expect(dayOf({ name: 'Ho Chi Minh City' })).toBe('/today?city=ho-chi-minh-city')
+  expect(dayOf({ name: 'Washington, D.C.' })).toBe('/today?city=washington-d-c')
   go('/next/globe')
   expect(dayOf(SAO_PAULO)).toBe('/next/today?city=sao-paulo')
 
@@ -93,15 +96,51 @@ it('does so before the list has come, too', async () => {
   expect(place()).toBe('Seoul, KR')
 })
 
-it('shows their own place for a city that we do not have, and where the list does not come', async () => {
-  go('/today?city=atlantis')
-  for (const list of [Promise.resolve([TOKYO]), Promise.reject(new Error('gone'))]) {
-    vi.mocked(loadCityCatalog).mockReturnValueOnce(list)
-    await showAsked()
-    expect(store.getState().choice).toBe(SEOUL)
+it.each(['before', 'after'])('gives way to where they are, asked for %s the list has come', async (when) => {
+  let answer: PositionCallback = () => {}
+  let refuse: PositionErrorCallback = () => {}
+  const getCurrentPosition: Geolocation['getCurrentPosition'] = (found, failed) => {
+    answer = found
+    refuse = failed!
   }
+  vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+  const { result, unmount } = renderHook(useResolvedLocation)
+  go('/today?city=tokyo')
+  const shown = showAsked()
+  const list = async () => {
+    come([TOKYO])
+    await shown
+  }
+  if (when === 'after') await list()
+
+  // Refused, it changes nothing.
+  result.current.requestGeolocation()
+  refuse({} as GeolocationPositionError)
+  expect(window.location.search).toBe('?city=tokyo')
+
+  result.current.requestGeolocation()
+  answer({ coords: { latitude: 48.85, longitude: 2.35 } } as GeolocationPosition)
+  if (when === 'before') await list()
+  expect(place()).toBe('My location')
+  expect(window.location.search).toBe('')
+  // Where someone is never goes to the disk.
+  expect(setItem).not.toHaveBeenCalled()
+  unmount()
+})
+
+it.each([
+  ['for a city that we do not have', 'atlantis', async () => [TOKYO]],
+  ['for one in other letters', '서울', async () => [{ ...TOKYO, name: '東京' }]],
+  ['where the list does not come', 'tokyo', () => Promise.reject(new Error('gone'))],
+])('shows their own place %s', async (_, asked, list) => {
+  vi.mocked(loadCityCatalog).mockImplementation(list)
+  go(`/today?city=${asked}`)
+  await showAsked()
+  expect(store.getState().choice).toBe(SEOUL)
+
+  // Without one, it is about where they seem to be.
   store.setState({ choice: null, approxRequested: false })
-  vi.mocked(loadCityCatalog).mockResolvedValue([TOKYO])
+  go(`/today?city=${asked}`)
   await showAsked()
   await vi.waitFor(() => expect(place()).toBe('Lyon'))
 })

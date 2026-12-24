@@ -15,7 +15,7 @@ import { clocksIn, type DayAhead } from '../lib/dayAhead'
 import { useLang, useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { REACH_KM, stationsNear, useReadings } from '../lib/readings'
-import { LEAST, levelsUpTo } from '../lib/scale'
+import { scaleFor } from '../lib/scale'
 import { useSource, WHY_SILENT } from '../lib/useSource'
 import { rangesAhead, useRanges } from './ranges'
 import './scale.css'
@@ -158,8 +158,7 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
     ...stations,
     ...ranges.map(({ high }) => high),
   )
-  const top = Math.max(LEAST, highest / HIGHEST)
-  const levels = levelsUpTo(top)
+  const { top, levels } = scaleFor(highest, HIGHEST)
 
   /** "Forecast range for Seoul, tomorrow 09:00", in the time of the place. */
   const aboutRange = (ms: number) => {
