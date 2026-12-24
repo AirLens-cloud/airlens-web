@@ -149,13 +149,28 @@ it('lets the hours go by, and stops them', () => {
   expect(onToggle).toHaveBeenCalledTimes(2)
 })
 
+it('says where they have stopped to a reader who cannot see it', () => {
+  const { rerender } = open({ running: true })
+  const told = () => screen.getByRole('status').textContent
+  rerender(<Hours {...PROPS} running at={8} />)
+  expect(told()).toBe('')
+  fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+  rerender(<Hours {...PROPS} at={8} />)
+  expect(told()).toBe('18:00 Thu 24 Dec in Seoul, forecast, PM2.5 9, Good')
+  // From then on the slider tells of its times itself.
+  rerender(<Hours {...PROPS} at={9} />)
+  expect(told()).toMatch(/^18:00/)
+  fireEvent.click(screen.getByRole('button', { name: 'Play the hours' }))
+  expect(told()).toBe('')
+})
+
 it.each([
   ['loading', 'Loading the other hours…'],
   ['failed', 'The other hours did not load.'],
 ] as const)('has the newest one alone while the others are %s', (others, words) => {
   open({ others, hours: [HOURS[5]], along: [ALONG[5]], at: 0 })
   expect(when()).toContain('09:00 Thu 24 Dec in Seoul')
-  expect(document.querySelector('.nx-hours-bars')!.textContent).toBe(words)
+  expect(document.querySelector('.nx-hours-bars [role="status"]')!.textContent).toBe(words)
   expect(screen.queryByRole('slider')).toBeNull()
   const play = screen.getByRole('button', { name: 'Play the hours' })
   expect(play.getAttribute('aria-disabled')).toBe('true')

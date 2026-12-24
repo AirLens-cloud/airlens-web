@@ -1,4 +1,5 @@
 import { useEffect, useState, type Ref } from 'react'
+import { useNow } from '../../hooks/useNow'
 import { logger } from '../../lib/logger'
 import type { Spot } from '../lib/analysis'
 import { useT, type Both } from '../lib/lang'
@@ -32,21 +33,23 @@ interface FiresButtonProps {
 /** Shows the fires on the map. They are loaded for those who ask for them. */
 export default function FiresButton({ ready, note, onSpots }: FiresButtonProps) {
   const t = useT()
-  const [on, setOn] = useState(false)
+  const now = useNow()
+  const [wanted, want] = useState(false)
   const [fires, setFires] = useState<Fires | 'none' | 'loading' | 'failed'>('none')
-  const loaded = typeof fires === 'string' ? null : fires
+  // A tab can stay open for days.
+  const loaded = typeof fires === 'string' || now >= fires.until ? null : fires
+  const on = wanted && (loaded !== null || fires === 'loading')
 
   useEffect(() => onSpots(on && loaded ? loaded.spots : NONE), [on, loaded, onSpots])
 
   const press = () => {
     if (!ready) return
-    setOn(!on)
-    if (on || loaded || fires === 'loading') return
+    want(!on)
+    if (loaded || fires === 'loading') return
     setFires('loading')
     loadFires().then(setFires, (error) => {
       logger.warn('fires unavailable:', error)
       setFires('failed')
-      setOn(false)
     })
   }
 

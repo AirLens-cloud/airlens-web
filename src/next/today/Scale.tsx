@@ -104,7 +104,7 @@ function Numbers({ values, guess }: { values: number[]; guess?: number }) {
     <b style={at(high)}>
       {t(...writeFromTo(values))}
       {/* To the eye, the dark line and the lines of the levels say this. */}
-      <span>
+      <span className="nx-spoken">
         {guess !== undefined && `, ${t('best guess', '가장 그럴듯한 값')} ${writeValue(guess)}`},{' '}
         {[...new Set(levels)].join(t(' to ', '~'))}
       </span>

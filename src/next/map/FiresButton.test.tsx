@@ -7,7 +7,7 @@ import FiresButton from './FiresButton'
 vi.mock('./fires', () => ({ loadFires: vi.fn() }))
 
 const SPOTS = [{ lat: 7, lon: 20 }]
-const FIRES: Fires = { spots: SPOTS, count: 20_000 }
+const FIRES: Fires = { spots: SPOTS, count: 20_000, until: Infinity }
 
 const onSpots = vi.fn()
 const button = () => screen.getByRole('button')
@@ -80,6 +80,25 @@ it('says so when they do not come, and tries again', async () => {
   await press()
   expect(isOn()).toBe(true)
   expect(note()).toContain('strongest')
+})
+
+it('takes them back once they are not those of the last two days, and loads them anew', async () => {
+  vi.useFakeTimers()
+  const until = Date.now() + 3_600_000
+  vi.mocked(loadFires).mockResolvedValueOnce({ ...FIRES, until })
+  open()
+  await press()
+  act(() => vi.advanceTimersByTime(3_500_000))
+  expect(isOn()).toBe(true)
+  act(() => vi.advanceTimersByTime(200_000))
+  expect(isOn()).toBe(false)
+  expect(note()).toBe('')
+  expect(onSpots).toHaveBeenLastCalledWith([])
+  await press()
+  expect(loadFires).toHaveBeenCalledTimes(2)
+  expect(isOn()).toBe(true)
+  expect(onSpots).toHaveBeenLastCalledWith(SPOTS)
+  vi.useRealTimers()
 })
 
 it('does nothing while there is no map', async () => {

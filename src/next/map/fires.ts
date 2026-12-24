@@ -6,8 +6,8 @@ import type { Spot } from '../lib/analysis'
 /** NASA FIRMS, from the VIIRS instrument of the satellite NOAA-20. */
 const SOURCE = `${HF_LIVE_BASE}/wind-data/active-fires.json`
 
-/** From then on the two days that the file tells of are not the last ones (hours). */
-const TOO_OLD = 24
+/** So long after it was made, a file tells of the last two days (hours). */
+const LASTS = 24
 
 /** As fine as the map can show them: this many to a degree. */
 const FINE = 20
@@ -16,6 +16,8 @@ export interface Fires {
   spots: Spot[]
   /** How many hot spots these are. Some lie too close together to be told apart. */
   count: number
+  /** From then on (ms) their two days are not the last ones. */
+  until: number
 }
 
 interface FiresFile {
@@ -29,13 +31,13 @@ export async function loadFires(): Promise<Fires> {
   const response = await fetch(SOURCE, { signal: AbortSignal.timeout(30_000) })
   if (!response.ok) throw new Error(`status ${response.status}`)
   const { refTime, dayRange, fires } = (await response.json()) as FiresFile
-  const isNew = Date.now() - Date.parse(refTime) < TOO_OLD * HOUR_MS
-  if (dayRange !== 2 || !isNew) throw new Error('not the last two days')
+  const until = Date.parse(refTime) + LASTS * HOUR_MS
+  if (dayRange !== 2 || !(Date.now() < until)) throw new Error('not the last two days')
   const spots = new Map<string, Spot>()
   for (const fire of fires) {
     // Two thirds of them would lie on top of others.
     const [lat, lon] = [fire.lat, fire.lon].map((degrees) => Math.round(degrees * FINE) / FINE)
     spots.set(`${lat} ${lon}`, { lat, lon })
   }
-  return { spots: [...spots.values()], count: fires.length }
+  return { spots: [...spots.values()], count: fires.length, until }
 }

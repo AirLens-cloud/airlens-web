@@ -396,6 +396,7 @@ describe('the other hours', () => {
   /** Whether a screen reader speaks of what changes in the panel. */
   const speaks = () => document.querySelector('.nx-map-here')!.getAttribute('aria-live')
   const lines = () => document.querySelector('.nx-hours')!.textContent
+  const longest = () => document.querySelector<HTMLElement>('.nx-map-about')!.dataset.longest
 
   async function openAll() {
     const [later, before, newest] = [LATER(), BEFORE(), analysis()]
@@ -439,15 +440,26 @@ describe('the other hours', () => {
   })
 
   it('have the room for all that they say, and that from the beginning', async () => {
-    const longest = () => document.querySelector<HTMLElement>('.nx-map-about')!.dataset.longest
     const words = /^Model forecast, from the analysis 12 hours ago\. This model/
     await open('loading')
     expect(longest()).toMatch(words)
     cleanup()
     await openAll()
     expect(longest()).toMatch(words)
-    // The widest number of the three.
-    expect(document.querySelector('.nx-map-here [aria-hidden]')!.textContent).toBe('5.4 µg/m³')
+  })
+
+  // A dot is wider than nothing, and not as wide as a digit.
+  it.each([
+    [54, 210, '5.4'],
+    [210, 54, '5.4'],
+    [54, 1500, '150'],
+    [1500, 54, '150'],
+  ])('have the room for the widest number of %i, 380 and %i tenths', async (before, after, widest) => {
+    vi.mocked(loadHours).mockResolvedValue([analysis(before, 29), analysis(after, 5 - 27, 27)])
+    await open(analysis())
+    await act(async () => told().onOpen())
+    const room = document.querySelector('.nx-map-here [aria-hidden]')!
+    expect(room.textContent).toBe(`${widest} µg/m³`)
   })
 
   it('are told by the slider, and not by the value as well', async () => {
@@ -466,12 +478,15 @@ describe('the other hours', () => {
   })
 
   it('go by at a press, and stop at another', async () => {
+    const observe = vi.fn()
     vi.stubGlobal('IntersectionObserver', class {
-      observe() {}
+      observe = observe
       disconnect() {}
     })
     const { later } = await openAll()
     fireEvent.click(button('Play the hours'))
+    // With the map or with the panel: on a phone there may be no room for both.
+    expect(observe).toHaveBeenCalledExactlyOnceWith(document.querySelector('.nx-map'))
     expect(ground.show).toHaveBeenLastCalledWith(later)
     fireEvent.click(button('Stop'))
     expect(button('Play the hours')).toBeDefined()
@@ -517,6 +532,32 @@ describe('the other hours', () => {
     expect(here()[3]).toContain('from the analysis 3 days ago. This value is old.')
   })
 
+  it('say that one of them is old where the newest is not yet', async () => {
+    vi.mocked(loadHours).mockResolvedValue([analysis(54, 40 + 18)])
+    await open(analysis(380, 40))
+    expect(longest()).not.toContain('This value is old.')
+    await act(async () => told().onOpen())
+    // The room for that is there before the reader goes to it.
+    expect(longest()).toContain('This value is old.')
+    expect(here()[3]).toMatch(/^Model analysis, 40 hours ago\. This model/)
+    await slide(0)
+    expect(here()[3]).toMatch(/^Model analysis, 2 days ago\. This value is old\./)
+  })
+
+  it('do not call a forecast that is off the scale an analysis', async () => {
+    vi.mocked(loadHours).mockResolvedValue([analysis(-1, 5 - 27, 27)])
+    await open(analysis())
+    await act(async () => told().onOpen())
+    await slide(1)
+    expect(here().slice(1, 4)).toEqual([
+      '– µg/m³',
+      'The value is off the top of our scale. Check a local source before you go out.',
+      'Model forecast, from the analysis 5 hours ago. This model gives no range or quality score.',
+    ])
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(here()[2]).toBe('값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.')
+  })
+
   it('take over from an analysis that is days older than all of them, and say so', async () => {
     const fresh = analysis()
     vi.mocked(loadHours).mockResolvedValue([fresh, LATER(), BEFORE()])
@@ -544,7 +585,7 @@ describe('the other hours', () => {
 
 it('marks the fires on the map while the reader wants to see them', async () => {
   const spots = [{ lat: 7, lon: 20 }]
-  vi.mocked(loadFires).mockResolvedValue({ spots, count: 20_000 })
+  vi.mocked(loadFires).mockResolvedValue({ spots, count: 20_000, until: Infinity })
   await open(analysis())
   await act(async () => void fireEvent.click(button('Fires, last 2 days')))
   expect(ground.burn).toHaveBeenLastCalledWith(spots)
@@ -635,7 +676,7 @@ it('gives no number for a cell off our scale, and still shows the rest of the wo
   expect(here()).toEqual([
     'PM2.5 in Seoul',
     '– µg/m³',
-    'The model analysis is off the top of our scale. Check a local source before you go out.',
+    'The value is off the top of our scale. Check a local source before you go out.',
     // Of the map around it too.
     'Model analysis, 5 hours ago. This model gives no range or quality score.',
     'Today in Seoul',

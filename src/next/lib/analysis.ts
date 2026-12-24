@@ -1,4 +1,4 @@
-/** The newest analysis of the model: its PM2.5 over the whole world at one time. */
+/** The PM2.5 of the model over the whole world: its newest analysis, or a file of many times. */
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { HF_LIVE_BASE } from '../../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'

@@ -52,10 +52,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const map = document.createElement('div')
+const section = document.createElement('section')
 
 function open(newest: Frame | string = NEWEST, others: Frame[] | string = OTHERS) {
-  const { result, rerender } = renderHook((props) => useHours(props.newest, props.others, { current: map }), {
+  const { result, rerender } = renderHook((props) => useHours(props.newest, props.others, { current: section }), {
     initialProps: { newest, others },
   })
   return {
@@ -97,11 +97,20 @@ it('leaves the copy that came with the site as soon as there are newer ones', ()
   expect(now().newest).toBe(OTHERS[0])
 })
 
-it('stays with what the other screens show, though the hours are from the next run', () => {
-  const before = frame(-6)
-  const { now, at } = open(before, [...OTHERS, frame(-9, 3)])
-  expect(at()).toBe(-6)
-  expect(now().newest).toBe(before)
+it('goes on to a newer analysis among them, though the first is only one run older', () => {
+  const { now, at } = open(frame(-6), OTHERS)
+  expect(at()).toBe(0)
+  expect(now().newest).toBe(OTHERS[0])
+  // They have that time too.
+  expect(now().hours.map(({ ms }) => ms / HOUR)).toEqual([-6, -3, 0, 3, 6])
+})
+
+it('stays with the newest analysis where the hours are one run older', () => {
+  const next = frame(6)
+  const { now, at } = open(next, OTHERS)
+  expect(at()).toBe(6)
+  expect(now().newest).toBe(next)
+  expect(now().hours.map(({ ms }) => ms / HOUR)).toEqual([-6, -3, 0, 3, 6])
 })
 
 it.each(['loading', 'failed'])('has none while the newest is %s', (newest) => {
@@ -147,7 +156,7 @@ describe('while they go by', () => {
     const leave = vi.spyOn(document, 'removeEventListener')
     const hours = open()
     hours.toggle()
-    expect(watched).toEqual(new Set([map]))
+    expect(watched).toEqual(new Set([section]))
     stop(hours)
     expect(hours.now().running).toBe(false)
     // Nothing goes on watching.

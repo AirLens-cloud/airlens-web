@@ -35,6 +35,8 @@ it('keeps the hot spots that can be told apart, and counts them all', async () =
       { lat: -33.55, lon: 150.25 },
     ],
     count: 3,
+    // A day after it was made, its two days are not the last ones.
+    until: Date.UTC(2026, 11, 24, 22, 54),
   })
   expect(fetch.mock.lastCall![0]).toMatch(/\/wind-data\/active-fires\.json$/)
 })

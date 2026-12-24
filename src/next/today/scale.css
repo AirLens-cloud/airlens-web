@@ -179,15 +179,6 @@
   letter-spacing: -0.04em;
 }
 
-/* Only for screen readers. */
-.nx-scale b span {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
-
 .nx-scale dd > p {
   left: 8px;
   padding: 4px 8px;

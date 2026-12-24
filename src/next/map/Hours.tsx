@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { known, LEVEL_NAMES, OFF, writeValue, type Estimate, type Silence } from '../lib/air'
 import type { Frame } from '../lib/analysis'
 import { partAt, useDrag } from '../lib/drag'
@@ -58,6 +58,18 @@ export default function Hours(props: HoursProps) {
     : along[at] === 'beyond-scale'
       ? t(...OFF)
       : '–'
+  const said =
+    open &&
+    `${clock.format(open.ms)} ${date.format(open.ms)}${whose}, ${
+      open.lead > 0 ? t('forecast', '예보') : t('analysis', '분석')
+    }, PM2.5 ${spoken}`
+  /** The slider tells of each time that it is moved to. They go by without a word. */
+  const [stoppedAt, setStoppedAt] = useState('')
+  const press = () => {
+    if (!here) return
+    setStoppedAt(running ? said : '')
+    onToggle()
+  }
   const drag = useDrag(({ clientX, currentTarget }) =>
     onPick(partAt(currentTarget, clientX, hours.length)),
   )
@@ -69,12 +81,15 @@ export default function Hours(props: HoursProps) {
         className="nx-hours-play"
         aria-label={running ? t('Stop', '멈추기') : t('Play the hours', '시간 흐름 재생')}
         aria-disabled={!here}
-        onClick={() => here && onToggle()}
+        onClick={press}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d={running ? 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z' : 'M4 2v12l10-6z'} />
         </svg>
       </button>
+      <p className="nx-spoken" role="status">
+        {stoppedAt}
+      </p>
       <p className="nx-hours-when">
         <b>{open ? clock.format(open.ms) : '–'}</b>{' '}
         {/* A space holds its line, or what is below would move when the time comes in. */}
@@ -112,14 +127,12 @@ export default function Hours(props: HoursProps) {
               max={hours.length - 1}
               value={at}
               aria-label={t('Time on the map', '지도의 시각')}
-              aria-valuetext={`${clock.format(open.ms)} ${date.format(open.ms)}${whose}, ${
-                open.lead > 0 ? t('forecast', '예보') : t('analysis', '분석')
-              }, PM2.5 ${spoken}`}
+              aria-valuetext={said}
               onChange={(event) => onPick(Number(event.target.value))}
             />
           </>
         ) : (
-          <p>
+          <p role="status">
             {others === 'failed'
               ? t('The other hours did not load.', '다른 시각을 불러오지 못했습니다.')
               : t('Loading the other hours…', '다른 시각을 불러오는 중입니다…')}

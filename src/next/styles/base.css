@@ -96,6 +96,15 @@ main {
   flex: 1;
 }
 
+/* Only for screen readers. */
+.nx-spoken {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
 /* The skip link moves focus here; a ring around the whole screen says nothing. */
 main:focus {
   outline: none;

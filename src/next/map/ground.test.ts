@@ -384,6 +384,31 @@ describe('the ground', () => {
     expect(drawArrays).not.toHaveBeenCalled()
   })
 
+  it('opens a cell that had no value once two hours with one follow each other', async () => {
+    const hour = (first: number) => ({ ...FRAME, tenths: new Int16Array(8).fill(50).fill(first, 0, 1) })
+    const [on, off] = [covering(80), 1]
+    const seen = () => filled.uAir.values[0]
+    start()
+    ground.show(hour(-1))
+    await pass(5)
+    ground.show(hour(800))
+    // It is not all the way there when the next one comes.
+    await pass(0.6)
+    expect(seen()).toBe(off)
+    ground.show(hour(800))
+    await pass(0.1)
+    expect(seen()).toBeCloseTo(on)
+    // But none is made up on the way to an hour without one, or from there.
+    ground.show(hour(-1))
+    await pass(0.1)
+    expect(seen()).toBe(off)
+    ground.show(hour(800))
+    await pass(0.1)
+    expect(seen()).toBe(off)
+    await pass(3)
+    expect(seen()).toBeCloseTo(on)
+  })
+
   it('has the next hour at once for a reader who does not want things to move', async () => {
     start()
     ground.play(false)

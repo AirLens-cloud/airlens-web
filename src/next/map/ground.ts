@@ -345,7 +345,9 @@ export function startGround(
       const { tenths, columns, west, south } = next
       const to = Float32Array.from(tenths, (value) => covering(value < 0 ? null : value / 10))
       if (frame) {
-        air = { ...air, from: air.now, to }
+        // On the way there it may be covered only for the hour before, which had no value.
+        const from = air.now.map((now, i) => (air.from[i] === 1 ? air.to[i] : now))
+        air = { ...air, from, to }
         way.value = 0
       } else {
         air = { columns, from: to, to, now: to }

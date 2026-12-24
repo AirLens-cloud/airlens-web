@@ -11,7 +11,6 @@ import {
   LEVEL_NAMES,
   MODEL_NAMES,
   OFF,
-  OFF_SCALE,
   OLD,
   writeAge,
   writeDoubt,
@@ -70,7 +69,11 @@ const NO_CITIES: WeatherCity[] = []
 /** Stands where the level would. The map still has the rest of the world. */
 const NO_VALUE = {
   loading: ['Loading the value…', '값을 불러오는 중입니다…'],
-  'beyond-scale': OFF_SCALE,
+  // The line below says whether it is an analysis or a forecast.
+  'beyond-scale': [
+    'The value is off the top of our scale. Check a local source before you go out.',
+    '값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+  ],
   'too-far': ['The model does not reach this far.', '모델이 계산하지 않는 곳입니다.'],
 } satisfies Record<string, Both>
 
@@ -89,6 +92,9 @@ function numberOf(said: Estimate | Silence): string {
   return value ? writeValue(value.pm25) : '–'
 }
 
+/** How wide that is, in digits. */
+const widthOf = (number: string) => number.replace('.', '').length + (number.includes('.') ? 0.5 : 0)
+
 /**
  * The world as far as its ground can be seen: a satellite picture with as much haze over
  * it as the model has PM2.5. The panel reads the value of the reader's place, or of one
@@ -102,10 +108,11 @@ export default function WorldMap() {
   const { location, choice, selectCity } = useResolvedLocation()
   const city = location && cityOf(location)
 
+  const section = useRef<HTMLElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const loaded = useAnalysis()
   const [others, setOthers] = useState<Frame[] | 'loading' | 'failed'>('loading')
-  const { hours, newest, at, running, pick, toggle } = useHours(loaded, others, world)
+  const { hours, newest, at, running, pick, toggle } = useHours(loaded, others, section)
   /** What the map and the panel show. */
   const frame = hours[at] ?? newest
 
@@ -126,7 +133,7 @@ export default function WorldMap() {
   const along = spot ? hours.map((hour) => analysisAt(hour, spot, now)) : []
   const said = newest === 'failed' ? newest : (along[at] ?? 'loading')
   const value = known(said)
-  const widest = along.map(numberOf).reduce((a, b) => (b.length > a.length ? b : a), '')
+  const widest = along.map(numberOf).reduce((a, b) => (widthOf(b) > widthOf(a) ? b : a), '')
 
   // The slider tells of another hour itself: what that changes here is not called out too.
   const [last, setLast] = useState({ spot, newest, frame, quiet: false })
@@ -265,17 +272,17 @@ export default function WorldMap() {
         : t('Today where you are', '지금 있는 곳의 오늘')}
     </a>
   )
-  const write = (from: Both) =>
-    [
-      `${t(...from)}.`,
-      // Of all hours: those ahead of an old analysis were still to come when it was made.
-      value && begun && staleAt(false, now - newest.ms) && t(...OLD),
-      t(...writeDoubt({})),
-    ]
-      .filter(Boolean)
-      .join(' ')
+  // The hours ahead of an old analysis were still to come when it was made.
+  const allOld = begun && staleAt(false, now - newest.ms)
+  const write = (from: Both, isOld: boolean) =>
+    [`${t(...from)}.`, isOld && t(...OLD), t(...writeDoubt({}))].filter(Boolean).join(' ')
   const from = typeof frame === 'string' ? MODEL_NAMES.analysis : writeFrom(frame, now, lang)
-  const longest = writeFrom({ ms: now, lead: 12 }, now, lang)
+  const about = write(from, value !== null && (allOld || value.stale))
+  /** The longest that this can be at any of the hours. */
+  const longest = write(
+    writeFrom({ ms: now, lead: 12 }, now, lang),
+    along.some((said) => known(said)?.stale),
+  )
   const back = () => {
     press(null)
     // The button goes away, and the keyboard would be left nowhere.
@@ -284,7 +291,7 @@ export default function WorldMap() {
 
   return (
     <>
-      <section className="nx-map">
+      <section ref={section} className="nx-map">
         <div className="nx-wrap nx-map-head">
           <h1>{t('How much ground can you see?', '땅이 얼마나 보이나요?')}</h1>
           <p>
@@ -340,8 +347,8 @@ export default function WorldMap() {
                   <p className="nx-level" data-level={value?.tier}>
                     {t(...(typeof said === 'string' ? NO_VALUE[said] : LEVEL_NAMES[said.tier]))}
                   </p>
-                  <p className="nx-map-about nx-map-steady" data-longest={write(longest)}>
-                    <span>{write(from)}</span>
+                  <p className="nx-map-about nx-map-steady" data-longest={longest}>
+                    <span>{about}</span>
                   </p>
                   <div className="nx-map-links">
                     {pressed ? (
