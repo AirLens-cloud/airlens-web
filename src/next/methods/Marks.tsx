@@ -47,7 +47,7 @@ function Holes({ stations }: { stations: Nearby[] }) {
 }
 
 interface MarksProps {
-  pm25: number
+  pm25: number | null
   /** The number that the reader tries. */
   tried: number
   hours: (Pick<Hour, 'ms' | 'clock' | 'pm25'> & { sun: number })[]
@@ -62,11 +62,13 @@ export default function Marks({ pm25, tried, hours, stations, range, square }: M
   const t = useT()
   return (
     <div className="nx-how-marks" aria-hidden="true">
-      <div className="nx-part nx-how-whole" style={airOf(pm25)} />
+      <div className="nx-part nx-how-whole" style={airOf(pm25 ?? 0)} />
       <div className="nx-part nx-how-tried" style={airOf(tried)} />
-      <b ref={square} className="nx-how-square" style={longestOf([pm25])}>
-        {writeValue(pm25)}
-      </b>
+      {pm25 !== null && (
+        <b ref={square} className="nx-how-square" style={longestOf([pm25])}>
+          {writeValue(pm25)}
+        </b>
+      )}
       <div className="nx-how-hours" style={longestOf(hours.map((hour) => hour.pm25))}>
         {hours.map(({ ms, clock, pm25, sun }, i) => (
           <div key={ms} className="nx-part" style={airOf(pm25, sun)}>

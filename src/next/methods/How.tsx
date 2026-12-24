@@ -23,7 +23,7 @@ import { rangesAhead, useRanges } from '../lib/ranges'
 import { REACH_KM, stationsNear, useReadings } from '../lib/readings'
 import { sunHeight } from '../lib/sun'
 import { WHY_SILENT } from '../lib/useSource'
-import { Missing } from '../place/Lost'
+import Lost from '../place/Lost'
 import { href } from '../routes'
 import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
@@ -38,10 +38,10 @@ import './how.css'
 const CITY = 'Seoul'
 const ZONE = 'Asia/Seoul'
 
-/** It never came, or what came is too old. */
+/** It never came, or what came is too old, for another city or off the scale. */
 const NOTHING: Both = [
-  'We have no current value for this, so this part of the view stays covered.',
-  '지금 쓸 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.',
+  'There is no value to draw right now, so this part of the view stays covered.',
+  '지금 그릴 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.',
 ]
 
 /** Stands for a number that is on its way: its text is then as high as it will be. */
@@ -201,7 +201,7 @@ export default function How() {
           />
           {said !== 'loading' && (
             <Marks
-              pm25={pm25}
+              pm25={here && pm25}
               tried={tried ?? 0}
               hours={hours}
               stations={stations}
@@ -240,9 +240,7 @@ export default function How() {
           )}
           {!here && said !== 'loading' && (
             <div className="nx-how-card">
-              <Missing>
-                {t('We have no value for Seoul, our example here.', '보기로 삼은 서울의 값이 없습니다.')}
-              </Missing>
+              <Lost said={{ analysis: said }} city={[CITY, '서울']} />
             </div>
           )}
         </div>

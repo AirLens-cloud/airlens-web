@@ -385,6 +385,7 @@ describe('a number to try', () => {
     open()
     goTo(6)
     goes(50)
+    expect(slider().value).toBe('50')
     expect(slider().getAttribute('aria-valuetext')).toBe('82 µg/m³, Very unhealthy')
     expect(find('.nx-how-try .nx-value-number')!.textContent).toBe('82 µg/m³')
     expect(find('.nx-how-try .nx-level')!.dataset.level).toBe('very-unhealthy')
@@ -408,7 +409,7 @@ describe('a number to try', () => {
 })
 
 describe('where a source has nothing', () => {
-  const NOTHING = 'We have no current value for this, so this part of the view stays covered.'
+  const NOTHING = 'There is no value to draw right now, so this part of the view stays covered.'
   /** The slider is there for a number, and has none yet. */
   const expectNone = () => {
     expect(slider().value).toBe('0')
@@ -442,7 +443,7 @@ describe('where a source has nothing', () => {
       expect(cards()[other - 1].textContent).not.toContain(NOTHING)
     }
     korean()
-    expect(cards()[step - 1].textContent).toContain('지금 쓸 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.')
+    expect(cards()[step - 1].textContent).toContain('지금 그릴 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.')
   })
 
   it.each([
@@ -488,29 +489,40 @@ describe('where a source has nothing', () => {
   })
 
   it.each([
-    ['could not be loaded', 'failed'],
-    ['is off the scale', analysis(1200)],
-  ] as [string, Given['value']][])('covers what needs the value where that %s', (_, value) => {
+    ['could not be loaded', 'failed', 'We could not load the air in Seoul.', '서울의 공기를 불러오지 못했습니다.'],
+    [
+      'is off the scale',
+      analysis(1200),
+      'The value here is off our scale, so we do not show it.',
+      '이곳의 값이 눈금을 벗어나 보여 드리지 않습니다.',
+    ],
+  ] as [string, Given['value'], string, string][])('covers what needs the value where that %s', (_, value, why, whyKo) => {
     open({ value })
     const covered = [0, 1, 2, 3, 4, 5, 6].map((at) => {
       goTo(at)
       return share('nothing')
     })
     expect(covered).toEqual([1, 1, 1, 0, 0, 0, 1])
+    expect(find('.nx-how-nothing')).not.toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
-    expect(screen.getByRole('alert').textContent).toContain('We have no value for Seoul, our example here.')
+    expect(screen.getByRole('alert').textContent).toContain(why)
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
     expect(said(2)[1]).toContain(`each with a single value. ${NOTHING}`)
     expect(said(2)[2]).toBeUndefined()
+    // No square says "0", which nobody sent. The picture is in none either.
+    expect(find('.nx-how-square')).toBeNull()
+    goTo(2)
+    expect(moment().square).toBe(0)
     // The others go on without it.
     goTo(3)
     expect(sky).toMatchObject({ pm25: 0, word: '' })
     expect(sky.label).toContain('A view of Seoul that changes with each step')
     expect(air()).toEqual(HOURS)
+    expect(all('.nx-how-hours p')).toHaveLength(HOURS.length)
     expect(said(3)[1]).toContain('it has Seoul at 7.7 to 65 µg/m³.')
     korean()
-    expect(screen.getByRole('alert').textContent).toContain('보기로 삼은 서울의 값이 없습니다.')
-    expect(said(2)[1]).toContain('지금 쓸 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.')
+    expect(screen.getByRole('alert').textContent).toContain(whyKo)
+    expect(said(2)[1]).toContain('지금 그릴 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.')
   })
 
   it('draws the number that the reader picks where it has none', () => {
@@ -527,15 +539,28 @@ describe('where a source has nothing', () => {
     expect(share('nothing')).toBe(1)
   })
 
+  const NONE: Given = {
+    value: 'failed',
+    cams: { status: 'missing' } as TodayCamsState,
+    measured: 'failed',
+    ranges: 'failed',
+  }
+
+  it.each([
+    ['the hours', { cams: forecast(HOURS) }],
+    ['the stations', { measured: readings(25, 76) }],
+    ['the range', { ranges: band([[21, 31, 74]]) }],
+  ] as [string, Given][])('starts to draw with only %s', (_, given) => {
+    open({ ...NONE, ...given })
+    expect(sky.pm25).toBe(0)
+    expect(sky.label).toContain('A view of Seoul that changes with each step')
+  })
+
   it('starts with the first number where nothing has come at all', () => {
-    open({
-      value: 'failed',
-      cams: { status: 'missing' } as TodayCamsState,
-      measured: 'failed',
-      ranges: 'failed',
-    })
+    open(NONE)
     expect(sky.pm25).toBeNull()
     expect(sky.label).toBe('A covered sky: there is no value to draw yet.')
+    expect(find('.nx-how-ends')!.style.getPropertyValue('--chars')).toBe('1')
     fireEvent.change(slider(), { target: { value: 50 } })
     expect(sky.pm25).not.toBeNull()
   })

@@ -142,7 +142,8 @@ export function startScene(
     set('uSunAt', PICTURES[state.picture!].sun)
     set('uPm25', hazes[0].value)
     set('uCover', state.cover.value)
-    set('uInk', state.ink.value)
+    // Without a word there is no picture of one either.
+    set('uInk', state.word ? state.ink.value : 0)
     set('uTime', time)
     set('uSway', Math.sin(time * 0.42))
     // The reader's place says how much of the light of each slice there is.

@@ -695,6 +695,13 @@ describe('Sky over the day ahead', () => {
     expect(document.fonts.load).toHaveBeenCalledOnce()
   })
 
+  it('has nothing in ink where there is no word', async () => {
+    const { given } = fakeGraphics()
+    render(<Stage word="" pm25={40} moment={follow} />)
+    await pass(1)
+    expect(given).toMatchObject({ uPm25: 40, uInk: 0 })
+  })
+
   it('gives a number the place of the time when it comes up as that, though it is the same', async () => {
     const { frames } = fakeGraphics()
     vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockReturnValue({

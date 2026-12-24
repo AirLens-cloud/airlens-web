@@ -310,8 +310,8 @@
   font-size: var(--nx-fs-label);
 }
 
-/* Next to a long name in the button the levels would go to a second line: all of them do. */
 @media (max-width: 1280px) {
+  /* What the values mean has a line of its own, however long the name on the button beside it. */
   .nx-pairs .nx-compare-notes b {
     display: block;
   }
@@ -321,11 +321,6 @@
   /* A long name takes a second line. */
   .nx-pairs .nx-slices-room {
     height: calc(44px + 1.35 * var(--nx-fs-answer) + var(--nx-fs-small) + 0.9 * var(--number));
-  }
-
-  /* What the values mean has a line of its own, however long the name on the button beside it. */
-  .nx-pairs .nx-compare-notes b {
-    display: block;
   }
 }
 
