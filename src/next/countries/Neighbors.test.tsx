@@ -123,7 +123,7 @@ it.each([
   [
     ['CH', 'DE', 'FR', 'IT', 'AT'],
     'models. For each country, the whole line was scaled up or down to fit ground stations there. Countries',
-    '연평균입니다. 모든 나라는 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다. 가까운',
+    '연평균입니다. 나라마다 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다. 가까운',
   ],
 ])('says that %s were brought in line with stations', (adjusted, en, ko) => {
   // Poland is in the record, but not next to Switzerland.

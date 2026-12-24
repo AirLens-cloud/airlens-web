@@ -208,8 +208,13 @@ it('says that estimates can miss a change, by the country where we know what was
   )
 })
 
+it('says so all the more where they go the other way', () => {
+  openSouthKorea(26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 31)
+  expect(lead()).toMatch(/where these have 27 and 31\.$/)
+})
+
 it.each([
-  ['follow it, if only half of the way', [26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 23.4]],
+  ['follow it, if only half of the way', [27, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 23.5]],
   ['have one year of it', [26.94]],
 ])('says nothing of that where they %s', (_, years) => {
   openSouthKorea(...years)

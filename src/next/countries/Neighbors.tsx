@@ -46,7 +46,7 @@ function writeSource(shown: Country[]): Both {
   const all = adjusted === shown.length
   return [
     `${estimated[0]} For ${all ? 'each country' : `${adjusted} of the ${shown.length} countries`}, the whole line was scaled up or down to fit ground stations there.`,
-    `${estimated[1]} ${all ? '모든 나라는' : `${shown.length}개국 가운데 ${adjusted}개국은`} 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다.`,
+    `${estimated[1]} ${all ? '나라마다' : `${shown.length}개국 가운데 ${adjusted}개국은`} 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다.`,
   ]
 }
 

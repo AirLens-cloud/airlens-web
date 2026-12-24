@@ -38,7 +38,8 @@ function writeMissed({ from, countries }: CountryRecord): Both | undefined {
     if (measured.length === 0) continue
     const [first, last] = [measured[0], measured[measured.length - 1]]
     const [then, now] = [first.estimate!, last.estimate!]
-    if (Math.abs(now - then) >= Math.abs(last.pm25 - first.pm25) / 2) continue
+    const change = last.pm25 - first.pm25
+    if (change === 0 || (now - then) / change >= 0.5) continue
     const [en, ko] = country.name
     return [
       `Estimates can miss a change: stations in ${en} measured ${first.pm25} in ${first.year} and ${last.pm25} in ${last.year}, where these have ${writeAverage(then)} and ${writeAverage(now)}.`,
