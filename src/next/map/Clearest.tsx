@@ -35,6 +35,8 @@ export default function Clearest({ frame, cities, drifts }: ClearestProps) {
   const now = useNow()
   const { location, selectCity } = useResolvedLocation()
   const own = ownOf(cities, location)
+  /** Where they said that they are is nearer to them than the middle of the city. */
+  const placed = location?.source !== 'default'
 
   const read = cities
     .map((city) => ({ city, said: analysisAt(frame, city === own ? location! : city, now) }))
@@ -91,7 +93,7 @@ export default function Clearest({ frame, cities, drifts }: ClearestProps) {
                 <ul>
                   {all.map(({ city, pm25 }) => (
                     <li key={`${city.name} ${city.countryCode}`}>
-                      <a href={href('/today')} onClick={() => city === own || selectCity(city)}>
+                      <a href={href('/today')} onClick={() => (city === own && placed) || selectCity(city)}>
                         {t(...cityName(city.name))}{' '}
                         <b>{pm25 === Infinity ? t(...OFF) : writeValue(pm25)}</b>
                       </a>

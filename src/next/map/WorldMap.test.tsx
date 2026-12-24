@@ -274,6 +274,13 @@ it("has one value for the reader's city, however far the list has it from them",
   expect(useLocationChoiceStore.getState().choice).toBeNull()
 })
 
+it('takes the choice of a city that was only shown by default', async () => {
+  vi.mocked(useCities).mockReturnValue([SEOUL_CITY, TOKYO_CITY])
+  await open(analysis(), { choice: null, approx: { status: 'failed' } })
+  fireEvent.click(screen.getByRole('link', { name: 'Seoul 38' }))
+  expect(useLocationChoiceStore.getState().choice).toMatchObject({ label: 'Seoul, KR', source: 'search' })
+})
+
 describe('a city pressed on the map', () => {
   const press = (city = TOKYO_CITY) => act(() => told().onCity(city))
 

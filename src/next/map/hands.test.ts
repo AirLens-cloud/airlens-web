@@ -167,6 +167,20 @@ describe('a hand', () => {
     expect(seoul().x).toBeCloseTo(500)
   })
 
+  it('reads a place once when it is pressed twice, to come closer', () => {
+    const press = (x: number, y: number, ms: number) => {
+      tell('pointerdown', at(x, y), ms)
+      tell('pointerup', at(x, y), ms + 50)
+    }
+    press(300, 200, 1000)
+    press(303, 201, 1300)
+    expect(onTap).toHaveBeenCalledOnce()
+    // Another spot, and the first one again a while later.
+    press(330, 200, 1500)
+    press(330, 200, 2500)
+    expect(onTap).toHaveBeenCalledTimes(3)
+  })
+
   it('may tremble more as a finger', () => {
     for (const [pointerType, taps] of [['mouse', 0], ['touch', 1]] as const) {
       tell('pointerdown', { ...at(300, 200), pointerType })

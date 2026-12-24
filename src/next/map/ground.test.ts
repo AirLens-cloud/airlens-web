@@ -112,9 +112,16 @@ const cornerOf = (text: string) => {
 }
 
 /** Presses the map here, which lies 100 down the page. */
+let presses = 0
+
+/** A second after the last time: two of these are no double press. */
 function press({ x, y }: { x: number; y: number }) {
-  const init = { clientX: x, clientY: y + 100, bubbles: true }
-  for (const name of ['pointerdown', 'pointerup']) host.dispatchEvent(new MouseEvent(name, init))
+  presses += 1
+  for (const name of ['pointerdown', 'pointerup']) {
+    const event = new MouseEvent(name, { clientX: x, clientY: y + 100, bubbles: true })
+    Object.defineProperty(event, 'timeStamp', { value: presses * 1000 })
+    host.dispatchEvent(event)
+  }
 }
 
 function start() {
@@ -617,7 +624,7 @@ describe('the names', () => {
     expect(told.onPick).toHaveBeenCalledOnce()
   })
 
-  it('keep their city when it is pressed twice', async () => {
+  it('have the spot of their city too, also when the ring is there', async () => {
     start()
     ground.go(SEOUL)
     ground.name([HERE, THERE])

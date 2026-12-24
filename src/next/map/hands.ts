@@ -3,6 +3,9 @@ import type { Camera, Point } from './camera'
 /** A press that goes farther than this is a drag (px). Fingers are not as steady. */
 const TREMBLES = { mouse: 4, finger: 8 }
 
+/** Two presses on one spot are one double press if the second comes this soon (ms). */
+const TWICE = 500
+
 /** A hand that rested this long before it let go did not throw the map (ms). */
 const RESTED = 60
 
@@ -58,6 +61,8 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
   /** How fast the hand goes (px a second), and when it last moved. */
   let speed: Point = { x: 0, y: 0 }
   let last = 0
+  /** Where the map was last pressed, and when. */
+  let pressed = { at: { x: 0, y: 0 }, ms: -Infinity }
   /** Sends the map on, if the finger that stopped it was not for the map. */
   let goOn = () => {}
 
@@ -111,7 +116,12 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
       const thrown = !taken && event.timeStamp - last < RESTED
       if (thrown && told.glides()) camera.release(speed)
     } else if (!taken && trembles(event, from, to)) {
-      told.onTap(to)
+      // The second of two only comes closer. The first has read the place, and the name that
+      // it was on may have moved away from here.
+      const second =
+        event.timeStamp - pressed.ms < TWICE && distance(to, pressed.at) < TREMBLES.finger
+      if (!second) told.onTap(to)
+      pressed = { at: to, ms: event.timeStamp }
     } else {
       goOn()
     }
