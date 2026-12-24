@@ -28,8 +28,8 @@ const PROGRAMME = {
 
 const BY_COUNTRY: Record<string, AirPolicy> = {
   BG: {
-    name: 'National Programme for Improvement of Ambient Air Quality 2018–2024',
-    nameKo: '대기질 개선 국가 프로그램 2018~2024',
+    name: 'National Programme for Improvement of Ambient Air Quality',
+    nameKo: '대기질 개선 국가 프로그램',
     from: 2019,
     url: 'https://www.moew.government.bg/static/media/ups/tiny/Air_new/Otchet%20NPPKAV_2019-2022.pdf',
   },

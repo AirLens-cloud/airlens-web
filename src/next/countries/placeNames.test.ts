@@ -23,4 +23,9 @@ describe('names along an edge', () => {
     expect(place(0.99)).toEqual([0.95])
     expect(place(0.99, 0.9, 0.2)).toEqual([0.95, 0.85, 0.2])
   })
+
+  it('all stay below its beginning, and those below the highest make way', () => {
+    expect(place(0.01)).toEqual([0.05])
+    expect(place(0.06, 0.8, 0.06, 0.07)).toEqual([0.05, 0.8, 0.15, 0.25])
+  })
 })

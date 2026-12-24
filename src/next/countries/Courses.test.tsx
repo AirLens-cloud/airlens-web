@@ -147,12 +147,14 @@ it('goes along with the keys, and says what each year was', () => {
   open()
   expect([slider().min, slider().max, slider().value]).toEqual(['0', '3', '3'])
   expect(slider().getAttribute('aria-valuetext')).toBe(
-    '2023, South Korea 24, Measured 19, China 34, Japan 9.0',
+    '2023 (µg/m³), South Korea 24, Measured 19, China 34, Japan 9.0',
   )
   fireEvent.change(slider(), { target: { value: 0 } })
-  expect(slider().getAttribute('aria-valuetext')).toBe('2020, South Korea 23, China 50, Japan 15')
+  expect(slider().getAttribute('aria-valuetext')).toBe(
+    '2020 (µg/m³), South Korea 23, China 50, Japan 15',
+  )
   act(() => useLang.setState({ lang: 'ko' }))
-  expect(slider().getAttribute('aria-valuetext')).toBe('2020, 한국 23, 중국 50, 일본 15')
+  expect(slider().getAttribute('aria-valuetext')).toBe('2020 (µg/m³), 한국 23, 중국 50, 일본 15')
   expect(slider().getAttribute('aria-label')).toBe('연도')
 })
 
@@ -171,12 +173,16 @@ it('shows which line a name is of', () => {
   expect(isNamed()).toBe(false)
 })
 
-it('has every fifth year under it, the last, and the one that is open', () => {
-  const years = Array.from({ length: 13 }, () => 10)
+it.each([
+  [16, ['2020', '2025', '2030', '2035']],
+  // 2035 would stand in the way of the last.
+  [17, ['2020', '2025', '2030', '2036']],
+])('has every fifth of %i years under it, the last, and the one that is open', (count, at) => {
+  const years = Array.from({ length: count }, () => 10)
   open([{ id: 'KR', name: ['South Korea', '한국'], years, as: 'own' }])
-  expect(marks()).toEqual(['2020', '2025', '2030', '2032'])
+  expect(marks()).toEqual(at)
   fireEvent.change(slider(), { target: { value: 6 } })
-  expect(marks()).toEqual(['2020', '2025', '2026', '2030', '2032'])
+  expect(marks()).toEqual([...at.slice(0, 2), '2026', ...at.slice(2)])
   expect(plot().querySelector('[data-open]')!.textContent).toBe('2026')
 })
 

@@ -190,9 +190,15 @@ it('says how to read the scale', () => {
   )
 })
 
+/** From 1998 on. What stations measured went from 26 in 2015 to 19 in 2023. */
+const openSouthKorea = (...years: number[]) =>
+  open({
+    ...recordOf(country('FI', ...Array(17 + years.length).fill(5)), country('KR', ...Array(17).fill(24), ...years)),
+    to: 2014 + years.length,
+  })
+
 it('says that estimates can miss a change, by the country where we know what was measured', () => {
-  const years = [...Array(17).fill(24), 26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 25.9]
-  open({ ...recordOf(country('FI', ...Array(26).fill(5)), country('KR', ...years)), to: 2023 })
+  openSouthKorea(26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 25.9)
   expect(lead()).toMatch(
     /guideline\. Estimates can miss a change: stations in South Korea measured 26 in 2015 and 19 in 2023, where these have 27 and 26\.$/,
   )
@@ -200,4 +206,12 @@ it('says that estimates can miss a change, by the country where we know what was
   expect(lead()).toMatch(
     /권고입니다\. 추정이라 놓치는 변화도 있습니다\. 대한민국의 관측값은 2015년 26, 2023년 19인데 이 추정은 27, 26입니다\.$/,
   )
+})
+
+it.each([
+  ['follow it, if only half of the way', [26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 23.4]],
+  ['have one year of it', [26.94]],
+])('says nothing of that where they %s', (_, years) => {
+  openSouthKorea(...years)
+  expect(lead()).toMatch(/guideline\.$/)
 })

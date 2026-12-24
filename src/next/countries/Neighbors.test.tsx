@@ -76,6 +76,13 @@ it.each([
     '2016년에는 아래 이웃 나라 2곳 중 1곳의 공기가 더 맑았습니다',
   ],
   [
+    'neither of them',
+    'KR',
+    { ...EAST, JP: [14, 15, 29] },
+    'In 2016, neither of these 2 neighbors had clearer air',
+    '2016년에 아래 이웃 나라 2곳 가운데 공기가 더 맑은 곳은 없었습니다',
+  ],
+  [
     'both of them',
     'KR',
     { ...EAST, CN: [55, 52, 20] },
@@ -99,24 +106,24 @@ it.each([
 it('says that these are estimates, and how to read lines that go together', () => {
   open('CH', ALPS)
   expect(lead()).toBe(
-    'These are yearly averages estimated from satellites and models. Neighbors share winds and weather: where their lines rise or fall together, the reason may lie beyond the country itself.',
+    'These are yearly averages estimated from satellites and models. Countries near each other share winds and weather: where these lines rise or fall together, the reason may lie beyond the country itself.',
   )
   korean()
   expect(lead()).toBe(
-    '위성과 모델에서 추정한 연평균입니다. 이웃 나라는 바람과 날씨를 함께 겪습니다. 선이 함께 오르내린 때는 까닭이 이 나라 밖에 있을 수도 있습니다.',
+    '위성과 모델에서 추정한 연평균입니다. 가까운 나라끼리는 바람과 날씨를 함께 겪습니다. 선이 함께 오르내린 때는 까닭이 이 나라 밖에 있을 수도 있습니다.',
   )
 })
 
 it.each([
   [
     ['CH', 'DE', 'PL'],
-    'models. For 2 of the 5 countries, the whole line was moved up or down to fit ground stations there. Neighbors',
-    '연평균입니다. 5개국 가운데 2개국은 선 전체를 그곳의 지상 관측에 맞춰 올리거나 내렸습니다. 이웃',
+    'models. For 2 of the 5 countries, the whole line was scaled up or down to fit ground stations there. Countries',
+    '연평균입니다. 5개국 가운데 2개국은 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다. 가까운',
   ],
   [
     ['CH', 'DE', 'FR', 'IT', 'AT'],
-    'models. For each country, the whole line was moved up or down to fit ground stations there. Neighbors',
-    '연평균입니다. 모든 나라의 선 전체를 그곳의 지상 관측에 맞춰 올리거나 내렸습니다. 이웃',
+    'models. For each country, the whole line was scaled up or down to fit ground stations there. Countries',
+    '연평균입니다. 모든 나라는 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다. 가까운',
   ],
 ])('says that %s were brought in line with stations', (adjusted, en, ko) => {
   // Poland is in the record, but not next to Switzerland.

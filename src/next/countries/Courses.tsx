@@ -10,7 +10,7 @@ import './courses.css'
 export interface Course {
   id: string
   name: Both
-  /** One for each year. `undefined` where there is none. */
+  /** One for each year. `undefined` where there is none: only what was measured has gaps. */
   years: (number | undefined)[]
   /** Its name leads there. */
   to?: string
@@ -141,7 +141,7 @@ export default function Courses({ courses, from, label }: CoursesProps) {
             <b
               key={i}
               data-open={i === at || undefined}
-              hidden={i !== at && i % 5 !== 0 && i !== last}
+              hidden={i !== at && i !== last && (i % 5 !== 0 || last - i < 5)}
               style={{ left: `${((i + 0.5) / count) * 100}%` }}
             >
               {from + i}
@@ -155,7 +155,7 @@ export default function Courses({ courses, from, label }: CoursesProps) {
           value={at}
           aria-label={t('Year', '연도')}
           aria-valuetext={[
-            year,
+            `${year} (µg/m³)`,
             ...courses.flatMap(({ name, years: { [at]: pm25 }, as }) =>
               as === 'limit' || pm25 === undefined ? [] : `${t(...name)} ${writeAverage(pm25)}`,
             ),

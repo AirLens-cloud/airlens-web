@@ -1,7 +1,10 @@
+/// <reference types="node" />
 /** What the pages may say of the policies of a country. */
+import fs from 'node:fs'
+import path from 'node:path'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { airPolicy } from '../../content/airPolicies'
 import { useLang } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
@@ -10,6 +13,10 @@ import Neighbors from './Neighbors'
 import type { CountryRecord } from './record'
 import { countriesOf, REGIONS } from './regions'
 import Table from './Table'
+
+vi.mock(import('../../content/airPolicies'), async (load) => ({
+  airPolicy: vi.fn((await load()).airPolicy),
+}))
 
 const ALL = REGIONS.flatMap(([region]) => countriesOf(region))
 const RECORD: CountryRecord = {
@@ -45,14 +52,25 @@ afterEach(cleanup)
 it('is what one of them is called and when it began, and not what it did', () => {
   open('KR')
   expect(says()).toBe(
-    'An air policy of this country: Special Act on the Reduction and Management of Fine Dust, from 2019. How much it did cannot be read from these lines.',
+    'An air policy of this country: Special Act on the Reduction and Management of Fine Dust, from 2019. These lines cannot tell whether it changed the air.',
   )
   const link = screen.getByRole('link', { name: 'Special Act on the Reduction and Management of Fine Dust' })
   expect(link.getAttribute('href')).toBe(airPolicy('KR')!.url)
   act(() => useLang.setState({ lang: 'ko' }))
   expect(says()).toBe(
-    '이 나라의 대기 정책 하나: 미세먼지 저감 및 관리에 관한 특별법, 2019년부터. 그 효과가 얼마인지는 이 선들로 알 수 없습니다.',
+    '이 나라의 대기 정책 하나: 미세먼지 저감 및 관리에 관한 특별법, 2019년부터. 이 정책이 공기를 바꾸었는지는 이 선들로 알 수 없습니다.',
   )
+})
+
+it('leaves no mark in the picture, which would look like what it did', () => {
+  const picture = () => document.querySelector('.nx-courses')!.innerHTML
+  open('KR')
+  const beside = picture()
+  cleanup()
+  vi.mocked(airPolicy).mockReturnValueOnce(null)
+  open('KR')
+  expect(says()).toBeUndefined()
+  expect(picture()).toBe(beside)
 })
 
 it.each([
@@ -66,6 +84,11 @@ it.each([
     expect(says(), code).toBeUndefined()
     cleanup()
   }
+})
+
+it('is nothing in what a search engine reads of the site', () => {
+  const page = fs.readFileSync(path.resolve(__dirname, '../../../next.html'), 'utf8')
+  expect(page).not.toMatch(/SDID|polic(y|ies)/i)
 })
 
 it('is nothing in the table of all countries, whose estimates cannot tell', () => {

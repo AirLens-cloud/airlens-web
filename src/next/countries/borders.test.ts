@@ -5,8 +5,9 @@ import { countriesOf, REGIONS } from './regions'
 const ALL = REGIONS.flatMap(([region]) => countriesOf(region))
 
 describe('the neighbors of a country', () => {
-  it('are there for every country of the record, two of them at least', () => {
-    expect(ALL.filter((code) => neighborsOf(code).length < 2)).toEqual([])
+  it('are two at least, but for three countries that have no more than one', () => {
+    expect(ALL.filter((code) => neighborsOf(code).length < 2).sort()).toEqual(['CA', 'MU', 'NZ'])
+    expect(neighborsOf('NZ')).toEqual(['AU'])
   })
 
   it('are others of the record, each of them once', () => {
@@ -22,7 +23,8 @@ describe('the neighbors of a country', () => {
     ['the nearest across the sea, where it has none on land', 'JP', 'RU KR CN'],
     // The one that it borders is not in the record.
     ['those across the sea from South Korea', 'KR', 'JP CN'],
-    ['two at least, however far', 'IS', 'NO GB'],
+    ['two from further away, where none is near', 'IS', 'NO GB'],
+    ['also the one that lies inside of it', 'ZA', 'MZ ZW NA BW LS SZ'],
     ['set by hand, where the sea is wide', 'AU', 'ID PG NZ'],
   ])('are %s', (_, code, near) => {
     expect(neighborsOf(code)).toEqual(near.split(' '))

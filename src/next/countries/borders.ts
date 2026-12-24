@@ -3,9 +3,10 @@
  * together.
  *
  * Those it shares a border with, the ones with the most people first. Where these are fewer
- * than three, the nearest others within 450 km are added, and there are always two.
- * Measured on the public-domain maps of Natural Earth (1:50m). Those of Australia, Canada and
- * the United States were set by hand: a rule for borders finds them one neighbor, or none.
+ * than three, the nearest others within 450 km are added, or up to two within 1,000 km.
+ * Canada, Mauritius and New Zealand have no more than one. Measured on the public-domain maps
+ * of Natural Earth (1:50m). By hand, Australia got New Zealand too, and the United States got
+ * Cuba in place of Russia, which is near to them in the Bering Strait only.
  */
 const NEXT_TO: Record<string, string> = {
   AD: 'FR ES', AE: 'SA OM QA', AF: 'CN PK IR UZ TJ TM', AL: 'GR MK ME', AM: 'TR IR AZ GE',
@@ -13,7 +14,7 @@ const NEXT_TO: Record<string, string> = {
   AZ: 'RU TR IR GE AM', BA: 'RS HR ME', BD: 'IN MM NP', BE: 'DE FR NL LU',
   BF: 'GH CI NE ML BJ TG', BG: 'TR RO GR RS MK', BH: 'SA QA AE', BI: 'CD TZ RW',
   BJ: 'NG NE BF TG', BN: 'MY ID PH', BO: 'BR AR PE CL PY', BR: 'CO AR PE VE BO PY UY GY SR',
-  BT: 'CN IN BD', BW: 'ZA ZM ZW NA', BY: 'RU UA PL LT LV', CA: 'US MX',
+  BT: 'CN IN BD', BW: 'ZA ZM ZW NA', BY: 'RU UA PL LT LV', CA: 'US',
   CD: 'TZ UG AO ZM RW BI SS CG CF', CF: 'CD SD CM TD SS CG', CG: 'CD AO CM CF GA',
   CH: 'DE FR IT AT', CI: 'GH BF ML GN LR', CL: 'AR PE BO', CM: 'NG TD CG CF GA GQ',
   CN: 'IN PK RU VN MM AF NP KZ TJ LA KG MN BT', CO: 'BR PE VE EC PA', CR: 'NI PA HN',
@@ -30,10 +31,10 @@ const NEXT_TO: Record<string, string> = {
   KZ: 'CN RU UZ KG TM', LA: 'CN VN TH MM KH', LB: 'SY IL JO', LK: 'IN MV', LR: 'CI GN SL',
   LS: 'ZA SZ MZ', LT: 'RU PL BY LV', LU: 'DE FR BE', LV: 'RU BY LT EE', LY: 'EG DZ SD NE TD TN',
   MA: 'DZ MR ES', ME: 'RS HR BA AL', MG: 'KM MZ', MK: 'GR BG RS AL', ML: 'DZ CI NE BF SN GN MR',
-  MM: 'CN IN BD TH LA', MN: 'CN RU KZ', MR: 'DZ MA ML SN', MT: 'IT TN LY', MU: 'MG KM',
+  MM: 'CN IN BD TH LA', MN: 'CN RU KZ', MR: 'DZ MA ML SN', MT: 'IT TN LY', MU: 'MG',
   MV: 'IN LK', MW: 'TZ MZ ZM', MX: 'US GT HN', MY: 'ID TH SG BN', MZ: 'TZ ZA MW ZM ZW SZ',
   NA: 'ZA AO ZM ZW BW', NE: 'NG DZ BF ML TD BJ LY', NG: 'CM NE TD BJ', NI: 'HN CR SV',
-  NL: 'DE BE FR', NO: 'RU SE FI', NP: 'CN IN BD', NZ: 'AU PG', OM: 'SA YE AE', PA: 'CO CR NI',
+  NL: 'DE BE FR', NO: 'RU SE FI', NP: 'CN IN BD', NZ: 'AU', OM: 'SA YE AE', PA: 'CO CR NI',
   PE: 'BR CO CL EC BO', PG: 'ID AU', PH: 'MY ID BN', PK: 'CN IN IR AF',
   PL: 'RU DE UA CZ BY SK LT', PT: 'ES MA FR', PY: 'BR AR BO', QA: 'SA BH AE', RO: 'UA HU BG RS',
   RS: 'RO HU BG HR BA MK ME', RU: 'CN UA PL KZ AZ BY FI NO GE MN LT LV EE', RW: 'CD TZ UG BI',
@@ -44,7 +45,7 @@ const NEXT_TO: Record<string, string> = {
   TM: 'IR AF UZ KZ', TN: 'DZ LY IT', TR: 'IR IQ SY GR AZ BG GE AM', TT: 'VE GY',
   TZ: 'CD KE UG MZ MW ZM RW BI', UA: 'RU PL RO HU BY SK', UG: 'CD TZ KE RW SS', US: 'MX CA CU',
   UY: 'BR AR PY', UZ: 'AF KZ TJ KG TM', VE: 'BR CO GY', VN: 'CN KH LA', YE: 'SA OM DJ',
-  ZA: 'MZ ZW NA BW SZ', ZM: 'CD TZ AO MZ MW ZW NA BW', ZW: 'ZA MZ ZM NA BW',
+  ZA: 'MZ ZW NA BW LS SZ', ZM: 'CD TZ AO MZ MW ZW NA BW', ZW: 'ZA MZ ZM NA BW',
 }
 
 export const neighborsOf = (code: string): string[] => NEXT_TO[code]?.split(' ') ?? []

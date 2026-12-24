@@ -30,18 +30,21 @@ const ORDERS: Order[] = [
   [['Haziest first', '뿌연 순서'], (a, b) => latest(b) - latest(a)],
 ]
 
-/** What the estimates can miss, by a country where we have what stations measured. */
+/** What the estimates can miss, by a country where stations measured a change that is not
+    even half as large in them. */
 function writeMissed({ from, countries }: CountryRecord): Both | undefined {
-  const country = countries.find((one) => measuredOf(one, from).length > 0)
-  if (!country) return undefined
-  const [en, ko] = country.name
-  const measured = measuredOf(country, from)
-  const [first, last] = [measured[0], measured[measured.length - 1]]
-  const [then, now] = [first, last].map(({ estimate }) => writeAverage(estimate!))
-  return [
-    `Estimates can miss a change: stations in ${en} measured ${first.pm25} in ${first.year} and ${last.pm25} in ${last.year}, where these have ${then} and ${now}.`,
-    `추정이라 놓치는 변화도 있습니다. ${ko}의 관측값은 ${first.year}년 ${first.pm25}, ${last.year}년 ${last.pm25}인데 이 추정은 ${then}, ${now}입니다.`,
-  ]
+  for (const country of countries) {
+    const measured = measuredOf(country, from)
+    if (measured.length === 0) continue
+    const [first, last] = [measured[0], measured[measured.length - 1]]
+    const [then, now] = [first.estimate!, last.estimate!]
+    if (Math.abs(now - then) >= Math.abs(last.pm25 - first.pm25) / 2) continue
+    const [en, ko] = country.name
+    return [
+      `Estimates can miss a change: stations in ${en} measured ${first.pm25} in ${first.year} and ${last.pm25} in ${last.year}, where these have ${writeAverage(then)} and ${writeAverage(now)}.`,
+      `추정이라 놓치는 변화도 있습니다. ${ko}의 관측값은 ${first.year}년 ${first.pm25}, ${last.year}년 ${last.pm25}인데 이 추정은 ${writeAverage(then)}, ${writeAverage(now)}입니다.`,
+    ]
+  }
 }
 
 /** Every country in a row of its own: where it was and where it is.
