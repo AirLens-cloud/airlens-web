@@ -69,8 +69,8 @@ The landscapes of Seoul and Tokyo are footage from [Pexels](https://www.pexels.c
 Its [terms](https://www.pexels.com/terms-of-service/) let a site show footage and change it,
 but not "distribute the Content … on a Standalone basis", and a copy that is only cropped or
 resized still counts as that. So none of it is in this public repository: the site loads it
-from a storage of our own, `media.airlens.cloud`, and `src/next/scene/pictures.ts` names the
-files. Credit is not asked for. We give it next to the picture and at the foot of the page.
+from a storage of our own, `media.airlens.cloud`. `src/next/scene/pictures.ts` and
+`src/next/home/Sources.tsx` name the files. Credit is not asked for. We give it next to the picture and at the foot of the page.
 
 | Files on `media.airlens.cloud` | Shows | Filmed by | Changed by us |
 |---|---|---|---|

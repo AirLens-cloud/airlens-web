@@ -59,7 +59,8 @@
 #
 # media-src: the films behind the new screens (src/next/scene/pictures.ts), from a
 # storage of our own (R2 bucket `airlens-media`). The pictures that belong to them
-# come from there too, and img-src has room for those.
+# come from there too (some are named in src/next/home/Sources.tsx), and img-src has
+# room for those.
 #
 # frame-src (Wave 4, blog media): the only two `<iframe>` embeds this app
 # ever renders — `youtube-nocookie.com`/`player.vimeo.com`, built exclusively

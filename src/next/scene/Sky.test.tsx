@@ -1,8 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMotion } from '../lib/motion'
-import type { PictureName } from './pictures'
+import { usePicture, type PictureName } from './pictures'
 import Sky from './Sky'
 import type { Cut, Moment } from './skyState'
 
@@ -17,17 +17,25 @@ let resize: () => void
 /**
  * Graphics that accept everything. `given` is what the shader was last told: of a
  * frame, its left edge, with all of it in `frames`. `pen` writes the word, and
- * `texImage2D` takes the pictures.
+ * `texImage2D` takes the pictures: `loaded` has the last one under each name.
  */
 function fakeGraphics() {
   const given: Record<string, number> = {}
   const frames: Record<string, number[]> = {}
   const drawArrays = vi.fn()
   const loseContext = vi.fn()
-  const texImage2D = vi.fn()
+  const units: string[] = []
+  let unit = 0
+  const loaded: Record<string, unknown> = {}
+  const texImage2D = vi.fn((...given: unknown[]) => {
+    loaded[units[unit]] = given.at(-1)
+  })
   const known: Record<string, unknown> = {
     drawArrays,
     texImage2D,
+    TEXTURE0: 0,
+    activeTexture: (at: number) => (unit = at),
+    uniform1i: (name: string, at: number) => (units[at] = name),
     getExtension: () => ({ loseContext }),
     getUniformLocation: (_program: unknown, name: string) => name,
     uniform1f: (name: string, value: number) => (given[name] = value),
@@ -47,7 +55,7 @@ function fakeGraphics() {
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) =>
     type === 'webgl2' ? gl : pen) as never)
-  return { given, frames, pen, drawArrays, loseContext, texImage2D }
+  return { given, frames, pen, drawArrays, loseContext, texImage2D, loaded }
 }
 
 const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
@@ -434,6 +442,8 @@ describe('Sky with graphics', () => {
     const { rerender } = render(<Stage pm25={40} picture="seoul" />)
     await pass(1)
     expect(canvas()).toBeNull()
+    // The distances are in no `<img>`: only the scene knows that they did not come.
+    expect(renderHook(() => usePicture('Seoul')).result.current).toBe('hills')
     decode = () => Promise.resolve()
     rerender(<Stage pm25={40} />)
     await pass(1)
@@ -669,7 +679,7 @@ describe('The film of the sky', () => {
   afterEach(() => void Reflect.deleteProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback'))
 
   it('goes on from the still, once that stands there without its cover', async () => {
-    const { given, texImage2D } = fakeGraphics()
+    const { given, texImage2D, loaded } = fakeGraphics()
     render(<Stage pm25={40} />)
     await pass(0.4)
     expect(given.uCover).toBeGreaterThan(0)
@@ -688,7 +698,7 @@ describe('The film of the sky', () => {
       // At the very next frame of the page, or it would look uneven.
       await pass(0.016)
       expect(texImage2D).toHaveBeenCalledTimes(i)
-      expect(texImage2D.mock.lastCall!.at(-1)).toBe(film())
+      expect(loaded.uPicture).toBe(film())
       expect(askForFrame).toHaveBeenCalledTimes(i + 1)
     }
     // The scene goes on moving, with the frame it has.
