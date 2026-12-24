@@ -67,6 +67,11 @@ it('takes the copy that came with the site when the live file does not come', as
   ])
 })
 
+it('does not take a web page for it, which some servers send for a missing file', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('<!doctype html>\n<title>AirLens</title>')))
+  expect(await fetchAnalysis()).toBe('failed')
+})
+
 it('says that neither could be loaded', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
   expect(await fetchAnalysis()).toBe('failed')
