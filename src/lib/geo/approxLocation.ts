@@ -36,6 +36,8 @@ export interface ApproxLocation {
   lat: number
   lon: number
   city: string | null
+  /** Two letters. Absent from an entry that an earlier version cached. */
+  country?: string | null
 }
 
 interface GeoApiResponse {
@@ -43,11 +45,14 @@ interface GeoApiResponse {
   lat?: unknown
   lon?: unknown
   city?: unknown
+  country?: unknown
 }
 
 function isFiniteCoord(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v)
 }
+
+const asName = (v: unknown): string | null => (typeof v === 'string' ? v : null)
 
 /** `undefined` = nothing cached yet (never fetched this session). `null` =
  * cached "unavailable" (fetched once, no location). Anything else = a
@@ -60,7 +65,8 @@ function readCache(): ApproxLocation | null | undefined {
     if (raw === 'null') return null
     const parsed = JSON.parse(raw) as Partial<ApproxLocation>
     if (!isFiniteCoord(parsed.lat) || !isFiniteCoord(parsed.lon)) return null
-    return { lat: parsed.lat, lon: parsed.lon, city: typeof parsed.city === 'string' ? parsed.city : null }
+    const { lat, lon, city, country } = parsed
+    return { lat, lon, city: asName(city), country: asName(country) }
   } catch {
     return undefined
   }
@@ -84,7 +90,7 @@ async function fetchApprox(): Promise<ApproxLocation | null> {
     if (!res.ok || contentType.includes('text/html')) return null
     const body = (await res.json()) as GeoApiResponse
     if (body.available !== true || !isFiniteCoord(body.lat) || !isFiniteCoord(body.lon)) return null
-    return { lat: body.lat, lon: body.lon, city: typeof body.city === 'string' ? body.city : null }
+    return { lat: body.lat, lon: body.lon, city: asName(body.city), country: asName(body.country) }
   } catch {
     // Covers a network error, a non-2xx/html rejection this try never
     // reaches (those return above), and an abort once FETCH_TIMEOUT_MS

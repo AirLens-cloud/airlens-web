@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { LocationSource } from '../../lib/location/resolveLocation'
-import { askAbout, cityOf, countryName, countryNames, fullName, spotName, zoneAt } from './place'
+import {
+  askAbout,
+  cityOf,
+  countryAt,
+  countryName,
+  countryNames,
+  fullCountryName,
+  fullName,
+  spotName,
+  zoneAt,
+} from './place'
 
 const at = (label: string, source: LocationSource = 'search') => ({ lat: 0, lon: 0, label, source })
 
@@ -51,6 +61,19 @@ it('knows a country by its short and its long name, in both languages', () => {
   // A forecast with a broken code must not take the screen down.
   expect(countryNames('')).toEqual([])
   expect(countryName('')).toEqual(['', ''])
+})
+
+it('writes a country in full where it stands for itself', () => {
+  expect(fullCountryName('GB')).toEqual(['United Kingdom', '영국'])
+  expect(fullCountryName('KR')).toEqual(['South Korea', '대한민국'])
+  // Better its code than nothing.
+  expect(fullCountryName('EUR')).toEqual(['EUR', 'EUR'])
+})
+
+it('knows the country of a city that was picked, and of no other place', () => {
+  expect(countryAt(at('Busan, KR'))).toBe('KR')
+  expect(countryAt(at('Seoul', 'approx'))).toBeUndefined()
+  expect(countryAt(at('My location', 'geolocation'))).toBeUndefined()
 })
 
 it('writes a spot no closer than a cell of the model', () => {

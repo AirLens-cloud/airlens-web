@@ -1,3 +1,4 @@
+import { evenLight } from './even'
 import { canFilm, openFilm, type Film } from './film'
 import { startLoop, type Pace } from './loop'
 import { createPainter, isPhone, sharpness } from './painter'
@@ -40,9 +41,6 @@ const CLOCK = '0123456789:'
 /** How far down to the hills the sky is left free above a clock. */
 const ABOVE_CLOCK = 0.42
 
-/** Farther to the right than any sky goes (CSS pixels). */
-const OUTSIDE = 1e5
-
 /**
  * Lays a canvas over the still picture in `host` and keeps drawing the view it
  * is given.
@@ -67,12 +65,14 @@ export function startScene(
   const words = new Map<string, boolean>()
   const drawn = document.createElement('canvas')
   const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
+  /** The picture that has its even light. */
+  let evened: PictureName | null = null
   const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
   let fits = false
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let wordFrame: Frame = [0, 0, 1, 1]
-  /** Where the hours begin that the view is cut into. */
+  /** Where the slices begin that the view is cut into. */
   let edges: number[] = []
   let playing = false
   let time = 0
@@ -143,10 +143,18 @@ export function startScene(
     set('uSway', Math.sin(time * 0.42))
     set('uLight', cut ? 1 : light)
     set('uSun', sun)
-    set('uSlices', cut ? cut.hours.length : 0)
+    set('uCut', cut ? 1 : 0)
+    set('uEvened', cut?.even ? 1 : 0)
     if (cut) {
-      const from = (i: number) => (edges[i] ?? OUTSIDE) * scale
-      set('uSlice', ...cut.hours.flatMap(({ sun }, i) => [from(i), hazes[i].value, sun]))
+      const across = new Float32Array(canvas.width * 2)
+      for (let x = 0, i = 0; x < canvas.width; x++) {
+        // One that never was on the page has no edge, and none begins there. The page may
+        // also still have more of them.
+        while (i + 1 < cut.slices.length && edges[i + 1] * scale <= x + 0.5) i++
+        across[x * 2] = hazes[i].value
+        across[x * 2 + 1] = cut.slices[i].sun
+      }
+      painter!.fill('uAcross', canvas.width, across, 'pairs')
     }
     painter!.paint()
   }
@@ -163,10 +171,10 @@ export function startScene(
     })
     if (!state.picture) return 'still'
     const last = edges
-    // The page may be done with these hours, or have others, while the view still goes
+    // The page may be done with these slices, or have others, while the view still goes
     // under its cover: they stay where they were.
     const here = state.cut?.edges() ?? []
-    if (here.length === (state.cut?.hours.length ?? 0)) edges = here
+    if (here.length === (state.cut?.slices.length ?? 0)) edges = here
     if (edges.some((edge, i) => edge !== last[i])) moving = true
     if (playing) {
       time += dt
@@ -183,6 +191,11 @@ export function startScene(
       // By now the rest of the screen is there, which it would have held up.
       film = openFilm(PICTURES[state.picture].film, () => loop.kick())
       playFilm()
+    }
+    if (state.cut?.even && evened !== state.picture) {
+      const [picture, depth] = pictures.get(state.picture)!
+      painter!.load('uEven', evenLight(picture, depth))
+      evened = state.picture
     }
     const next = film?.next()
     if (next) painter!.load('uPicture', next)

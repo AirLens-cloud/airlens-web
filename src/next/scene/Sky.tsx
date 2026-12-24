@@ -77,7 +77,7 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
         className="nx-sky-veil"
         data-covered={covered || undefined}
         style={{
-          // Hours side by side bring their own veils.
+          // Slices side by side bring their own veils.
           opacity: covered ? 1 : cut ? 0 : 1 - lightLeft(pm25, HILLS_KM),
           transition: playing ? undefined : 'none',
         }}

@@ -1,6 +1,15 @@
 import { useState } from 'react'
-import { HOUR_MS, known, writeDoubt, writeValue, type Model } from '../lib/air'
-import { useLang, useT } from '../lib/lang'
+import {
+  HOUR_MS,
+  known,
+  LEVEL_ENDS,
+  LEVEL_NAMES,
+  writeDoubt,
+  writeValue,
+  type Estimate,
+  type Model,
+} from '../lib/air'
+import { useLang, useT, type Both } from '../lib/lang'
 import { cityOf } from '../lib/place'
 import { useReadings } from '../lib/readings'
 import { sunHeight } from '../lib/sun'
@@ -11,15 +20,29 @@ import Lost from '../place/Lost'
 import Place from '../place/Place'
 import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
-import { MOST_SLICES } from '../scene/shader'
+import Slices, { type Slice } from '../scene/Slices'
 import Advice from './Advice'
 import { useRanges } from './ranges'
 import Scale from './Scale'
-import Slices, { type Slice } from './Slices'
 import Weather from './Weather'
 import './today.css'
 
+/** The bars are drawn against at least this much, or clean air would look like a peak. */
+const FULL_BAR = 30
+
+/** An hour of the forecast, or the only value there is. */
+interface Hour extends Slice {
+  ms: number
+  level: Estimate['tier']
+}
+
 const otherThan = (model: Model): Model => (model === 'analysis' ? 'forecast' : 'analysis')
+
+/** The part of the scale that a level takes up: "15 to 35". */
+function writeSpan(from: number | undefined, to: number): Both {
+  if (from === undefined) return [`up to ${to}`, `${to}까지`]
+  return to === Infinity ? [`over ${from}`, `${from} 초과`] : [`${from} to ${to}`, `${from}~${to}`]
+}
 
 /** "Thursday 24 December, 05:21", in the time of the place. */
 function writeNow(now: number, lang: string, timeZone: string | undefined): string {
@@ -66,28 +89,37 @@ export default function Today() {
   const other = known(said[otherThan(model)])
   const [otherName, otherAge] = useSource(otherThan(model), said[otherThan(model)], city)
 
-  const slices: Slice[] = []
+  const slices: Hour[] = []
   if (location && !waiting) {
     // The first hour began a while ago: its light is that of now.
-    const sunAt = (ms: number) => sunHeight(Math.max(ms, now), location.lat, location.lon)
+    const add = (ms: number, { pm25, tier }: Pick<Estimate, 'pm25' | 'tier'>, name: string, foot?: string) =>
+      slices.push({
+        id: ms,
+        ms,
+        pm25,
+        sun: sunHeight(Math.max(ms, now), location.lat, location.lon),
+        name,
+        note: t(...LEVEL_NAMES[tier]),
+        level: tier,
+        foot,
+      })
     if (ahead) {
-      for (const { ms, pm25, tier, clock, tomorrow } of ahead.hours.slice(0, MOST_SLICES)) {
+      for (const hour of ahead.hours.slice(0, 24)) {
+        const { ms, clock, tomorrow } = hour
         const when =
           ms <= now
             ? t(`${clock}, now`, `${clock}, 지금`)
             : tomorrow
               ? t(`Tomorrow ${clock}`, `내일 ${clock}`)
               : clock
-        slices.push({ ms, pm25, tier, clock, when, sun: sunAt(ms) })
+        add(ms, hour, when, clock)
       }
     } else if (estimate) {
-      const { pm25, tier } = estimate
-      const ms = now - (now % HOUR_MS)
-      slices.push({ ms, pm25, tier, when: `${name}, ${age}`, sun: sunAt(ms) })
+      add(now - (now % HOUR_MS), estimate, `${name}, ${age}`)
     }
   }
   const at = Math.max(0, slices.findIndex(({ ms }) => ms === picked))
-  const open: Slice | undefined = slices[at]
+  const open: Hour | undefined = slices[at]
 
   return (
     <>
@@ -109,9 +141,12 @@ export default function Today() {
           slices={slices}
           at={at}
           onOpen={(i) => pick(slices[i].ms)}
-          city={city}
           picture={picture}
-          place={place}
+          word={city ? t(...city) : t('Here', '여기')}
+          of={place}
+          fullBar={FULL_BAR}
+          step={t('Hour', '시각')}
+          said={open && `${open.name}, PM2.5 ${writeValue(open.pm25)}, ${open.note}`}
           label={
             !open
               ? t('A covered sky: there is no value to draw yet.', '덮인 하늘. 아직 그릴 값이 없습니다.')
@@ -132,13 +167,25 @@ export default function Today() {
             <Lost said={said} city={city} />
           )}
         </Slices>
+        {ahead && (
+          <ul className="nx-today-levels">
+            {LEVEL_ENDS.map(
+              ([level, end], i) =>
+                slices.some((slice) => slice.level === level) && (
+                  <li key={level} className="nx-level" data-level={level}>
+                    {t(...LEVEL_NAMES[level])}, {t(...writeSpan(LEVEL_ENDS[i - 1]?.[1], end))}
+                  </li>
+                ),
+            )}
+          </ul>
+        )}
         {location && open && (
           <div className="nx-today-notes">
             <Weather
               key={place}
               location={location}
               ms={open.ms}
-              when={ahead ? open.when : null}
+              when={ahead ? open.name : null}
             />
             <p>
               {ahead

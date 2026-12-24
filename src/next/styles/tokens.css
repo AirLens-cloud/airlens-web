@@ -33,6 +33,7 @@
   --nx-unhealthy: #9f3a2e;
   --nx-very-unhealthy: #6b1f1f;
   --nx-hazardous: #4a1f4a;
+  --nx-year: #7b8f9a; /* a yearly average above the guideline: those levels are for a day */
 
   --nx-fs-small: 15px;
   --nx-fs-label: 16px;
@@ -44,6 +45,7 @@
   --nx-fs-story: clamp(26px, 2.6vw, 38px);
   --nx-fs-day: clamp(26px, 3vw, 42px);
   --nx-fs-menu: 34px;
+  --nx-fs-finding: clamp(32px, 4.1vw, 60px);
   --nx-fs-question: clamp(34px, 4.3vw, 62px);
   --nx-fs-title: clamp(34px, 4.6vw, 66px);
   --nx-fs-value: 78px;

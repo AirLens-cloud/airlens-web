@@ -10,15 +10,17 @@ export interface View {
   pm25: number | null
   /** Where the reader is in the day ahead. Asked before every frame. */
   moment?: () => Moment | null
-  /** Hours side by side, instead of one air and one light for the whole view. */
+  /** Slices side by side, instead of one air and one light for the whole view. */
   cut?: Cut
 }
 
-/** A view cut into hours, from left to right. */
+/** A view cut into slices, from left to right: hours, years, countries. */
 export interface Cut {
-  /** Whose hours these are: another place comes in under the cover. */
-  place: string
-  hours: { pm25: number; sun: number }[]
+  /** What these are slices of: those of something else come in under the cover. */
+  of: string
+  slices: { pm25: number; sun: number }[]
+  /** They are to be compared by their haze: the picture gets the same light all across. */
+  even?: boolean
   /** Where each of them begins (CSS pixels into the sky). Asked before every frame. */
   edges: () => number[]
 }
@@ -59,7 +61,7 @@ export class SkyState {
   word = ''
   moment = NOW
   cut: Cut | undefined
-  /** One for the whole view, or one for each hour it is cut into. */
+  /** One for the whole view, or one for each slice it is cut into. */
   readonly hazes = [new Spring(CLEAR, 1.5)]
   readonly cover = new Spring(1, 2.2)
   readonly ink = new Spring(0, 3)
@@ -81,7 +83,7 @@ export class SkyState {
     const hidden = atOnce || cover.value > COVERED
 
     if (ready.picture && hidden) this.picture = picture
-    if (this.picture === picture && (hidden || this.cut?.place === cut?.place)) this.cut = cut
+    if (this.picture === picture && (hidden || this.cut?.of === cut?.of)) this.cut = cut
     // A clock does not fade from one hour to the next, and it takes the name's
     // place, or gives it back, out of sight.
     const swap = atOnce || last.clock !== null || moment.clock !== null
@@ -91,7 +93,7 @@ export class SkyState {
 
     if (pm25 !== null) {
       if (atOnce || cover.value < LIFTED) this.seen = true
-      const air = this.cut?.hours.map((hour) => hour.pm25) ?? [
+      const air = this.cut?.slices.map((slice) => slice.pm25) ?? [
         pm25 + (moment.pm25 - pm25) * moment.light,
       ]
       air.forEach((value, i) => {

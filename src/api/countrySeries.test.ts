@@ -8,7 +8,12 @@
  * read" (throw).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fetchCountrySeries, fetchPanelCoverage, resetCountryPanelCache } from './countrySeries'
+import {
+  fetchAllCountrySeries,
+  fetchCountrySeries,
+  fetchPanelCoverage,
+  resetCountryPanelCache,
+} from './countrySeries'
 
 type Row = Record<string, unknown>
 
@@ -131,6 +136,34 @@ describe('fetchCountrySeries', () => {
     mockPanel([row('KR', 2016, 27.7)])
     // Assert
     await expect(fetchCountrySeries('KR')).resolves.toMatchObject({ countryCode: 'KR' })
+  })
+})
+
+describe('fetchAllCountrySeries', () => {
+  it('has the series of every country, each in the order of its years', async () => {
+    const spy = mockPanel([
+      row('KR', 2017, 24.1, { calibrated: true }),
+      row('KR', 2016, 27.7, { calibrated: true }),
+      row('JP', 2016, 14),
+    ])
+    const [all] = await Promise.all([fetchAllCountrySeries(), fetchCountrySeries('KR')])
+    expect(all).toEqual([
+      {
+        countryCode: 'KR',
+        points: [
+          { year: 2016, pm25: 27.7, p10: 10, p90: 40 },
+          { year: 2017, pm25: 24.1, p10: 10, p90: 40 },
+        ],
+        calibrated: true,
+      },
+      { countryCode: 'JP', points: [{ year: 2016, pm25: 14, p10: 10, p90: 40 }], calibrated: false },
+    ])
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('THROWS when the file could not be read', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 }) as Response))
+    await expect(fetchAllCountrySeries()).rejects.toThrow(/500/)
   })
 })
 

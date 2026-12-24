@@ -234,7 +234,7 @@ describe('Today', () => {
     const share = (bar: HTMLElement) => Number(bar.querySelector('i')!.style.getPropertyValue('--share'))
     expect(share(bars[23])).toBe(1)
     expect(share(bars[9])).toBe(0.5)
-    expect([...document.querySelectorAll('.nx-slices-levels li')].map((li) => li.textContent)).toEqual([
+    expect([...document.querySelectorAll('.nx-today-levels li')].map((li) => li.textContent)).toEqual([
       'Good, up to 15',
       'Moderate, 15 to 35',
       'Unhealthy for sensitive groups, 35 to 55',
@@ -245,7 +245,7 @@ describe('Today', () => {
   it('writes down the last level without an end', async () => {
     const [first, ...rest] = forecast(3).series24h
     await open(analysis(28), forecast(3, { series24h: [{ ...first, p50: 210 }, ...rest] }))
-    expect([...document.querySelectorAll('.nx-slices-levels li')].map((li) => li.textContent)).toEqual([
+    expect([...document.querySelectorAll('.nx-today-levels li')].map((li) => li.textContent)).toEqual([
       'Good, up to 15',
       'Hazardous, over 150',
     ])
@@ -279,7 +279,7 @@ describe('Today', () => {
   it('opens the hour under the mouse, however wide the open one is', async () => {
     await open(analysis(28), forecast())
     layOut()
-    const hours = find('.nx-slices-hours')!
+    const hours = find('.nx-slices')!
     // The first is open and 310 wide: the third starts 340 in.
     fireEvent.pointerMove(hours, { clientX: 100 + 345, pointerType: 'mouse' })
     expect(which()).toBe(2)
@@ -288,12 +288,16 @@ describe('Today', () => {
     expect(which()).toBe(2)
     fireEvent.pointerMove(hours, { clientX: 90, pointerType: 'mouse' })
     expect(which()).toBe(0)
+    // Pressed or not, it is the one under the mouse.
+    fireEvent.pointerDown(hours, { clientX: 90, pointerType: 'mouse', buttons: 1 })
+    fireEvent.pointerMove(hours, { clientX: 100 + 345, pointerType: 'mouse', buttons: 1 })
+    expect(which()).toBe(2)
   })
 
   it('opens nothing under a mouse that rests while the page scrolls', async () => {
     await open(analysis(28), forecast())
     layOut()
-    const hours = find('.nx-slices-hours')!
+    const hours = find('.nx-slices')!
     const rest = { clientX: 100 + 345, clientY: 300, pointerType: 'mouse' }
     // The hours come to it from further down the page.
     fireEvent.pointerEnter(hours, rest)
@@ -310,7 +314,7 @@ describe('Today', () => {
   it('opens the hour a finger presses, or goes along as it is dragged', async () => {
     await open(analysis(28), forecast())
     layOut()
-    const hours = find('.nx-slices-hours')!
+    const hours = find('.nx-slices')!
     const touch = { pointerType: 'touch', buttons: 1, pointerId: 1 }
     // Passing over them on the way down the page opens nothing.
     fireEvent.pointerMove(hours, { ...touch, buttons: 0, clientX: 700 })
@@ -355,7 +359,7 @@ describe('Today', () => {
     expect(find('.nx-slices-bars')).toBeNull()
     expect(find('.nx-today-head p')!.textContent).toBe('Showing Seoul, South Korea.')
     // There is nothing to point at, and pointing does no harm.
-    fireEvent.pointerMove(find('.nx-slices-hours')!, { clientX: 700, pointerType: 'mouse' })
+    fireEvent.pointerMove(find('.nx-slices')!, { clientX: 700, pointerType: 'mouse' })
     expect(notes()).toEqual([
       '−2 °C, wind 3 m/s, 0% chance of rain or snow Open-Meteo',
       expect.stringMatching(/^There is not enough fresh city forecast to cut the view into hours\. /),

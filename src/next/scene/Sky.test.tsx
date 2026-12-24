@@ -2,9 +2,12 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMotion } from '../lib/motion'
+import { evenLight } from './even'
 import { usePicture, type PictureName } from './pictures'
 import Sky from './Sky'
 import type { Cut, Moment } from './skyState'
+
+vi.mock('./even', () => ({ evenLight: vi.fn(() => 'an even light') }))
 
 let decode: () => Promise<void>
 let pictures: number
@@ -42,9 +45,6 @@ function fakeGraphics() {
     uniform4f: (name: string, ...frame: number[]) => {
       frames[name] = frame
       given[name] = frame[0]
-    },
-    uniform3fv: (name: string, values: Iterable<number>) => {
-      frames[name] = [...values]
     },
   }
   const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
@@ -163,8 +163,8 @@ describe('Sky without graphics', () => {
     expect(screen.getByRole('img', { name: 'A landscape' }).querySelector('img')).toBe(still())
   })
 
-  it('leaves the haze to the hours of a cut view', () => {
-    const cut: Cut = { place: 'Seoul', hours: [{ pm25: 150, sun: 30 }], edges: () => [0] }
+  it('leaves the haze to the slices of a cut view', () => {
+    const cut: Cut = { of: 'Seoul', slices: [{ pm25: 150, sun: 30 }], edges: () => [0] }
     render(<Stage pm25={150} cut={cut} />)
     expect(veil().style.opacity).toBe('1')
     fireEvent.load(still())
@@ -218,7 +218,7 @@ describe('Sky with graphics', () => {
     await pass(10)
     expect(canvas()).not.toBeNull()
     expect(offersPause()).toBe(true)
-    expect(given).toMatchObject({ uPm25: 40, uCover: 0, uInk: 1, uSlices: 0 })
+    expect(given).toMatchObject({ uPm25: 40, uCover: 0, uInk: 1, uCut: 0, uEvened: 0 })
     const { uTime } = given
     await pass(1)
     expect(given.uTime - uTime).toBeCloseTo(1, 1)
@@ -477,31 +477,79 @@ describe('Sky with graphics', () => {
   })
 })
 
-describe('Sky cut into hours', () => {
+describe('Sky cut into slices', () => {
   let edges: number[]
   const cut = (): Cut => ({
-    place: 'Seoul',
-    hours: [
+    of: 'Seoul',
+    slices: [
       { pm25: 10, sun: 30 },
       { pm25: 80, sun: -20 },
     ],
     edges: () => edges,
   })
+  /** Where another air or another light begins in the last picture: the column, the PM2.5
+      and the sun. */
+  const starts = ({ loaded }: ReturnType<typeof fakeGraphics>) => {
+    const all = [...(loaded.uAcross as Float32Array)]
+    const columns = all.flatMap((pm25, i) => (i % 2 ? [] : [[i / 2, pm25, all[i + 1]]]))
+    return columns.filter(([x, ...air], i) => x === 0 || `${air}` !== `${columns[i - 1].slice(1)}`)
+  }
 
   beforeEach(() => {
     edges = [0, 100]
+    const sky = { left: 0, top: 0, width: 400, height: 200 }
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(sky as DOMRect)
   })
 
-  it('draws each hour where the page has it, in its own haze and light', async () => {
-    const { given, frames } = fakeGraphics()
+  it('draws each slice where the page has it, in its own haze and light', async () => {
+    const graphics = fakeGraphics()
     render(<Stage pm25={10} cut={cut()} />)
     await pass(10)
-    expect(given).toMatchObject({ uSlices: 2, uLight: 1, uCover: 0 })
-    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+    expect(graphics.given).toMatchObject({ uCut: 1, uEvened: 0, uLight: 1, uCover: 0 })
+    expect(graphics.loaded.uAcross).toHaveLength(800)
+    expect(starts(graphics)).toEqual([
+      [0, 10, 30],
+      [100, 80, -20],
+    ])
     // The page is opening another one.
     edges = [0, 30]
     await pass(0.05)
-    expect(frames.uSlice[3]).toBe(30)
+    expect(starts(graphics)[1][0]).toBe(30)
+  })
+
+  it('begins them at the same places on a sharper screen', async () => {
+    vi.stubGlobal('devicePixelRatio', 1.5)
+    const graphics = fakeGraphics()
+    edges = [0, 99.8]
+    render(<Stage pm25={10} cut={cut()} />)
+    await pass(10)
+    const wide = canvas()!.width
+    expect(wide).toBeGreaterThan(400)
+    expect(starts(graphics)[1][0]).toBe(Math.round((99.8 * wide) / 400))
+  })
+
+  it('has as many as there are pixels for', async () => {
+    const graphics = fakeGraphics()
+    edges = Array.from({ length: 163 }, (_, i) => i * 2)
+    const slices = edges.map((_, i) => ({ pm25: i, sun: 30 }))
+    render(<Stage pm25={10} cut={{ ...cut(), slices }} />)
+    await pass(10)
+    expect(starts(graphics).map(([x, pm25]) => [x, Math.round(pm25)])).toEqual(
+      edges.map((x, i) => [x, i]),
+    )
+  })
+
+  it('has one light all across for those that are compared by their haze', async () => {
+    const graphics = fakeGraphics()
+    const { rerender } = render(<Stage pm25={10} cut={{ ...cut(), even: true }} />)
+    await pass(10)
+    expect(graphics.given).toMatchObject({ uCut: 1, uEvened: 1 })
+    expect(graphics.loaded.uEven).toBe('an even light')
+    // Of the picture and its depth, and once for each picture.
+    expect(evenLight).toHaveBeenCalledExactlyOnceWith(asked[0], asked[1])
+    rerender(<Stage picture="plain" pm25={10} cut={{ ...cut(), even: true }} />)
+    await pass(10)
+    expect(evenLight).toHaveBeenCalledTimes(2)
   })
 
   it('follows the page at every frame while it moves them', async () => {
@@ -516,40 +564,57 @@ describe('Sky cut into hours', () => {
     expect(drawArrays.mock.calls.length).toBeGreaterThan(25)
   })
 
-  it('has the hours in place while paused, and then rests', async () => {
-    const { frames, drawArrays } = fakeGraphics()
+  it('has the slices in place while paused, and then rests', async () => {
+    const graphics = fakeGraphics()
     useMotion.setState({ paused: true })
     const { rerender } = render(<Stage pm25={10} cut={cut()} />)
     await pass(0.1)
-    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+    expect(starts(graphics)).toEqual([
+      [0, 10, 30],
+      [100, 80, -20],
+    ])
     edges = [0, 30]
     rerender(<Stage pm25={80} cut={cut()} />)
     await pass(0.1)
-    expect(frames.uSlice).toEqual([0, 10, 30, 30, 80, -20])
-    drawArrays.mockClear()
+    expect(starts(graphics)[1]).toEqual([30, 80, -20])
+    graphics.drawArrays.mockClear()
     await pass(1)
-    expect(drawArrays).not.toHaveBeenCalled()
+    expect(graphics.drawArrays).not.toHaveBeenCalled()
   })
 
-  it('keeps the hours where they were when the page is done with them first', async () => {
-    const { given, frames } = fakeGraphics()
+  it('keeps the slices where they were when the page is done with them first', async () => {
+    const graphics = fakeGraphics()
     const { rerender } = render(<Stage pm25={10} cut={cut()} />)
     await pass(10)
     // The reader left for a place whose values are on their way.
     edges = []
     rerender(<Stage pm25={null} />)
     await pass(0.1)
-    expect(given.uCover).toBeLessThan(0.5)
-    expect(given.uSlices).toBe(2)
-    expect(frames.uSlice).toEqual([0, 10, 30, 100, 80, -20])
+    expect(graphics.given.uCover).toBeLessThan(0.5)
+    expect(graphics.given.uCut).toBe(1)
+    expect(starts(graphics)[1]).toEqual([100, 80, -20])
   })
 
-  it('draws no hour that never was on the page', async () => {
-    const { frames } = fakeGraphics()
+  it('draws no more than it has while the page still has another one', async () => {
+    const graphics = fakeGraphics()
+    edges = [0, 50, 100]
+    const [first, last] = cut().slices
+    const { rerender } = render(<Stage pm25={10} cut={{ ...cut(), slices: [first, last, last] }} />)
+    await pass(10)
+    rerender(<Stage pm25={10} cut={{ ...cut(), slices: [first, last] }} />)
+    await pass(0.1)
+    expect(starts(graphics)).toEqual([
+      [0, 10, 30],
+      [50, 80, -20],
+    ])
+  })
+
+  it('draws none that never was on the page', async () => {
+    const graphics = fakeGraphics()
     edges = [0]
     render(<Stage pm25={10} cut={cut()} />)
     await pass(10)
-    expect(frames.uSlice[3]).toBeGreaterThan(10_000)
+    expect(starts(graphics)).toEqual([[0, 10, 30]])
   })
 })
 

@@ -81,6 +81,8 @@ function groupRows(rows: RawPanelRow[]): Map<string, CountryRows> {
   return byCountry
 }
 
+const byYear = ({ points }: CountryRows) => [...points.values()].sort((a, b) => a.year - b.year)
+
 async function loadPanel(): Promise<LoadedPanel> {
   const res = await fetch(PANEL_URL)
   if (!res.ok) throw new Error(`panel_acag.json: HTTP ${res.status}`)
@@ -131,10 +133,22 @@ export async function fetchCountrySeries(
     countryCode: cc,
     countryName: meta?.countryName ?? null,
     flag: meta?.flag ?? null,
-    points: [...country.points.values()].sort((a, b) => a.year - b.year),
+    points: byYear(country),
     calibrated: country.calibrated,
     generatedAt,
   }
+}
+
+/** The series of every country there is. Throws when the file could not be read. */
+export async function fetchAllCountrySeries(): Promise<
+  Pick<CountryPanel, 'countryCode' | 'points' | 'calibrated'>[]
+> {
+  const { byCountry } = await readPanel()
+  return [...byCountry].map(([countryCode, country]) => ({
+    countryCode,
+    points: byYear(country),
+    calibrated: country.calibrated,
+  }))
 }
 
 /** What the panel covers. Throws when the file could not be read. */

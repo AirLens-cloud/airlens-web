@@ -7,12 +7,9 @@
  *
  * The picture was taken by day. `uLight` gives it the light of another hour
  * instead, from the height of the sun: gold when it is low, then dusk, then a
- * night with lit windows. Cut into slices, the picture has an hour in each.
+ * night with lit windows. Cut into slices, the picture has an air and an hour in each.
  */
 import { HAZE_PER_KM } from './haze'
-
-/** As many hours as a picture can be cut into. */
-export const MOST_SLICES = 24
 
 export const FRAGMENT = `#version 300 es
 precision highp float;
@@ -26,8 +23,9 @@ uniform vec4 uFrame, uWordFrame;       // left, top, width, height in the same p
 uniform float uRidge, uSunAt;          // the skyline, 0 to 1 down the picture, and the sun across it
 uniform float uPm25, uTime, uSway, uInk, uCover;
 uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
-uniform float uSlices;                 // how many there are; none is one view
-uniform vec3 uSlice[${MOST_SLICES}];              // the left edge of each, its PM2.5 and its sun
+uniform float uCut, uEvened;           // 1 for a view cut into slices, and for one in an even light
+uniform highp sampler2D uAcross;       // of a cut view: the PM2.5 and the sun of every column of pixels
+uniform sampler2D uEven;               // half of what brings each part of the picture to an even light
 
 const vec3 INK = vec3(.07, .125, .17);
 const float WORD_KM = 6.2;
@@ -83,11 +81,10 @@ vec3 windows(vec2 at) {
 void main() {
   vec2 px = uv * uSize;
   float pm25 = uPm25, height = uSun;
-  for (int i = 0; float(i) < uSlices; i++) {
-    if (px.x >= uSlice[i].x) {
-      pm25 = uSlice[i].y;
-      height = uSlice[i].z;
-    }
+  if (uCut > 0.) {
+    vec2 slice = texelFetch(uAcross, ivec2(px.x, 0), 0).rg;
+    pm25 = slice.x;
+    height = slice.y;
   }
   float loss = ${HAZE_PER_KM} * pm25;    // per km
 
@@ -102,6 +99,9 @@ void main() {
   vec4 depth = texture(uDepth, at);
   float sky = depth.g;
   float far = km(depth.r);
+  if (uEvened > 0.) {
+    seen *= mix(vec3(1), texture(uEven, at).rgb * 2., max(sky, smoothstep(.6, 2.6, far)));
+  }
 
   // Haze is not even: it drifts, and lies thicker near the ground.
   float drift = smoothstep(.22, .72, clouds(vec2(at.x * 3.8 - uTime * .052, at.y * 7. + uTime * .012)));
@@ -117,7 +117,7 @@ void main() {
   // The colour of the haze: warm towards the sun, yellow when dense.
   // At night the lights of the city glow in it.
   vec2 sun = vec2((at.x - uSunAt) * 1.9, (at.y - uRidge) * 2.6);
-  float bright = exp(-dot(sun, sun));
+  float bright = exp(-dot(sun, sun)) * (1. - uEvened);
   vec3 air = mix(vec3(.825, .862, .88), vec3(.985, .925, .78), .75 * bright);
   air = mix(air, vec3(.97, .8, .6), gold * (.35 + .4 * bright));
   float lamps = exp(-degrees / 7.5) * (1. - exp(-loss * 7.)) * max(sky, smoothstep(1.2, 5., far));
