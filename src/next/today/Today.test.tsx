@@ -288,6 +288,10 @@ describe('Today', () => {
     expect(which()).toBe(2)
     fireEvent.pointerMove(hours, { clientX: 90, pointerType: 'mouse' })
     expect(which()).toBe(0)
+    // Pressed or not, it is the one under the mouse.
+    fireEvent.pointerDown(hours, { clientX: 90, pointerType: 'mouse', buttons: 1 })
+    fireEvent.pointerMove(hours, { clientX: 100 + 345, pointerType: 'mouse', buttons: 1 })
+    expect(which()).toBe(2)
   })
 
   it('opens nothing under a mouse that rests while the page scrolls', async () => {

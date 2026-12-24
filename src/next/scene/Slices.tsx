@@ -126,8 +126,10 @@ export default function Slices({
         // It may be the page that came to the mouse.
         onPointerEnter: hasMoved,
         onPointerMove: (event) => {
-          if (event.pointerType !== 'mouse') drag.onPointerMove(event)
-          else if (hasMoved(event)) openUnder(event, event.buttons === 1 ? onOpen : onPass)
+          // One that only passes opens nothing for good, unless it was pressed here.
+          const drags = event.pointerType !== 'mouse' || (onPass && event.buttons === 1)
+          if (drags) drag.onPointerMove(event)
+          else if (hasMoved(event)) openUnder(event, onPass)
         },
         onPointerLeave: () => onPass?.(null),
       })}

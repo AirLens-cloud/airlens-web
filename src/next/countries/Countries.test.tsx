@@ -182,6 +182,13 @@ describe('the mouse, with forty of them', () => {
     expect(both()).toEqual([12, 12])
   })
 
+  it('opens nothing on its way with a press that began elsewhere', () => {
+    fireEvent.pointerMove(view(), over(7, { buttons: 1 }))
+    fireEvent.pointerMove(view(), over(12, { buttons: 1 }))
+    leave()
+    expect(both()).toEqual([39, 39])
+  })
+
   it('keeps the one that was found, although the list closes under it', () => {
     type('spain')
     fireEvent.click(screen.getByRole('option'))
