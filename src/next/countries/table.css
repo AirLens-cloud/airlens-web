@@ -74,13 +74,10 @@
   margin-top: 24px;
 }
 
-/* The policies have the last column, if they are there. */
 .nx-table > div {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(150px, 210px) minmax(220px, 1fr) 64px 104px;
-  grid-auto-columns: 236px;
-  grid-auto-flow: column;
+  grid-template-columns: minmax(150px, 210px) minmax(220px, 1fr) 64px 104px 236px;
   gap: 0 24px;
   align-items: center;
   min-height: 52px;
@@ -216,8 +213,7 @@
 
 @media (max-width: 1024px) {
   .nx-table > div {
-    grid-template-columns: minmax(130px, 170px) minmax(140px, 1fr) 48px 84px;
-    grid-auto-columns: 168px;
+    grid-template-columns: minmax(130px, 170px) minmax(140px, 1fr) 48px 84px 168px;
     column-gap: 16px;
   }
 }
@@ -226,7 +222,6 @@
 @media (max-width: 768px) {
   .nx-table > div {
     grid-template-columns: minmax(0, 1fr) 56px 80px;
-    grid-auto-flow: row;
     column-gap: 12px;
     padding-block: 12px;
   }

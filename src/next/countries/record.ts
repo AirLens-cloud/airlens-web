@@ -70,7 +70,7 @@ export async function fetchRecord(): Promise<CountryRecord | 'failed'> {
   }
 }
 
-/** It is made anew once a year at most. */
+/** What is known of whole years is made anew once a year at most. */
 export const DAY_MS = 86_400_000
 
 export const useRecord = () =>

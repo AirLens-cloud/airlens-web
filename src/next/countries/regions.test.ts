@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest'
+import { fullCountryName } from '../lib/place'
 import { countriesOf, REGIONS } from './regions'
 
-it('has each of the 163 countries of the record in one region', () => {
+it('has 163 countries, each in one region', () => {
   const all = REGIONS.flatMap(([region]) => countriesOf(region))
-  expect(all.every((code) => /^[A-Z]{2}$/.test(code))).toBe(true)
+  // What is not a country has no name of its own.
+  expect(all.filter((code) => fullCountryName(code)[0] === code)).toEqual([])
   expect(new Set(all).size).toBe(all.length)
   expect(all).toHaveLength(163)
 })

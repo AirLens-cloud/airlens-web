@@ -17,7 +17,7 @@ vi.mock('../../api/policy', async (original) => ({
 
 vi.mock('./policy', async (original) => {
   const real = await original<{ judge: typeof judge }>()
-  return { judge: vi.fn(real.judge) }
+  return { ...real, judge: vi.fn(real.judge) }
 })
 
 const country = (code: string, ...years: number[]) => ({ code, name: fullCountryName(code), years })
@@ -69,12 +69,16 @@ async function open(record = FEW) {
 
 const rows = () => screen.getAllByRole('row').slice(1)
 const names = () => screen.getAllByRole('rowheader').map((name) => name.textContent)
-/** What the cells of a row say, but not what only a phone shows. */
+/** What the cells of a row show on a wide screen. */
 const cells = (row: HTMLElement) =>
   [...row.querySelectorAll('[role=cell]')].map((cell) =>
-    [...cell.childNodes].filter((part) => part.nodeName !== 'SMALL').map((part) => part.textContent).join(''),
+    [...cell.childNodes]
+      .filter((part) => !(part instanceof HTMLElement && part.matches('small, .nx-spoken')))
+      .map((part) => part.textContent)
+      .join(''),
   )
 const column = (at: number) => rows().map((row) => cells(row)[at])
+const lead = () => document.querySelector('.nx-lead')!.textContent
 const heads = () => screen.getAllByRole('columnheader').map((head) => head.textContent)
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const sort = (name: string) => {
@@ -117,6 +121,22 @@ it('has a row for each, with its last average and how it changed, and leads to i
   expect(column(0)).toEqual(['15', '9.0', '4.6', '5.1', '40', '80'])
   expect(column(1)).toEqual(['−14', '−6.7', '−4.4', '−0.6', '0', '+31'])
   expect(screen.getByRole('link', { name: 'Austria' }).getAttribute('href')).toBe('/country/AT')
+})
+
+it('counts one whose change is too small to be written with those that did not change', async () => {
+  await open(recordOf(...FEW.countries.slice(0, 4), country('NE', 40.04, 60, 40)))
+  expect(column(1).at(-1)).toBe('0')
+  expect(screen.getByRole('heading').textContent).toBe(
+    '4 countries are clearer than in 1998, 1 are not',
+  )
+})
+
+it('tells those who do not see the dots where it was', async () => {
+  await open()
+  const told = () => rows()[0].querySelectorAll('[role=cell]')[1].textContent
+  expect(told()).toBe('−14, from 29 in 1998')
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(told()).toBe('−14, 1998년에는 29')
 })
 
 it('says what is in the columns, to those who only hear them too', async () => {
@@ -219,25 +239,25 @@ it('says how far the estimate of its policies has come, before how large it is',
   expect(column(2).slice(0, 3)).toEqual(['입증 안 됨 (−6.0)', '−3.2 점검 모두 통과', '추정 안 함'])
 })
 
-it('does not say whether new estimates passed', async () => {
+it('does not say whether new estimates passed, or what a word means that is not there', async () => {
   vi.mocked(fetchPolicySummary).mockResolvedValue({ ...ESTIMATES, generatedAt: '2027-08-26' })
   await open()
-  expect(column(2).slice(0, 2)).toEqual(['−6.0 checks on its page', '−3.2 checks on its page'])
+  expect(column(2).slice(0, 2)).toEqual(['Checks on its page (−6.0)', 'Checks on its page (−3.2)'])
   expect(document.querySelectorAll('.nx-table b')).toHaveLength(0)
+  expect(lead()).toMatch(/similar countries that had none\.$/)
 })
 
-it('keeps the place of the estimates while they load, and says so when they do not come', async () => {
+it('keeps the place of the estimates while they load, and when they do not come', async () => {
   let answer = (_: null) => {}
   vi.mocked(fetchPolicySummary).mockReturnValue(new Promise((resolve) => (answer = resolve)))
   await open()
-  const said = () => document.querySelector('.nx-lead')!.textContent
-  expect(heads()).toHaveLength(4)
   expect(column(2)).toEqual(['', '', '', '', '', ''])
-  expect(said()).toContain('“Unproven” means')
+  expect(lead()).toBe(
+    'The open dot is 1998, the filled dot is 2000, and the upright line is the WHO guideline. “Policy effect” compares the years since a policy began with similar countries that had none. “Unproven” means the estimate did not pass every check.',
+  )
   await act(async () => answer(null))
-  expect(heads()).toHaveLength(3)
-  expect(rows().every((row) => cells(row).length === 2)).toBe(true)
-  expect(said()).toBe(
+  expect(column(2)).toEqual(['—', '—', '—', '—', '—', '—'])
+  expect(lead()).toBe(
     'The open dot is 1998, the filled dot is 2000, and the upright line is the WHO guideline. We could not load what their policies did.',
   )
 })

@@ -23,10 +23,18 @@ const summary = (...countries: PolicySummaryRow[]): PolicySummary => ({
   countries,
 })
 
-it('says that an estimate passed only where the file of the country says so', () => {
-  const all = summary(row('KR', { att: 0.4 }), row('PL', { att: -6 }), row('BE'))
-  expect(judge(all, 'BE')).toEqual({ is: 'passed', change: -3.4 })
-  expect(judge(all, 'PL')).toEqual({ is: 'unproven', change: -6 })
+it.each(['AT', 'BE', 'CH', 'RS', 'RU'])('says that the estimate of %s passed every check', (code) => {
+  expect(judge(summary(row('KR'), row(code)), code)).toEqual({ is: 'passed', change: -3.4 })
+})
+
+it.each([
+  ['it did not move like similar countries before the policy', ['CZ', 'HU', 'PL']],
+  ['a start date that is made up shows a change as well', ['DE', 'FR', 'JP']],
+  ['other data point the other way', ['CI', 'ES', 'GB', 'UY']],
+  ['there were too few years before the policy to check anything', ['OM']],
+])('does not say so when %s', (_, codes) => {
+  const all = summary(...codes.map((code) => row(code, { att: -6 })))
+  for (const code of codes) expect(judge(all, code)).toEqual({ is: 'unproven', change: -6 })
 })
 
 it('leaves it to the page of the country once the estimates are new ones', () => {
