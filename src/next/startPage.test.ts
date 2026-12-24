@@ -51,6 +51,22 @@ describe('start page of the redesign', () => {
     expect(early.map((link) => link.getAttribute('crossorigin'))).toEqual(['', ''])
   })
 
+  it('starts with a file that waits for no package', () => {
+    // It asks for the rest, so whatever it needs itself holds everything up.
+    const first = page('next.html').querySelector('script[type="module"]')?.getAttribute('src')?.slice(1)
+    const files = [first!]
+    const packages: string[] = []
+    for (const file of files) {
+      for (const [, from] of read(file).matchAll(/^(?:import|export)\b(?! type)(?:[^'=()]*\bfrom)? '([^']+)'/gm)) {
+        const target = path.posix.join(path.posix.dirname(file), from)
+        if (!from.startsWith('.')) packages.push(`${file}: ${from}`)
+        else if (!from.endsWith('.css')) files.push(['.ts', '.tsx'].map((end) => target + end).find((name) => fs.existsSync(path.join(ROOT, name)))!)
+      }
+    }
+    expect(files).toContain('src/next/screens.ts')
+    expect(packages).toEqual([])
+  })
+
   it('answers /next/… before the rule that answers everything else', () => {
     const rules = read('public/_redirects')
       .split('\n')
