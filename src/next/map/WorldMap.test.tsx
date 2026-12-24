@@ -194,6 +194,11 @@ it('says so when the values do not come, and leaves the world covered', async ()
   expect(head()).not.toContain('looks like cloud')
 })
 
+it('does not wait for the place to say so', async () => {
+  await open('failed', { choice: null, approx: { status: 'pending' } })
+  expect(screen.getByRole('alert').textContent).toContain('We could not load the air here.')
+})
+
 it('gives no number for a cell off our scale, and still shows the rest of the world', async () => {
   await open(analysis(-1))
   expect(here()).toEqual([

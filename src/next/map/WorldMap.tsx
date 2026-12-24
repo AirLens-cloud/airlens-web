@@ -56,7 +56,8 @@ export default function WorldMap() {
   const { location, choice } = useResolvedLocation()
   const city = location && cityOf(location)
   const frame = useAnalysis()
-  const said = location ? analysisAt(frame, location, now) : 'loading'
+  const said =
+    frame === 'failed' ? frame : location ? analysisAt(frame, location, now) : 'loading'
   const value = known(said)
 
   const world = useRef<HTMLDivElement>(null)

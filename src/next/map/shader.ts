@@ -19,7 +19,8 @@ precision highp float;
 in vec2 uv;
 out vec4 color;
 
-uniform sampler2D uGround, uAir;
+uniform sampler2D uGround;
+uniform highp sampler2D uAir;          // low by default, which could take 0.999 for 1
 uniform sampler2D uLines;              // red: a border. Green: the country of the place
 uniform vec2 uSize;                    // the canvas, in its own pixels
 uniform vec2 uCorner;                  // the point of the plane at its top left

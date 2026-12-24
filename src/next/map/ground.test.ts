@@ -351,6 +351,7 @@ describe('without the ground', () => {
     expect(told.onPlain).toHaveBeenCalledOnce()
     expect(host.querySelectorAll('canvas')).toHaveLength(1)
     expect(host.querySelector('canvas')).toBe(papers[0])
+    expect(host.lastElementChild).toBe(ring())
     expect(ringAt()).toEqual(OPEN)
     // Dark lines, for the eye and not for a shader.
     expect(drawn.at(-1)!.colour).toBe('#13212b')
