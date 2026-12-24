@@ -14,15 +14,18 @@ let resize: () => void
 
 /**
  * Graphics that accept everything. `given` is what the shader was last told: of a
- * frame, its left edge, with all of it in `frames`. `pen` writes the word.
+ * frame, its left edge, with all of it in `frames`. `pen` writes the word, and
+ * `texImage2D` takes the pictures.
  */
 function fakeGraphics() {
   const given: Record<string, number> = {}
   const frames: Record<string, number[]> = {}
   const drawArrays = vi.fn()
   const loseContext = vi.fn()
+  const texImage2D = vi.fn()
   const known: Record<string, unknown> = {
     drawArrays,
+    texImage2D,
     getExtension: () => ({ loseContext }),
     getUniformLocation: (_program: unknown, name: string) => name,
     uniform1f: (name: string, value: number) => (given[name] = value),
@@ -42,7 +45,7 @@ function fakeGraphics() {
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) =>
     type === 'webgl2' ? gl : pen) as never)
-  return { given, frames, pen, drawArrays, loseContext }
+  return { given, frames, pen, drawArrays, loseContext, texImage2D }
 }
 
 const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
@@ -405,6 +408,19 @@ describe('Sky with graphics', () => {
     expect(offersPause()).toBe(false)
   })
 
+  it('stays for the picture that stands in for footage that cannot be loaded', async () => {
+    decode = () => Promise.reject(new Error('404'))
+    fakeGraphics()
+    const { rerender } = render(<Stage pm25={40} picture="seoul" />)
+    await pass(1)
+    expect(canvas()).toBeNull()
+    decode = () => Promise.resolve()
+    rerender(<Stage pm25={40} />)
+    await pass(1)
+    expect(canvas()).not.toBeNull()
+    expect(offersPause()).toBe(true)
+  })
+
   it('goes on when a picture fails that nobody waits for any more', async () => {
     decode = () => new Promise((_, fail) => setTimeout(fail, 1000))
     fakeGraphics()
@@ -604,5 +620,132 @@ describe('Sky over the day ahead', () => {
     unmount()
     scroll({})
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('The film of the sky', () => {
+  const play = vi.fn<() => Promise<void>>()
+  const pause = vi.fn()
+  const askForFrame = vi.fn<(tell: () => void) => void>()
+  /** The one that was opened last. */
+  const film = () => askForFrame.mock.contexts.at(-1) as HTMLVideoElement | undefined
+  /** Another frame of it is there. */
+  const turn = () => askForFrame.mock.lastCall![0]()
+
+  beforeEach(() => {
+    play.mockReset().mockResolvedValue()
+    pause.mockReset()
+    askForFrame.mockReset()
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause)
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockReturnValue()
+    Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
+      configurable: true,
+      value: askForFrame,
+    })
+  })
+  afterEach(() => void Reflect.deleteProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback'))
+
+  it('goes on from the still, once that stands there without its cover', async () => {
+    const { given, texImage2D } = fakeGraphics()
+    render(<Stage pm25={40} />)
+    await pass(0.4)
+    expect(given.uCover).toBeGreaterThan(0)
+    expect(film()).toBeUndefined()
+    await pass(10)
+    expect(film()!.src).toMatch(/\/hills-[0-9a-f]{8}\.mp4$/)
+    // A browser plays it by itself only without sound.
+    expect(film()).toMatchObject({ muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous' })
+    expect(play).toHaveBeenCalledOnce()
+
+    texImage2D.mockClear()
+    await pass(1)
+    expect(texImage2D).not.toHaveBeenCalled()
+    for (let i = 1; i <= 2; i++) {
+      turn()
+      await pass(1)
+      expect(texImage2D).toHaveBeenCalledTimes(i)
+      expect(texImage2D.mock.lastCall!.at(-1)).toBe(film())
+    }
+  })
+
+  it('stands still with the scene, off the screen and in a hidden tab', async () => {
+    fakeGraphics()
+    render(<Stage pm25={40} />)
+    await pass(10)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const turnTo = (isHidden: boolean) => {
+      hidden.mockReturnValue(isHidden)
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    for (const [stop, goOn] of [
+      [() => useMotion.setState({ paused: true }), () => useMotion.setState({ paused: false })],
+      [() => show(false), () => show(true)],
+      [() => turnTo(true), () => turnTo(false)],
+    ]) {
+      play.mockClear()
+      pause.mockClear()
+      act(stop)
+      expect(pause).toHaveBeenCalled()
+      expect(play).not.toHaveBeenCalled()
+      pause.mockClear()
+      act(goOn)
+      expect(play).toHaveBeenCalled()
+      expect(pause).not.toHaveBeenCalled()
+    }
+  })
+
+  it('makes way for that of another view, and goes when the scene does', async () => {
+    fakeGraphics()
+    const { rerender, unmount } = render(<Stage pm25={40} />)
+    await pass(10)
+    const hills = film()!
+    rerender(<Stage pm25={40} picture="plain" />)
+    await pass(10)
+    expect(hills.hasAttribute('src')).toBe(false)
+    expect(film()!.src).toContain('/plain-')
+    unmount()
+    expect(film()!.hasAttribute('src')).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+    pause.mockClear()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(pause).not.toHaveBeenCalled()
+  })
+
+  it('is not loaded while nothing may move, until the reader lets it', async () => {
+    fakeGraphics()
+    useMotion.setState({ paused: true })
+    render(<Stage pm25={40} />)
+    await pass(10)
+    expect(film()).toBeUndefined()
+    act(() => useMotion.setState({ paused: false }))
+    await pass(1)
+    expect(film()).toBeDefined()
+  })
+
+  it('is not loaded for a reader who saves data, nor where it could not be shown', async () => {
+    fakeGraphics()
+    vi.stubGlobal('navigator', { connection: { saveData: true } })
+    const { unmount } = render(<Stage pm25={40} />)
+    await pass(10)
+    expect(film()).toBeUndefined()
+    unmount()
+    vi.stubGlobal('navigator', {})
+    Reflect.deleteProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback')
+    const create = vi.spyOn(document, 'createElement')
+    render(<Stage pm25={40} />)
+    await pass(10)
+    expect(canvas()).not.toBeNull()
+    expect(create).not.toHaveBeenCalledWith('video')
+  })
+
+  it('leaves the still where the device refuses to play it', async () => {
+    play.mockRejectedValue(new DOMException('to save the battery', 'NotAllowedError'))
+    const { texImage2D } = fakeGraphics()
+    render(<Stage pm25={40} />)
+    await pass(10)
+    expect(play).toHaveBeenCalled()
+    expect(canvas()).not.toBeNull()
+    expect(texImage2D.mock.calls.flat()).not.toContain(film())
   })
 })

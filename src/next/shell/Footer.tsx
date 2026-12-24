@@ -43,6 +43,12 @@ export default function Footer({ inert }: { inert: boolean }) {
                 'NOAA GEFS-Aerosols·GFS, 코페르니쿠스 CAMS(Open-Meteo 경유), OpenAQ, WashU ACAG, NASA FIRMS·Blue Marble.',
               )}
             </p>
+            <p>
+              {t(
+                'Footage of Seoul and Tokyo by FREE VIDEO HAPPY and yuki kiki, from Pexels.',
+                '서울과 도쿄 영상은 Pexels의 FREE VIDEO HAPPY와 yuki kiki.',
+              )}
+            </p>
             {/* The forecast's licence asks for this very sentence (ATTRIBUTION.md). */}
             <p lang="en">
               Generated using Copernicus Atmosphere Monitoring Service information{' '}

@@ -47,13 +47,14 @@
   border-radius: var(--nx-r-seam) var(--nx-r-panel) var(--nx-r-panel) var(--nx-r-seam);
 }
 
-/* The skyline is at the same height in all of them. */
+/* The skyline is at the same height in all of them. One that is lower down than this
+   goes a little further down, or there would be nothing left of the picture below. */
 .nx-cut-view img {
   position: absolute;
   top: 38%;
   left: var(--at);
   width: var(--wide);
-  transform: translate(calc(var(--at) * -1), calc(var(--ridge) * -100%));
+  transform: translate(calc(var(--at) * -1), calc(min(var(--ridge), 0.605) * -100%));
 }
 
 /* 24 by 9 squares, 8 of them wide. */

@@ -307,10 +307,22 @@ describe('First screen', () => {
     expect(reads()[0]).toBe('20 µg/m³인천 예보 27km 거리, 5시간 전에 계산')
   })
 
-  it('says that the scene is made by AI and is no live camera', () => {
+  it('says where the scene is from, and that it is no live camera', () => {
+    const about = () => document.querySelector('.nx-ask-side')!.textContent
     open('loading', LOADING)
-    expect(screen.getByText('AI-made scene, not a real place.')).toBeDefined()
-    expect(screen.getByText('This is not a live camera.')).toBeDefined()
+    expect(about()).toMatch(/ This is not a live camera\. Jongmyo and Bukhansan, Seoul\. Video from Pexels\.$/)
+    const film = screen.getByRole<HTMLAnchorElement>('link', { name: 'Video from Pexels' })
+    expect(film.href).toBe('https://www.pexels.com/video/31758221/')
+    cleanup()
+    const tokyo: LocationChoice = { lat: 35.68, lon: 139.65, label: 'Tokyo, JP', source: 'search' }
+    open(analysis(8), MISSING, { choice: tokyo })
+    expect(about()).toMatch(/ The skyline of Tokyo\. Video from Pexels\.$/)
+    // Without the footage the scene is another one, and says so.
+    const still = document.querySelector<HTMLImageElement>('.nx-sky img')!
+    expect(still.src).toContain('/tokyo-')
+    fireEvent.error(still)
+    expect(still.src).toContain('plain')
+    expect(about()).toMatch(/ This is not a live camera\. AI-made scene, not a real place\.$/)
   })
 })
 

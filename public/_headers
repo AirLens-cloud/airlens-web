@@ -23,7 +23,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://challenges.cloudflare.com; connect-src 'self' https://airlens.cloud https://airlens-assistant.joymin5655.workers.dev https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://challenges.cloudflare.com; connect-src 'self' https://airlens.cloud https://airlens-assistant.joymin5655.workers.dev https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com; img-src 'self' data: blob: https:; media-src 'self' https://media.airlens.cloud; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'
 
 # connect-src notes:
 #   airlens.cloud        — community API Worker proxy (src/lib/config/dataSources.ts
@@ -56,6 +56,10 @@
 # a script-execution surface, and Referrer-Policy above already limits what a
 # third-party host learns from the request; the actual load-failure/hotlink
 # case is handled by `BoundedImage`'s onError fallback, not by this policy.
+#
+# media-src: the films behind the new screens (src/next/scene/pictures.ts), from a
+# storage of our own (R2 bucket `airlens-media`). The pictures that belong to them
+# come from there too, and img-src has room for those.
 #
 # frame-src (Wave 4, blog media): the only two `<iframe>` embeds this app
 # ever renders — `youtube-nocookie.com`/`player.vimeo.com`, built exclusively

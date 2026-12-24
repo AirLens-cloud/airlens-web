@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useMotion, usePlaying } from '../lib/motion'
 import { HILLS_KM, lightLeft } from './haze'
-import { PICTURES, type PictureName } from './pictures'
+import { loseFootage, PICTURES, type PictureName } from './pictures'
 import { startScene, type Scene } from './scene'
 import type { View } from './skyState'
 import './sky.css'
@@ -19,14 +19,14 @@ interface SkyProps extends View {
  * It is covered until there is a value, and fetches nothing: on a slow connection
  * a picture would only hold the value up. Then comes a still under a veil. Where
  * the graphics allow it a moving canvas goes over both and lifts a cover of its
- * own, and the header offers to pause it.
+ * own, a film goes on from the still, and the header offers to pause it all.
  */
 export default function Sky({ picture, word, pm25, moment, cut, text, label }: SkyProps) {
   const host = useRef<HTMLDivElement>(null)
   const still = useRef<HTMLImageElement>(null)
   const scene = useRef<Scene | null>(null)
   const playing = usePlaying()
-  const { src, ridge, phoneFocus } = PICTURES[picture]
+  const { src, shape, ridge, phoneFocus } = PICTURES[picture]
 
   const [begun, setBegun] = useState(false)
   if (pm25 !== null && !begun) setBegun(true)
@@ -62,11 +62,16 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
     <div ref={host} className="nx-sky" role="img" aria-label={label}>
       <img
         ref={still}
+        // As the canvas asks for it, or it would be loaded twice.
+        crossOrigin="anonymous"
         src={begun ? src : undefined}
         alt=""
         fetchPriority="high"
         onLoad={() => setLoaded(picture)}
-        style={{ '--ridge': ridge, '--phone-focus': phoneFocus } as CSSProperties}
+        onError={() => loseFootage(picture)}
+        style={
+          { '--shape': shape, '--ridge': ridge, '--phone-focus': phoneFocus } as CSSProperties
+        }
       />
       <div
         className="nx-sky-veil"

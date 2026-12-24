@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetBlogFeedCache } from '../../api/blog'
 import { SEOUL_DEFAULT } from '../../lib/location/resolveLocation'
@@ -70,6 +70,8 @@ function open({
 const source = (name: string) =>
   screen.getByRole('heading', { level: 3, name }).closest<HTMLElement>('li')!
 const texts = (of: HTMLElement) => [...of.querySelectorAll(':scope > p')].map((p) => p.textContent)
+/** What is said under the first heading. */
+const lead = () => document.querySelector('.nx-lead')!.textContent
 const holes = () =>
   [...document.querySelectorAll('mask circle')].map((hole) =>
     ['cx', 'cy'].map((at) => Math.round(parseFloat(hole.getAttribute(at)!))),
@@ -139,15 +141,27 @@ describe('Where the number comes from', () => {
     expect(square()).toBeUndefined()
   })
 
-  it('draws the landscape of the first screen three times, and says who made it', () => {
+  it('draws the landscape of the first screen three times, and says where it is from', () => {
+    const images = () => [...document.querySelectorAll('ol img')]
+    // Without the hash that a file from outside has in its name.
     const pictures = () =>
-      [...document.querySelectorAll('ol img')].map((img) => /[\w-]+(?=\.webp)/.exec(img.getAttribute('src')!)![0])
+      images().map((img) => /([a-z-]+?)(-[0-9a-f]{8})?\.webp/.exec(img.getAttribute('src')!)![1])
     open({ readings: NEVER, posts: NEVER })
-    expect(pictures()).toEqual(['hills-cells', 'hills-far', 'hills'])
-    expect(screen.getByText(/The view is AI-made, not a real place\.$/)).toBeDefined()
+    expect(pictures()).toEqual(['seoul-cells', 'seoul-far', 'seoul'])
+    expect(lead()).toBe(
+      'One view, drawn only as well as each source knows it. Jongmyo and Bukhansan, Seoul. Video from Pexels.',
+    )
     cleanup()
     open({ readings: NEVER, posts: NEVER, city: null })
     expect(pictures()).toEqual(['plain-cells', 'plain-far', 'plain'])
+    expect(lead()).toMatch(/ AI-made scene, not a real place\.$/)
+    cleanup()
+    // One of them does not come: they are still all of one view.
+    open({ readings: NEVER, posts: NEVER, city: ['Tokyo', '도쿄'] })
+    expect(pictures()).toEqual(['tokyo-cells', 'tokyo-far', 'tokyo'])
+    fireEvent.error(images()[1])
+    expect(pictures()).toEqual(['plain-cells', 'plain-far', 'plain'])
+    expect(lead()).toMatch(/ AI-made scene, not a real place\.$/)
   })
 
   it('reads the same in Korean', async () => {
@@ -159,7 +173,7 @@ describe('Where the number comes from', () => {
         '20~42\u00a0µg/m³입니다. 지점이 없는 자리에는 잰 값이 없습니다. 맨 위의 두 값에는 섞지 않습니다.',
       'OpenAQ, 10시간 전',
     ])
-    expect(screen.getByText(/풍경은 AI로 만든 장면이며 실제 장소가 아닙니다\.$/)).toBeDefined()
+    expect(lead()).toBe('한 풍경을 세 가지 자료가 아는 만큼만 그렸습니다. 서울 종묘와 북한산. Pexels 영상.')
   })
 
   it('has words for one station, and for a place without a name', async () => {

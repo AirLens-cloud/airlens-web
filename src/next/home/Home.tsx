@@ -5,7 +5,8 @@ import { useT } from '../lib/lang'
 import { askAbout } from '../lib/place'
 import { useAir } from '../lib/useAir'
 import Place from '../place/Place'
-import { pictureFor } from '../scene/pictures'
+import Credit from '../scene/Credit'
+import { usePicture } from '../scene/pictures'
 import Sky from '../scene/Sky'
 import Boundary from '../shell/Boundary'
 import Day from './Day'
@@ -43,6 +44,7 @@ export default function Home() {
   const question = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const [before, city, after] = askAbout(location)
+  const picture = usePicture(city?.[0])
   // The "이" of "서울이 보이나요?" stays on the line of the name.
   const [particle] = /^\S*/.exec(t(...after))!
 
@@ -53,7 +55,7 @@ export default function Home() {
           <div className="nx-view">
             {location && (
               <Sky
-                picture={pictureFor(city?.[0])}
+                picture={picture}
                 word={city ? t(...city) : t('Here', '여기')}
                 pm25={pm25}
                 moment={moment}
@@ -106,7 +108,7 @@ export default function Home() {
             <p className="nx-ask-side">
               <span>{t('The haze follows the value you pick below.', '뿌연 정도는 아래에서 고른 값을 따릅니다.')}</span>{' '}
               <span>{t('This is not a live camera.', '실시간 카메라가 아닙니다.')}</span>{' '}
-              <span>{t('AI-made scene, not a real place.', 'AI로 만든 장면이며 실제 장소가 아닙니다.')}</span>
+              <span><Credit picture={picture} /></span>
             </p>
           </div>
           <div className="nx-value">

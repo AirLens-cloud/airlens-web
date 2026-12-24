@@ -3,17 +3,28 @@ import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { MODEL_NAMES, writeAge, writeFromTo, writeValue, type Estimate } from '../lib/air'
 import { useLang, useT, type Both } from '../lib/lang'
 import { REACH_KM, stationsNear, useReadings, type Nearby } from '../lib/readings'
-import { pictureFor, PICTURES, type PictureName } from '../scene/pictures'
+import Credit from '../scene/Credit'
+import { loseFootage, media, PICTURES, usePicture, type PictureName } from '../scene/pictures'
 import hillsCells from './pictures/hills-cells.webp'
 import hillsFar from './pictures/hills-far.webp'
 import plainCells from './pictures/plain-cells.webp'
 import plainFar from './pictures/plain-far.webp'
 
 /** The part of each landscape that is seen here, as 24 by 9 squares of one colour. */
-const CELLS: Record<PictureName, string> = { hills: hillsCells, plain: plainCells }
+const CELLS: Record<PictureName, string> = {
+  seoul: media('seoul-cells-4885b76c.webp'),
+  tokyo: media('tokyo-cells-99a06462.webp'),
+  hills: hillsCells,
+  plain: plainCells,
+}
 
 /** The middle of each landscape, more and more blurred from left to right. */
-const FAR: Record<PictureName, string> = { hills: hillsFar, plain: plainFar }
+const FAR: Record<PictureName, string> = {
+  seoul: media('seoul-far-958189c8.webp'),
+  tokyo: media('tokyo-far-d6b21884.webp'),
+  hills: hillsFar,
+  plain: plainFar,
+}
 
 /** What the stations near the place read, or why there is nothing to say. */
 function aboutStations(near: Nearby[] | 'loading' | 'failed', city: Both | null): Both {
@@ -56,22 +67,28 @@ export default function Sources({ location, city, analysis, now }: SourcesProps)
   const near = typeof readings === 'string' ? readings : stationsNear(readings, location)
   const stations = typeof near === 'string' ? [] : near
 
-  const picture = pictureFor(city?.[0])
+  const picture = usePicture(city?.[0])
   const { src, ridge } = PICTURES[picture]
+  const loading = {
+    // As the first screen asks for it, or it would be loaded twice.
+    crossOrigin: 'anonymous',
+    onError: () => void loseFootage(picture),
+  } as const
 
   return (
     <section className="nx-wrap nx-section">
       <h2>{t('Where the number comes from', '이 숫자는 어디서 오나')}</h2>
       <p className="nx-lead">
         {t(
-          'One view, drawn only as well as each source knows it. The view is AI-made, not a real place.',
-          '한 풍경을 세 가지 자료가 아는 만큼만 그렸습니다. 풍경은 AI로 만든 장면이며 실제 장소가 아닙니다.',
-        )}
+          'One view, drawn only as well as each source knows it.',
+          '한 풍경을 세 가지 자료가 아는 만큼만 그렸습니다.',
+        )}{' '}
+        <Credit picture={picture} />
       </p>
       <ol className="nx-cut" style={{ '--ridge': ridge } as CSSProperties}>
         <li>
           <div className="nx-cut-view" aria-hidden="true">
-            <img className="nx-cells" src={CELLS[picture]} alt="" />
+            <img className="nx-cells" src={CELLS[picture]} alt="" {...loading} />
             {analysis && <b>{writeValue(analysis.pm25)}</b>}
           </div>
           <h3>{t(...MODEL_NAMES.analysis)}</h3>
@@ -85,7 +102,7 @@ export default function Sources({ location, city, analysis, now }: SourcesProps)
         </li>
         <li>
           <div className="nx-cut-view nx-cut-far" aria-hidden="true">
-            <img src={FAR[picture]} alt="" />
+            <img src={FAR[picture]} alt="" {...loading} />
             <p>
               <span>{t('now', '지금')}</span>
               <span>{t('tomorrow', '내일')}</span>
@@ -102,7 +119,7 @@ export default function Sources({ location, city, analysis, now }: SourcesProps)
         </li>
         <li>
           <div className="nx-cut-view" aria-hidden="true">
-            <img src={src} alt="" />
+            <img src={src} alt="" {...loading} />
             <svg>
               <mask id="nx-stations">
                 <rect width="100%" height="100%" fill="#fff" />

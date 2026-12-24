@@ -1,6 +1,10 @@
+import { act, renderHook } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { CITY_ALIASES } from '../../lib/cityAliases'
-import { HILLY, pictureFor } from './pictures'
+import { HILLY, loseFootage, media, usePicture } from './pictures'
+
+const pictureOf = (city?: string) => renderHook(() => usePicture(city)).result.current
 
 it('knows its hilly cities by the names the forecast uses', () => {
   // Under any other name a city would get the plain without a word.
@@ -8,9 +12,28 @@ it('knows its hilly cities by the names the forecast uses', () => {
 })
 
 it.each([
-  ['Seoul', 'hills'],
-  ['Tokyo', 'plain'],
+  ['Seoul', 'seoul'],
+  ['Tokyo', 'tokyo'],
+  ['Busan', 'hills'],
+  ['Paris', 'plain'],
   [undefined, 'plain'],
-])('gives %s the %s', (city, picture) => {
-  expect(pictureFor(city)).toBe(picture)
+])('gives %s the view of %s', (city, picture) => {
+  expect(pictureOf(city)).toBe(picture)
+})
+
+it('has another view for a city whose footage did not come, and only for that one', () => {
+  const { result } = renderHook(() => usePicture('Seoul'))
+  act(() => void loseFootage('seoul'))
+  expect(result.current).toBe('hills')
+  expect(pictureOf('Tokyo')).toBe('tokyo')
+  expect(loseFootage('tokyo')).toBe(true)
+  expect(pictureOf('Tokyo')).toBe('plain')
+  // Nothing stands in for a view that is ours.
+  expect(loseFootage('hills')).toBe(false)
+  expect(pictureOf('Busan')).toBe('hills')
+})
+
+it('has its films from where the site lets browsers load them', () => {
+  const rules = readFileSync('public/_headers', 'utf8')
+  expect(rules).toContain(` media-src 'self' ${new URL(media('')).origin};`)
 })

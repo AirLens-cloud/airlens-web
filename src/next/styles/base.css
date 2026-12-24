@@ -59,6 +59,11 @@ a {
   text-underline-offset: 0.2em;
 }
 
+/* In a line of text a link is still 24px high for a finger. The lines stay where they are. */
+p a {
+  padding-block: 4px;
+}
+
 ul {
   padding: 0;
   list-style: none;

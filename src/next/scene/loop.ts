@@ -6,10 +6,15 @@ const DRIFT_FRAME = 30
 
 /**
  * Calls `frame` with the seconds since the last one for as long as there is
- * something to do and `element` is on the screen. `kick` starts it again.
+ * something to do and `element` is on the screen. `kick` starts it again, and
+ * `onSeen` hears when the element comes and goes.
  * A hidden tab needs no care of its own: the browser gives it no frames.
  */
-export function startLoop(element: Element, frame: (dt: number) => Pace) {
+export function startLoop(
+  element: Element,
+  frame: (dt: number) => Pace,
+  onSeen?: (onScreen: boolean) => void,
+) {
   let onScreen = true
   let pace: Pace = 'still'
   let last = 0
@@ -35,6 +40,7 @@ export function startLoop(element: Element, frame: (dt: number) => Pace) {
   const observer = new IntersectionObserver((entries) => {
     onScreen = entries[entries.length - 1].isIntersecting
     if (onScreen) kick()
+    onSeen?.(onScreen)
   })
   observer.observe(element)
 

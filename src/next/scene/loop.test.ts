@@ -76,6 +76,15 @@ describe('startLoop', () => {
     expect(frame.mock.calls).toEqual([[0.05]])
   })
 
+  it('tells when its element leaves the screen, and when it is back', () => {
+    const onSeen = vi.fn()
+    startLoop(document.body, () => 'still', onSeen)
+    setOnScreen(false)
+    expect(onSeen).toHaveBeenLastCalledWith(false)
+    setOnScreen(true)
+    expect(onSeen).toHaveBeenLastCalledWith(true)
+  })
+
   it('is over once stopped, whatever still kicks it', () => {
     const frame = vi.fn((): Pace => 'moving')
     const loop = startLoop(document.body, frame)

@@ -4,7 +4,7 @@ import { useDrag } from '../lib/drag'
 import { useT, type Both } from '../lib/lang'
 import { usePlaying } from '../lib/motion'
 import { HILLS_KM, lightLeft } from '../scene/haze'
-import { pictureFor } from '../scene/pictures'
+import type { PictureName } from '../scene/pictures'
 import Sky from '../scene/Sky'
 
 /** The bars are drawn against at least this much, or clean air would look like a peak. */
@@ -27,6 +27,7 @@ interface SlicesProps {
   at: number
   onOpen: (at: number) => void
   city: Both | null
+  picture: PictureName
   /** Tells one place from another. */
   place: string
   /** What someone who cannot see the picture is told. */
@@ -48,7 +49,16 @@ function writeSpan(from: number | undefined, to: number): Both {
 }
 
 /** One view cut into hours: point at one, drag along them, or use the arrow keys. */
-export default function Slices({ slices, at, onOpen, city, place, label, children }: SlicesProps) {
+export default function Slices({
+  slices,
+  at,
+  onOpen,
+  city,
+  picture,
+  place,
+  label,
+  children,
+}: SlicesProps) {
   const t = useT()
   const playing = usePlaying()
   const room = useRef<HTMLDivElement>(null)
@@ -104,7 +114,7 @@ export default function Slices({ slices, at, onOpen, city, place, label, childre
       >
         <div className="nx-slices-view">
           <Sky
-            picture={pictureFor(city?.[0])}
+            picture={picture}
             word={city ? t(...city) : t('Here', '여기')}
             pm25={open?.pm25 ?? null}
             // A new one every time: the slices have moved, and a scene that stands
