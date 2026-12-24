@@ -21,13 +21,16 @@ const rank = ({ name }: WeatherCity) => {
   return at < 0 ? LARGEST.length : at
 }
 
-const loadCities = async () => (await loadCityCatalog()).sort((a, b) => rank(a) - rank(b))
+const loadCities = () =>
+  loadCityCatalog().then(
+    (cities) => cities.sort((a, b) => rank(a) - rank(b)),
+    // The map does without them.
+    () => [],
+  )
 
-const NONE: WeatherCity[] = []
-
-/** None until they are in, or if they do not come: the map does without them. */
+/** `null` until it is known whether they come. */
 export const useCities = () =>
-  useCachedResource<WeatherCity[]>('cities', loadCities, FEED_CACHE_TTL_MS, NONE)
+  useCachedResource<WeatherCity[] | null>('cities', loadCities, FEED_CACHE_TTL_MS, null)
 
 /** The one that the reader is in. Its value is read where they are, as on every screen: that
     can be the next cell. */

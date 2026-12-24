@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { brightnessOf, covering, HAZE, hazeOver, makeSpots, SPOTS } from './shader'
+import { blend, brightnessOf, covering, HAZE, hazeOver, makeSpots, SPOTS } from './shader'
 
 it('tells the levels apart by how much of the ground they cover', () => {
   expect(covering(0)).toBe(0)
@@ -15,6 +15,13 @@ it('covers all of it where there is no value, and only there', () => {
   expect(covering(null)).toBe(1)
   // The shader tells the two apart in half precision, which has steps of 0.0005 here.
   expect(covering(2000)).toBeLessThan(0.9995)
+})
+
+it('goes from one air to another, but never through what is not known', () => {
+  const [from, to] = [Float32Array.of(0, 0.5, 1, 0.25, 1), Float32Array.of(0.5, 0, 0.5, 1, 1)]
+  expect([...blend(from, to, 0)]).toEqual([0, 0.5, 1, 1, 1])
+  expect([...blend(from, to, 0.5)]).toEqual([0.25, 0.25, 1, 1, 1])
+  expect([...blend(from, to, 1)]).toEqual([...to])
 })
 
 describe('the haze as a colour for a page', () => {

@@ -14,6 +14,13 @@ const DEPTH_KM = 5
 export const covering = (pm25: number | null) =>
   pm25 === null ? 1 : Math.min(1 - lightLeft(pm25, DEPTH_KM), 0.999)
 
+/** From one of these to another. Where one of the two has no value the ground is covered all
+    the way: what is in between would pass for a value. */
+export const blend = (from: Float32Array, to: Float32Array, way: number) =>
+  way === 1
+    ? to
+    : to.map((end, i) => (end === 1 || from[i] === 1 ? 1 : from[i] + (end - from[i]) * way))
+
 /** The haze, and what the worst of it still sends back: that is a little brown, for white
     has nothing left to say how bad it is. */
 const AIR = [0.845, 0.872, 0.882]
@@ -84,7 +91,7 @@ out vec4 color;
 
 uniform sampler2D uGround;
 uniform highp sampler2D uAir;          // low by default, which could take 0.999 for 1
-uniform sampler2D uLines;              // red: a border. Green: the country of the place
+uniform sampler2D uLines;              // red: a border. Green: the country of the place. Blue: fire
 uniform sampler2D uSpots;
 uniform highp sampler2D uWind;         // m/s to the east and to the north
 uniform float uBreeze, uTime;          // 0 to 1, and in times that a streak lasts
@@ -97,6 +104,7 @@ uniform float uCover;
 const float PI = 3.14159265;
 const vec3 AIR = vec3(${AIR});
 const vec3 INK = vec3(.075, .13, .17);
+const vec3 FIRE = vec3(1., .36, 0.);   // --nx-mark
 
 /* Between the middle two of four values in a row. It is round there (Catmull-Rom), but never
    beyond the two: next to thick smoke the ground would look clearer than all around it is. */
@@ -178,7 +186,8 @@ void main() {
 
   // Lines are light on dark ground and dark on haze.
   vec3 around = mix(mix(textureLod(uGround, onPicture, 5.).rgb, air, share), AIR, cover);
-  vec3 ink = mix(vec3(1), INK, smoothstep(.36, .52, dot(around, vec3(.3, .6, .1))));
-  vec2 line = texture(uLines, uv).rg;
-  color = vec4(mix(view, ink, max(line.r * .46, line.g)), 1);
+  float bright = smoothstep(.36, .52, dot(around, vec3(.3, .6, .1)));
+  vec3 line = texture(uLines, uv).rgb;
+  view = mix(view, mix(vec3(1), INK, bright), max(line.r * .46, line.g));
+  color = vec4(mix(view, FIRE * (1. - .3 * bright), line.b), 1);
 }`

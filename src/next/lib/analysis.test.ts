@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearResourceCache } from '../../lib/resourceCache'
-import { fetchAnalysis, useAnalysis, valueAt, type Frame } from './analysis'
+import { fetchAnalysis, readFrames, useAnalysis, valueAt, type Frame } from './analysis'
 
 /** Two rows from 60°S on, a value every 90 degrees from the 180th meridian on. */
 const HEAD = {
@@ -18,7 +18,7 @@ const HEAD = {
 }
 const LINE = { frame: 1, base: null, steps: [12, 3, -16, 21, 0, 5, 380, -400] }
 
-const file = (head: object, line: object) => `${JSON.stringify(head)}\n${JSON.stringify(line)}\n`
+const file = (...lines: object[]) => lines.map((line) => `${JSON.stringify(line)}\n`).join('')
 const answer = (...given: Parameters<typeof file>) =>
   vi.stubGlobal('fetch', vi.fn(async () => new Response(file(...given))))
 
@@ -35,6 +35,7 @@ it('adds up the steps to tenths, and keeps the cells without a value apart', asy
   answer(HEAD, LINE)
   expect(await fetchAnalysis()).toEqual({
     ms: Date.parse('2026-12-23T18:00:00Z'),
+    lead: 0,
     south: -60,
     west: -180,
     size: 90,
@@ -77,6 +78,42 @@ it('says that neither could be loaded', async () => {
   expect(await fetchAnalysis()).toBe('failed')
 })
 
+describe('a file of more than one time', () => {
+  const NEXT = { frame: 0, base: 1, steps: [1, 0, 5, 0, -20, 0, 0, 5] }
+
+  it('goes on from the time that a line names', async () => {
+    answer(HEAD, LINE, NEXT)
+    const frames = await readFrames('/pack', { priority: 'low' })
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/pack', { priority: 'low' })
+    expect(frames).toEqual([
+      expect.objectContaining({ ms: Date.parse('2026-12-23T18:00:00Z'), lead: 0 }),
+      expect.objectContaining({ ms: Date.parse('2026-12-23T15:00:00Z'), lead: 3 }),
+    ])
+    expect(frames[1].tenths).toEqual(Int16Array.of(13, 15, 4, 20, 0, 25, 405, 10))
+  })
+
+  it('leaves the page its turn between two of them', async () => {
+    answer(HEAD, LINE, NEXT)
+    const turns: number[] = []
+    const parse = vi.spyOn(JSON, 'parse')
+    setTimeout(() => turns.push(parse.mock.calls.length))
+    await readFrames('/pack', {})
+    // The first line says what the others are.
+    expect(turns).toEqual([2])
+    expect(parse).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([
+    ['is broken off', `${file(HEAD, LINE)}{"frame":0,"ba`, /JSON/],
+    ['has no time at all', file(HEAD), 'no times'],
+    ['leaves out what a line goes on from', file(HEAD, NEXT), 'not all of a time'],
+    ['has a time with a part of its cells', file(HEAD, LINE, { ...NEXT, steps: [1] }), 'not all of a time'],
+  ])('is not read when it %s, and says why', async (_, text, why) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(text)))
+    await expect(readFrames('/pack', {})).rejects.toThrow(why)
+  })
+})
+
 it('is asked for once, however many parts of a page read it', async () => {
   clearResourceCache()
   answer(HEAD, LINE)
@@ -90,6 +127,7 @@ it('is asked for once, however many parts of a page read it', async () => {
 it('finds the cell that a place lies in, all around the world', async () => {
   const frame: Frame = {
     ms: 0,
+    lead: 0,
     south: -60,
     west: -180,
     size: 1,

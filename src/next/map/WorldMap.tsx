@@ -3,6 +3,7 @@ import { useNow } from '../../hooks/useNow'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import type { WeatherCity } from '../../lib/cityCatalog'
 import { logger } from '../../lib/logger'
+import { staleAt } from '../../lib/reading/resolvePrimaryReading'
 import {
   analysisAt,
   HOUR_MS,
@@ -10,25 +11,30 @@ import {
   LEVEL_NAMES,
   MODEL_NAMES,
   OFF,
-  OFF_SCALE,
   OLD,
   writeAge,
   writeDoubt,
   writeValue,
+  type Estimate,
+  type Silence,
 } from '../lib/air'
-import { useAnalysis, type Spot } from '../lib/analysis'
-import { useLang, useT, type Both } from '../lib/lang'
+import { useAnalysis, type Frame, type Spot } from '../lib/analysis'
+import { useLang, useT, type Both, type Lang } from '../lib/lang'
 import { useMotion, usePlaying } from '../lib/motion'
-import { cityName, cityOf, spotName, valueIn, withCountry } from '../lib/place'
+import { cityName, cityOf, spotName, valueIn, withCountry, zoneAt } from '../lib/place'
+import { zoneOf } from '../lib/zone'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
 import { href } from '../routes'
 import { ownOf, useCities } from './cities'
 import Clearest from './Clearest'
+import FiresButton from './FiresButton'
 import { startGround, type Ground } from './ground'
+import Hours from './Hours'
 import { loadLands } from './lands'
 import Legend from './Legend'
 import type { Name } from './names'
+import { loadHours, useHours } from './useHours'
 import { loadWind, type Wind } from './wind'
 import './map.css'
 
@@ -58,12 +64,36 @@ const ELSEWHERE: Both = [
 /** A wind from longer before or after the air was not the one that blew (hours). */
 const SAME_WEATHER = 12
 
+const NO_CITIES: WeatherCity[] = []
+
 /** Stands where the level would. The map still has the rest of the world. */
 const NO_VALUE = {
   loading: ['Loading the value…', '값을 불러오는 중입니다…'],
-  'beyond-scale': OFF_SCALE,
+  // The line below says whether it is an analysis or a forecast.
+  'beyond-scale': [
+    'The value is off the top of our scale. Check a local source before you go out.',
+    '값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
+  ],
   'too-far': ['The model does not reach this far.', '모델이 계산하지 않는 곳입니다.'],
 } satisfies Record<string, Both>
+
+/** What the value is from: "Model analysis, 5 hours ago". */
+function writeFrom({ ms, lead }: Pick<Frame, 'ms' | 'lead'>, now: number, lang: Lang): Both {
+  const ago = writeAge(now - ms + lead * HOUR_MS, lang)
+  const [en, ko] = MODEL_NAMES.analysis
+  return lead > 0
+    ? [`Model forecast, from the analysis ${ago}`, `모델 예보, ${ago} 분석에서 계산`]
+    : [`${en}, ${ago}`, `${ko}, ${ago}`]
+}
+
+/** What stands where the number does. */
+function numberOf(said: Estimate | Silence): string {
+  const value = known(said)
+  return value ? writeValue(value.pm25) : '–'
+}
+
+/** How wide that is, in digits. */
+const widthOf = (number: string) => number.replace('.', '').length + (number.includes('.') ? 0.5 : 0)
 
 /**
  * The world as far as its ground can be seen: a satellite picture with as much haze over
@@ -77,9 +107,17 @@ export default function WorldMap() {
   const playing = usePlaying()
   const { location, choice, selectCity } = useResolvedLocation()
   const city = location && cityOf(location)
-  const frame = useAnalysis()
 
-  const cities = useCities()
+  const section = useRef<HTMLElement>(null)
+  const world = useRef<HTMLDivElement>(null)
+  const loaded = useAnalysis()
+  const [others, setOthers] = useState<Frame[] | 'loading' | 'failed'>('loading')
+  const { hours, newest, at, running, pick, toggle } = useHours(loaded, others, section)
+  /** What the map and the panel show. */
+  const frame = hours[at] ?? newest
+
+  const catalog = useCities()
+  const cities = catalog ?? NO_CITIES
   const own = ownOf(cities, location)
 
   // A place pressed on the map goes before the reader's own, until they ask for one. A press
@@ -91,25 +129,36 @@ export default function WorldMap() {
     press(null)
   }
   const spot = pressed ?? location
-  const said = frame === 'failed' ? frame : spot ? analysisAt(frame, spot, now) : 'loading'
+  /** What the model says of it at each of the hours. */
+  const along = spot ? hours.map((hour) => analysisAt(hour, spot, now)) : []
+  const said = newest === 'failed' ? newest : (along[at] ?? 'loading')
   const value = known(said)
+  const widest = along.map(numberOf).reduce((a, b) => (widthOf(b) > widthOf(a) ? b : a), '')
 
-  const world = useRef<HTMLDivElement>(null)
+  // The slider tells of another hour itself: what that changes here is not called out too.
+  const [last, setLast] = useState({ spot, newest, frame, quiet: false })
+  if (last.spot !== spot || last.frame !== frame) {
+    setLast({ spot, newest, frame, quiet: last.spot === spot && last.newest === newest })
+  }
+
   const panel = useRef<HTMLDivElement>(null)
-  const zoomer = useRef<HTMLDivElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
+  const note = useRef<HTMLParagraphElement>(null)
   const legend = useRef<HTMLOListElement>(null)
   const ground = useRef<Ground | null>(null)
   const [ends, setEnds] = useState({ near: false, far: false })
+  const [opened, setOpened] = useState(false)
   const [plain, setPlain] = useState(false)
   const [wind, setWind] = useState<Wind | 'loading' | 'failed'>('loading')
 
   // Not before the values are in: on a slow connection the picture would hold them up.
-  const begun = typeof frame !== 'string'
+  const begun = typeof newest !== 'string'
   useEffect(() => {
     if (!begun) return
-    const over = [zoomer.current!, legend.current!]
+    const over = [tools.current!, note.current!, legend.current!]
     const started = startGround(world.current!, panel.current!, over, {
       onEnds: setEnds,
+      onOpen: () => setOpened(true),
       onPlain: () => setPlain(true),
       onPick: (spot, country) => press({ ...spot, country }),
       onCity: (city) => press({ lat: city.lat, lon: city.lon, city }),
@@ -126,11 +175,22 @@ export default function WorldMap() {
     }
   }, [begun])
 
+  // The most to load, for what the map can do without at first.
+  useEffect(() => {
+    if (!opened) return
+    loadHours().then(setOthers, (error) => {
+      logger.warn('other hours unavailable:', error)
+      setOthers('failed')
+    })
+  }, [opened])
+
   // Below the effect that starts the ground, so that they find it.
   useEffect(() => ground.current?.play(playing), [begun, playing])
   useEffect(() => {
-    if (begun) ground.current?.show(frame)
+    if (typeof frame !== 'string') ground.current?.show(frame)
   }, [begun, frame])
+  const [fires, setFires] = useState<Spot[]>([])
+  useEffect(() => ground.current?.burn(fires), [begun, fires])
   const { lat, lon } = location ?? {}
   useEffect(() => {
     if (pressed) ground.current?.mark(pressed)
@@ -138,14 +198,13 @@ export default function WorldMap() {
     // With `choice`: the same city can be asked for again.
   }, [begun, lat, lon, pressed, choice])
 
-  const windy =
-    begun && typeof wind !== 'string' && Math.abs(wind.ms - frame.ms) <= SAME_WEATHER * HOUR_MS
-  useEffect(() => {
-    if (windy) ground.current?.blow(wind)
-  }, [windy, wind])
-  const calm = wind !== 'loading' && !windy
-  // There is something for the header's button to pause.
-  const drifts = windy && !plain
+  const windAt = ({ ms }: Frame) =>
+    typeof wind !== 'string' && Math.abs(wind.ms - ms) <= SAME_WEATHER * HOUR_MS ? wind : null
+  const blows = typeof frame === 'string' ? null : windAt(frame)
+  useEffect(() => ground.current?.blow(blows), [begun, blows])
+  const calm = wind !== 'loading' && !blows
+  // There is something for the header's button to pause, now or at another hour.
+  const drifts = hours.some(windAt) && !plain
   useEffect(() => {
     useMotion.setState({ onScreen: drifts })
     return () => useMotion.setState({ onScreen: false })
@@ -189,7 +248,7 @@ export default function WorldMap() {
     </button>
   )
 
-  const hazy = frame !== 'failed' && !plain
+  const hazy = newest !== 'failed' && !plain
   const seen = plain
     ? t('A world map with the borders of the countries.', '나라 경계를 그린 세계 지도.')
     : t('A world map, hazier where there is more PM2.5.', 'PM2.5가 많은 곳일수록 뿌연 세계 지도.')
@@ -213,6 +272,19 @@ export default function WorldMap() {
         : t('Today where you are', '지금 있는 곳의 오늘')}
     </a>
   )
+  // The hours ahead of an old analysis were still to come when it was made.
+  const allOld = begun && staleAt(false, now - newest.ms)
+  const write = (from: Both, isOld: boolean) =>
+    [`${t(...from)}.`, isOld && t(...OLD), t(...writeDoubt({}))].filter(Boolean).join(' ')
+  const from = typeof frame === 'string' ? MODEL_NAMES.analysis : writeFrom(frame, now, lang)
+  const about = write(from, value !== null && (allOld || value.stale))
+  /** The longest that this can be at any of the hours. */
+  const longest = write(
+    writeFrom({ ms: now, lead: 12 }, now, lang),
+    allOld || along.some((said) => known(said)?.stale),
+  )
+  /** The same of what stands in place of a level. */
+  const longestLevel = along.includes('beyond-scale') ? t(...NO_VALUE['beyond-scale']) : ''
   const back = () => {
     press(null)
     // The button goes away, and the keyboard would be left nowhere.
@@ -221,14 +293,14 @@ export default function WorldMap() {
 
   return (
     <>
-      <section className="nx-map">
+      <section ref={section} className="nx-map">
         <div className="nx-wrap nx-map-head">
           <h1>{t('How much ground can you see?', '땅이 얼마나 보이나요?')}</h1>
           <p>
             {/* The longest sentence holds the room for all of them: the map stays where it is. */}
-            <span className="nx-map-said" data-longest={t(...STREAKED)}>
+            <span className="nx-map-steady" data-longest={t(...STREAKED)}>
               <span>
-                {t(...(plain ? PLAIN : frame === 'failed' ? COVERED : calm ? HAZE : STREAKED))}
+                {t(...(plain ? PLAIN : newest === 'failed' ? COVERED : calm ? HAZE : STREAKED))}
               </span>
             </span>{' '}
             <span>NOAA GEFS-Aerosols, NASA Blue Marble</span>
@@ -247,63 +319,88 @@ export default function WorldMap() {
           {hazy && <Legend ref={legend} />}
         </div>
         <div className="nx-map-over">
-          <div ref={zoomer} className="nx-map-zoom">
-            {zoom(1 / 1.8, ['Zoom out', '축소'], 'M2.5 8h11', ends.far)}
-            {zoom(1.8, ['Zoom in', '확대'], 'M2.5 8h11M8 2.5v11', ends.near)}
+          <div ref={tools} className="nx-map-tools">
+            <FiresButton ready={begun} note={note} onSpots={setFires} />
+            <div className="nx-map-zoom">
+              {zoom(1 / 1.8, ['Zoom out', '축소'], 'M2.5 8h11', ends.far)}
+              {zoom(1.8, ['Zoom in', '확대'], 'M2.5 8h11M8 2.5v11', ends.near)}
+            </div>
           </div>
           <div ref={panel} className="nx-map-panel">
             {said === 'failed' ? (
               <Lost said={{ analysis: said }} city={city} />
             ) : (
-              // As many lines while it loads, so that the panel stays as it is.
-              <div className="nx-map-here" aria-live="polite">
-                <h2>
-                  {t(
-                    ...(pressed && !spotted
-                      ? valueIn(spotName(pressed, pressed.country), 'at')
-                      : valueIn(spotted ?? city)),
-                  )}
-                </h2>
-                <p className="nx-value-number">
-                  <b>{value ? writeValue(value.pm25) : '–'}</b> µg/m³
-                </p>
-                <p className="nx-level" data-level={value?.tier}>
-                  {t(...(typeof said === 'string' ? NO_VALUE[said] : LEVEL_NAMES[said.tier]))}
-                </p>
-                <p className="nx-map-about">
-                  {t(...MODEL_NAMES.analysis)}
-                  {begun && `, ${writeAge(now - frame.ms, lang)}`}. {value?.stale && `${t(...OLD)} `}
-                  {t(...writeDoubt({}))}
-                </p>
-                <div className="nx-map-links">
-                  {pressed ? (
-                    <>
-                      {pressed.city &&
-                        today(cityName(pressed.city.name), () => selectCity(pressed.city!))}
-                      <button type="button" onClick={back}>
-                        {city
-                          ? t(`Back to ${city[0]}`, `${city[1]} 다시 보기`)
-                          : t('Back to where you are', '지금 있는 곳 다시 보기')}
-                      </button>
-                    </>
-                  ) : (
-                    today(city)
-                  )}
+              <>
+                {/* As much room while it loads and at every hour, so that the panel stays as it is. */}
+                <div className="nx-map-here" aria-live={last.quiet ? 'off' : 'polite'}>
+                  <h2>
+                    {t(
+                      ...(pressed && !spotted
+                        ? valueIn(spotName(pressed, pressed.country), 'at')
+                        : valueIn(spotted ?? city)),
+                    )}
+                  </h2>
+                  <p className="nx-value-number">
+                    <b>{numberOf(said)}</b> µg/m³
+                    <span aria-hidden="true">
+                      <b>{widest}</b> µg/m³
+                    </span>
+                  </p>
+                  <p className="nx-level" data-level={value?.tier}>
+                    <span className="nx-map-steady" data-longest={longestLevel}>
+                      <span>
+                        {t(...(typeof said === 'string' ? NO_VALUE[said] : LEVEL_NAMES[said.tier]))}
+                      </span>
+                    </span>
+                  </p>
+                  <p className="nx-map-about nx-map-steady" data-longest={longest}>
+                    <span>{about}</span>
+                  </p>
+                  <div className="nx-map-links">
+                    {pressed ? (
+                      <>
+                        {pressed.city &&
+                          today(cityName(pressed.city.name), () => selectCity(pressed.city!))}
+                        <button type="button" onClick={back}>
+                          {city
+                            ? t(`Back to ${city[0]}`, `${city[1]} 다시 보기`)
+                            : t('Back to where you are', '지금 있는 곳 다시 보기')}
+                        </button>
+                      </>
+                    ) : (
+                      today(city)
+                    )}
+                  </div>
                 </div>
-              </div>
+                <Hours
+                  hours={hours}
+                  at={at}
+                  along={along}
+                  others={typeof others === 'string' ? others : 'here'}
+                  city={pressed ? pressed.city && cityName(pressed.city.name) : city}
+                  timeZone={
+                    pressed
+                      ? pressed.city && zoneOf(pressed.city.name, pressed.city.countryCode)
+                      : location && zoneAt(location)
+                  }
+                  running={running}
+                  onToggle={toggle}
+                  onPick={pick}
+                />
+              </>
             )}
             <div className="nx-map-side">
               <Place
                 elsewhere={pressed ? ELSEWHERE : undefined}
                 // Without values there is no map to press.
-                label={frame === 'failed' ? undefined : FIND}
+                label={newest === 'failed' ? undefined : FIND}
               />
               {hazy && <Legend />}
             </div>
           </div>
         </div>
       </section>
-      {begun && <Clearest frame={frame} cities={cities} drifts={drifts} />}
+      {begun && <Clearest frame={newest} cities={catalog} drifts={drifts} />}
     </>
   )
 }

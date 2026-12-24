@@ -42,6 +42,7 @@ describe('analysisAt', () => {
   /** The same value everywhere. */
   const frame = (pm25: number, age = 5): Frame => ({
     ms: NOW - age * HOUR,
+    lead: 0,
     south: -90,
     west: -180,
     size: 90,

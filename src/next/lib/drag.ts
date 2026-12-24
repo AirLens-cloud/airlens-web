@@ -3,6 +3,13 @@ import { useRef, type MouseEvent, type PointerEvent } from 'react'
 /** A finger that moves sideways by this much is dragging (px). */
 const DRAG = 6
 
+/** Which of the parts of an element is here. They lie side by side and are as wide as each
+    other. A hand that has gone past an end stays with the part there. */
+export function partAt(element: Element, x: number, parts: number): number {
+  const { left, width } = element.getBoundingClientRect()
+  return Math.min(parts - 1, Math.max(0, Math.floor(((x - left) / width) * parts)))
+}
+
 /** For something that is pressed, or dragged along sideways: `go` is told where. */
 export function useDrag(go: (event: MouseEvent) => void) {
   /** The press that is under way. A finger may be about to scroll the page. */

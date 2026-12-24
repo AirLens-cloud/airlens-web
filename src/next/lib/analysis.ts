@@ -1,4 +1,4 @@
-/** The newest analysis of the model: its PM2.5 over the whole world at one time. */
+/** The PM2.5 of the model over the whole world: its newest analysis, or a file of many times. */
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { HF_LIVE_BASE } from '../../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
@@ -22,6 +22,8 @@ export interface Spot {
 /** The values of everywhere at one time. */
 export interface Frame {
   ms: number
+  /** How many hours before that the model began. Without any, these are its analysis. */
+  lead: number
   /** The middle of the first cell, and how far it is to the next one (degrees). */
   south: number
   west: number
@@ -47,33 +49,46 @@ interface Line {
   steps: number[]
 }
 
-async function read(source: string): Promise<Frame> {
-  const response = await fetch(source, { signal: AbortSignal.timeout(5000) })
+/** The times that a file holds, in its order. */
+export async function readFrames(source: string, request: RequestInit): Promise<Frame[]> {
+  const response = await fetch(source, request)
   if (!response.ok) throw new Error(`status ${response.status}`)
-  const [first, second] = (await response.text()).split('\n')
+  const [first, ...lines] = (await response.text()).trimEnd().split('\n')
+  if (lines.length === 0) throw new Error('no times')
   const { latMin, lonMin, dLat, nLat, nLon, frames } = JSON.parse(first) as Head
-  const { frame, base, steps } = JSON.parse(second) as Line
-  const { validTime, leadHours } = frames[frame]
-  const ms = Date.parse(validTime)
-  // Without an analysis the file holds a forecast, which the screens would call an analysis.
-  if (leadHours !== 0 || Number.isNaN(ms) || base !== null || steps.length !== nLat * nLon) {
-    throw new Error('not an analysis')
+  const read = new Map<number, Frame>()
+  for (const line of lines) {
+    // A phone takes a moment for each of them, and the page has to go on in between.
+    if (read.size) await new Promise((goOn) => setTimeout(goOn))
+    const { frame, base, steps } = JSON.parse(line) as Line
+    const { validTime, leadHours } = frames[frame]
+    const ms = Date.parse(validTime)
+    const before = base === null ? null : read.get(base)
+    if (Number.isNaN(ms) || steps.length !== nLat * nLon || before === undefined) {
+      throw new Error('not all of a time')
+    }
+    const from = before?.tenths
+    let value = 0
+    read.set(frame, {
+      ms,
+      lead: leadHours,
+      south: latMin,
+      west: lonMin,
+      size: dLat,
+      columns: nLon,
+      tenths: Int16Array.from(steps, from ? (step, i) => from[i] + step : (step) => (value += step)),
+    })
   }
-  let value = 0
-  return {
-    ms,
-    south: latMin,
-    west: lonMin,
-    size: dLat,
-    columns: nLon,
-    tenths: Int16Array.from(steps, (step) => (value += step)),
-  }
+  return [...read.values()]
 }
 
 export async function fetchAnalysis(): Promise<Frame | 'failed'> {
   for (const source of SOURCES) {
     try {
-      return await read(source)
+      const [newest] = await readFrames(source, { signal: AbortSignal.timeout(5000) })
+      // Without an analysis the file holds a forecast, which the screens would call an analysis.
+      if (newest?.lead !== 0) throw new Error('not an analysis')
+      return newest
     } catch (error) {
       logger.warn('analysis unavailable:', source, error)
     }

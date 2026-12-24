@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { LEVEL_ENDS, LEVEL_NAMES, writeValue, type Estimate } from '../lib/air'
-import { useDrag } from '../lib/drag'
+import { partAt, useDrag } from '../lib/drag'
 import { useT, type Both } from '../lib/lang'
 import { usePlaying } from '../lib/motion'
 import { HILLS_KM, lightLeft } from '../scene/haze'
@@ -86,10 +86,8 @@ export default function Slices({
   }
   /** All the hours from one edge to the other, however wide the open one is. A finger
       stays on the slice it opens either way. */
-  const openAlong = ({ clientX }: MouseEvent) => {
-    const { left, width } = row.current!.getBoundingClientRect()
-    onOpen(Math.min(last, Math.max(0, Math.floor(((clientX - left) / width) * slices.length))))
-  }
+  const openAlong = ({ clientX }: MouseEvent) =>
+    onOpen(partAt(row.current!, clientX, slices.length))
   const drag = useDrag((event) => (event.type === 'click' ? openUnder(event) : openAlong(event)))
   const hasHours = last > 0
 

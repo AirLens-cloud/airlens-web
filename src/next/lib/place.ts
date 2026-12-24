@@ -3,6 +3,7 @@ import { CITY_ALIASES } from '../../lib/cityAliases'
 import { UNNAMED_AREA, type ResolvedLocation } from '../../lib/location/resolveLocation'
 import type { Spot } from './analysis'
 import type { Both } from './lang'
+import { zoneOf } from './zone'
 
 /** Cities picked in the search carry a country: "Busan, KR". */
 const COUNTRY = /, ([A-Z]{2})$/
@@ -51,6 +52,12 @@ export function fullName(location: ResolvedLocation): Both | null {
   const city = cityOf(location)
   const code = COUNTRY.exec(location.label)?.[1]
   return city && code ? withCountry(city, code) : city
+}
+
+/** The time zone there. Without one, it is where the reader is: their own clock will do. */
+export function zoneAt({ label }: ResolvedLocation): string | undefined {
+  const code = COUNTRY.exec(label)?.[1]
+  return code && zoneOf(label.replace(COUNTRY, ''), code)
 }
 
 /** "37°N 128°E, South Korea": a cell of the model, and the country where there is one. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LocationSource } from '../../lib/location/resolveLocation'
-import { askAbout, cityOf, countryName, countryNames, fullName, spotName } from './place'
+import { askAbout, cityOf, countryName, countryNames, fullName, spotName, zoneAt } from './place'
 
 const at = (label: string, source: LocationSource = 'search') => ({ lat: 0, lon: 0, label, source })
 
@@ -35,6 +35,14 @@ describe('fullName', () => {
     expect(fullName(at('Seoul', 'approx'))).toEqual(['Seoul', '서울'])
     expect(fullName(at('My location', 'geolocation'))).toBeNull()
   })
+})
+
+it('knows the time zone of a city that has a country, and of no other place', () => {
+  expect(zoneAt(at('Tokyo, JP'))).toBe('Asia/Tokyo')
+  expect(zoneAt(at('Mexico City, MX'))).toBe('America/Mexico_City')
+  // These are where the reader is.
+  expect(zoneAt(at('Seoul', 'approx'))).toBeUndefined()
+  expect(zoneAt(at('My location', 'geolocation'))).toBeUndefined()
 })
 
 it('knows a country by its short and its long name, in both languages', () => {

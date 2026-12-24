@@ -128,8 +128,8 @@ const ADVICE: Record<Estimate['tier'], Both> = {
   unknown: ['', ''],
 }
 
-/** Not a value we can use, but no reason to call it a fine day either. A forecast is never
-    up there. */
+/** Not a value we can use, but no reason to call it a fine day either. The city forecast is
+    never up there. */
 export const OFF_SCALE: Both = [
   'The model analysis is off the top of our scale. Check a local source before you go out.',
   '모델 분석 값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',

@@ -16,6 +16,7 @@ const CITIES = ['Seoul', 'Tokyo', 'Delhi', 'London', 'Paris', 'Lagos'].map((name
 }))
 const analysis = (values: number[], hours = 5): Frame => ({
   ms: Date.now() - hours * HOUR,
+  lead: 0,
   south: 0,
   west: 0,
   size: 10,
@@ -78,6 +79,19 @@ it('shows the ground under the last value of each level', () => {
   expect(covered[0]).toBeCloseTo(0.34, 2)
   expect(covered[1]).toBeCloseTo(0.62, 2)
   expect(covered[2]).toBeGreaterThan(0.99)
+})
+
+it('holds its place while the cities load, and is not there without them', () => {
+  const wait = () => document.querySelector('.nx-clear-wait')
+  const { rerender } = render(<Clearest frame={analysis(VALUES)} cities={null} drifts={false} />)
+  expect(wait()!.childElementCount).toBe(0)
+  rerender(<Clearest frame={analysis(VALUES)} cities={[]} drifts={false} />)
+  expect(wait()).toBeNull()
+  expect(document.querySelector('.nx-clear')).toBeNull()
+  // What there is to say of the map is said all the same.
+  expect(document.querySelector('.nx-clear-about')!.textContent).toMatch(
+    /A fire is heat that a satellite saw: burning fields, volcanoes and gas flares count too\.$/,
+  )
 })
 
 it('leads to the day of a city', () => {

@@ -8,14 +8,25 @@ import picture from './ground.webp'
 import { followHands } from './hands'
 import { countryAt, type Lands, type Line } from './lands'
 import { startNames, type Box, type Name } from './names'
-import { brightnessOf, covering, FRAGMENT, HAZE, makeSpots, SPOTS, STREAK_LASTS } from './shader'
+import {
+  blend,
+  brightnessOf,
+  covering,
+  FRAGMENT,
+  HAZE,
+  makeSpots,
+  SPOTS,
+  STREAK_LASTS,
+} from './shader'
 import type { Wind } from './wind'
 
 export interface Ground {
-  /** Lays the air of this frame over the ground. */
+  /** Lays the air of this frame over the ground. It clears or thickens from the last one. */
   show(frame: Frame): void
-  /** Lets the haze drift with this wind. */
-  blow(wind: Wind): void
+  /** Lets the haze drift with this wind, or with none. */
+  blow(wind: Wind | null): void
+  /** Marks where something burns, and nowhere else. */
+  burn(spots: Spot[]): void
   outline(lands: Lands): void
   /** Writes names on the map, the first ones where there is no room for all. */
   name(names: Name[]): void
@@ -31,6 +42,8 @@ export interface Ground {
 interface Told {
   /** It can or cannot come nearer, or go farther away, any more. */
   onEnds: (ends: Camera['ends']) => void
+  /** The ground is there. What else there is can be loaded now. */
+  onOpen: () => void
   /** Only the lines can be drawn, without the ground and its haze. */
   onPlain: () => void
   /** The reader pressed this place, in this country if there is one. */
@@ -43,10 +56,20 @@ interface Told {
 const OPENS = { wide: 1.6, phone: 2.3 }
 const COMES = { wide: 2.6, phone: 3.4 }
 
-/** What the shader makes of the lines: red is a border, green the country of the place. */
-const MASK = { back: '#000', coast: '#700', border: '#f00', country: '#0f0' }
+/** What the shader makes of the lines: red is a border, green the country of the place, and
+    blue a fire. */
+const MASK = { back: '#000', coast: '#700', border: '#f00', country: '#0f0', fire: '#00f' }
 /** The lines without a shader. */
-const PLAIN = { back: '#cfd5d7', coast: '#5f6e77', border: '#5f6e77', country: '#13212b' }
+const PLAIN = {
+  back: '#cfd5d7',
+  coast: '#5f6e77',
+  border: '#5f6e77',
+  country: '#13212b',
+  fire: '#b24200',
+}
+
+/** How wide a fire is in a view full of the world, and at most (px). */
+const DOT = { least: 1.5, most: 5 }
 
 /** How far the ring goes from its place (px). */
 const RING = 12
@@ -89,6 +112,10 @@ export function startGround(
   /** How long it has been blowing, in times that a streak lasts. */
   let time = 0
   let frame: Frame | null = null
+  /** How much of the ground its air covers, on the way there from what was over it before. */
+  let air: { columns: number; from: Float32Array; to: Float32Array; now: Float32Array }
+  const way = new Spring(1, 7)
+  let blowing: Wind | null = null
   /** Without the picture, all is as bright as its cover. */
   let light: Float32Array | null = null
   let taken: Box[] = []
@@ -98,6 +125,7 @@ export function startGround(
   let lands: Lands | null = null
   let place: Point | null = null
   let country: Line[] = []
+  let fires: Point[] = []
   let fits = false
   let size = { width: 0, height: 0, sharp: 1 }
   /** What the lines were last drawn for. */
@@ -165,6 +193,23 @@ export function startGround(
     pen.stroke()
   }
 
+  function dot(colour: string) {
+    const { scale } = camera.at
+    const from = camera.under({ x: 0, y: 0 })
+    const to = camera.under({ x: size.width, y: size.height })
+    const wide = Math.min(DOT.least * Math.sqrt(TURN / scale / size.width), DOT.most)
+    pen.fillStyle = colour
+    for (const { x, y } of fires) {
+      if (y < to.y || y > from.y) continue
+      for (let turn = Math.ceil((from.x - x) / TURN) * TURN; x + turn <= to.x; turn += TURN) {
+        // One by one: as a single path they take Safari twice as long.
+        pen.beginPath()
+        pen.arc((x + turn - from.x) / scale, (from.y - y) / scale, wide / 2, 0, 2 * Math.PI)
+        pen.fill()
+      }
+    }
+  }
+
   function draw() {
     drawn = camera.at
     const colours = painter ? MASK : PLAIN
@@ -181,6 +226,7 @@ export function startGround(
     pen.lineWidth = 1.5
     pen.strokeStyle = colours.country
     trace(country)
+    dot(colours.fire)
     painter?.load('uLines', lines)
     if (!place) return
     const { x, y } = camera.seen(place)
@@ -192,7 +238,12 @@ export function startGround(
     if (!fits) fit()
     const step = playing ? dt : Infinity
     const lifts = cover.step(step)
-    const moves = [camera, breeze].map((each) => each.step(step)).includes(true) || lifts
+    const turns = way.value < 1
+    const moves = [camera, breeze, way].map((each) => each.step(step)).includes(true) || lifts
+    if (turns) {
+      air.now = blend(air.from, air.to, way.value)
+      painter?.fill('uAir', air.columns, air.now)
+    }
     const { near, far } = camera.ends
     if (near !== ends.near || far !== ends.far) told.onEnds((ends = { near, far }))
     host.style.touchAction = camera.held ? 'none' : 'pan-y'
@@ -267,6 +318,7 @@ export function startGround(
     canvas.replaceWith(lines)
     drawn = null
     told.onPlain()
+    told.onOpen()
     loop.kick()
   }
 
@@ -281,6 +333,7 @@ export function startGround(
       // Not from the image itself: that would be decoded once more, while the page waits.
       light = brightness(painter.read('uGround', SMALL.width, SMALL.height, SMALL.level))
       cover.target = 0
+      told.onOpen()
       loop.kick()
     }, makeDo)
   } else {
@@ -289,18 +342,34 @@ export function startGround(
 
   return {
     show(next) {
-      frame = next
       const { tenths, columns, west, south } = next
-      const share = Float32Array.from(tenths, (value) => covering(value < 0 ? null : value / 10))
-      painter?.fill('uAir', columns, share)
-      painter?.set('uFirst', west, south)
+      const to = Float32Array.from(tenths, (value) => covering(value < 0 ? null : value / 10))
+      if (frame) {
+        // On the way there it may be covered only for the hour before, which had no value.
+        const from = air.now.map((now, i) => (air.from[i] === 1 ? air.to[i] : now))
+        air = { ...air, from, to }
+        way.value = 0
+      } else {
+        air = { columns, from: to, to, now: to }
+        painter?.fill('uAir', columns, to)
+        painter?.set('uFirst', west, south)
+      }
+      frame = next
       replace()
     },
-    blow({ columns, pairs }) {
+    blow(wind) {
       if (!painter) return
-      painter.fill('uSpots', SPOTS, makeSpots(), 'tile')
-      painter.fill('uWind', columns, pairs, 'pairs')
-      breeze.target = 1
+      if (wind && wind !== blowing) {
+        blowing = wind
+        painter.fill('uSpots', SPOTS, makeSpots(), 'tile')
+        painter.fill('uWind', wind.columns, wind.pairs, 'pairs')
+      }
+      breeze.target = wind ? 1 : 0
+      loop.kick()
+    },
+    burn(spots) {
+      fires = spots.map(toPlane)
+      drawn = null
       loop.kick()
     },
     name(next) {
