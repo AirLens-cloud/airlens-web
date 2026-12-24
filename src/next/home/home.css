@@ -1,21 +1,3 @@
-/* One sky for the first screen and the day ahead. It stays put while they go by. */
-.nx-stage {
-  position: relative;
-  background: var(--nx-air);
-}
-
-.nx-track {
-  position: absolute;
-  inset: 0;
-}
-
-.nx-view {
-  position: sticky;
-  top: 0;
-  height: 100lvh; /* also where a phone's bars were, once they are gone */
-  max-height: 100%;
-}
-
 /* The first screen: the question in the sky, the values on the ground. */
 .nx-first {
   position: relative;
@@ -25,18 +7,6 @@
   gap: 48px;
   min-height: 100svh;
   padding-block: clamp(88px, 12.2svh, 128px) 24px;
-}
-
-.nx-ask {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 32px;
-}
-
-.nx-ask h1 {
-  font-size: var(--nx-fs-question);
 }
 
 /* A Korean particle belongs to the name before it and never starts a line. */
@@ -69,20 +39,6 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.nx-ask-side {
-  flex: none;
-  width: 372px;
-  padding-top: 12px;
-  font-size: var(--nx-fs-small);
-  font-weight: 520;
-  line-height: 1.5;
-  text-align: right;
-}
-
-.nx-ask-side span {
-  display: block;
 }
 
 /* The panel: the two values, what they mean, and where they are for. */
@@ -213,21 +169,6 @@
 @media (max-width: 768px) {
   .nx-first {
     padding-block: 72px 12px;
-  }
-
-  .nx-ask {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .nx-ask-side {
-    width: auto;
-    padding-top: 0;
-    text-align: left;
-  }
-
-  .nx-ask-side span {
-    display: inline;
   }
 
   .nx-value {

@@ -144,10 +144,12 @@ describe('SkyState over the day ahead', () => {
       return sky.hazes[0].value
     }
     expect(soon(at({ pm25: 100 }))).toBeGreaterThan(75)
+    // Or tries a number, which stands there as the clock does.
+    expect(soon({ ...at({ light: 0 }), pm25: 100 })).toBeGreaterThan(75)
     expect(soon({ ...SEOUL, pm25: 100 })).toBeLessThan(60)
   })
 
-  it.each<Partial<Moment>>([{ light: 0.4 }, { sun: 12 }, { sunk: 0.3 }])(
+  it.each<Partial<Moment>>([{ light: 0.4 }, { sun: 12 }, { sunk: 0.3 }, { square: 40 }])(
     'is moving while the reader scrolls it to %j',
     (moment) => {
       const sky = new SkyState()
@@ -201,6 +203,18 @@ describe('SkyState cut into slices', () => {
     expect(air(sky)[0]).toBeLessThan(42)
     run(sky, later)
     expect(air(sky).slice(0, 2)).toEqual([60, 20])
+  })
+
+  it('goes along with slices that depend on where the reader is', () => {
+    const sky = new SkyState()
+    let now = cut('Seoul', 40, 60)
+    const live: Cut = { ...now, get slices() { return now.slices } }
+    run(sky, { ...SEOUL, cut: live })
+    expect(air(sky)).toEqual([40, 60])
+    now = cut('Seoul', 0, 0, 0)
+    run(sky, { ...SEOUL, cut: live })
+    expect(air(sky)).toEqual([0, 0, 0])
+    expect(sky.cover.value).toBe(0)
   })
 
   it('becomes one view again, under the cover, where there are none', () => {

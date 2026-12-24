@@ -5,6 +5,7 @@
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { HOUR_MS } from '../lib/air'
 import type { DayAhead } from '../lib/dayAhead'
+import { ease } from '../lib/ease'
 import { sunHeight } from '../lib/sun'
 import type { Moment } from '../scene/skyState'
 
@@ -44,12 +45,6 @@ export function scrollToHour(section: HTMLElement, last: number, hour: number): 
     top: top + (FIRST + hour * STEP) * screenOf(section, last),
     behavior: 'instant',
   })
-}
-
-/** From 0 at `from` to 1 at `to`, setting off and arriving gently. */
-function ease(from: number, to: number, x: number): number {
-  const part = Math.min(1, Math.max(0, (x - from) / (to - from)))
-  return part * part * (3 - 2 * part)
 }
 
 /**

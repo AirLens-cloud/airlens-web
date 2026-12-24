@@ -13,6 +13,7 @@ import WhenNear from '../shell/WhenNear'
 import Day from './Day'
 import { momentOf } from './dayScroll'
 import Value from './Value'
+import '../scene/stage.css'
 import './home.css'
 
 /** Not with the first screen: on a slow connection it would hold the value up. */

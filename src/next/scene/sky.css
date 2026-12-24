@@ -50,6 +50,25 @@
   background: var(--nx-air);
 }
 
+/* A part of the view, which stands next to the sky. Without a canvas the picture behind the
+   parts is one still: each lays its own haze over it, and its own night. */
+.nx-part {
+  --haze: 0;
+  --night: 0;
+}
+
+.nx-sky:not(:has([data-covered])) ~ * .nx-part {
+  background: rgb(var(--nx-shade) / var(--night));
+}
+
+.nx-sky:not(:has([data-covered])) ~ * .nx-part::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--nx-air) 55%, transparent 130%);
+  opacity: calc(var(--haze) * (1 - var(--night)));
+}
+
 .nx-sky canvas {
   inset: 0;
   width: 100%;

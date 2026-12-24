@@ -660,6 +660,18 @@ describe('Sky over the day ahead', () => {
     expect(pen.fillText.mock.lastCall![0]).toBe('Seoul')
   })
 
+  it('has as much of the light of each slice, and is in squares as wide, as the reader’s place says', async () => {
+    vi.stubGlobal('devicePixelRatio', 1.5)
+    const { given } = fakeGraphics()
+    const slices = [{ pm25: 10, sun: 30 }]
+    render(<Stage pm25={40} moment={follow} cut={{ of: 'steps', slices, edges: () => [0] }} />)
+    await pass(1)
+    expect(given).toMatchObject({ uCut: 1, uLight: 0, uSquare: 0 })
+    scroll({ light: 0.4, square: 100 })
+    await pass(0.1)
+    expect(given).toMatchObject({ uCut: 1, uLight: 0.4, uSquare: 150 })
+  })
+
   it('does not draw for a reader who scrolls where there is no day ahead', async () => {
     const { drawArrays } = fakeGraphics()
     render(<Stage pm25={40} />)

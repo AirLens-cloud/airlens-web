@@ -74,9 +74,6 @@
 }
 
 .nx-slices-view .nx-slices-row > * {
-  --haze: 0;
-  --night: 0;
-
   overflow: hidden;
 }
 
@@ -100,22 +97,7 @@
   border-left: 1px solid rgb(var(--nx-mist) / 0.54);
 }
 
-/* Without a canvas the picture behind the slices is one still: each lays its own haze
-   over it, and its own night. */
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > * {
-  background: rgb(var(--nx-shade) / var(--night));
-}
-
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > ::before,
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > * > i::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(var(--nx-air) 55%, transparent 130%);
-  opacity: calc(var(--haze) * (1 - var(--night)));
-}
-
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > :has(> i)::before {
+.nx-slices-view .nx-slices-row > .nx-part:has(> i)::before {
   right: 50%;
 }
 

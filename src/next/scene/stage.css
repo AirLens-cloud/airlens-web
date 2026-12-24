@@ -1,0 +1,61 @@
+/* One sky that stays put while the page goes by over it. */
+.nx-stage {
+  position: relative;
+  background: var(--nx-air);
+}
+
+.nx-track {
+  position: absolute;
+  inset: 0;
+}
+
+.nx-view {
+  position: sticky;
+  top: 0;
+  height: 100lvh; /* also where a phone's bars were, once they are gone */
+  max-height: 100%;
+}
+
+/* What the screen opens with, on the sky: a line in large, and what there is to know beside it. */
+.nx-ask {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.nx-ask h1 {
+  font-size: var(--nx-fs-question);
+}
+
+.nx-ask-side {
+  flex: none;
+  width: 372px;
+  padding-top: 12px;
+  font-size: var(--nx-fs-small);
+  font-weight: 520;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.nx-ask-side span {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .nx-ask {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .nx-ask-side {
+    width: auto;
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .nx-ask-side span {
+    display: inline;
+  }
+}

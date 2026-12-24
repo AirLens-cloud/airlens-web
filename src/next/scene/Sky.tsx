@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react'
 import { useMotion, usePlaying } from '../lib/motion'
-import { HILLS_KM, lightLeft } from './haze'
+import { veilOf } from './haze'
 import { loseFootage, PICTURES, type PictureName } from './pictures'
 import { startScene, type Scene } from './scene'
 import type { View } from './skyState'
@@ -100,7 +100,7 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
         data-covered={covered || undefined}
         style={{
           // Slices side by side bring their own veils.
-          opacity: covered ? 1 : cut ? 0 : 1 - lightLeft(pm25, HILLS_KM),
+          opacity: covered ? 1 : cut ? 0 : veilOf(pm25),
           transition: playing ? undefined : 'none',
         }}
       />

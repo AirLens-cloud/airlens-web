@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { AnnualPm25Standard } from '../../content/annualPm25Standards'
 import { useLang, useT, type Both } from '../lib/lang'
-import { HILLS_KM, lightLeft } from '../scene/haze'
+import { veilOf } from '../scene/haze'
 import type { PictureName } from '../scene/pictures'
 import { Still } from '../scene/Sky'
 import { SliceText } from '../scene/Slices'
@@ -109,7 +109,7 @@ export default function Standards(props: StandardsProps) {
                   <Still picture={picture} loading="lazy" />
                   <div
                     className="nx-sky-veil"
-                    style={{ opacity: 1 - lightLeft(pm25, HILLS_KM) }}
+                    style={{ opacity: veilOf(pm25) }}
                   />
                 </div>
                 <SliceText name={t(...of)} value={value} note={note && t(...note)} />

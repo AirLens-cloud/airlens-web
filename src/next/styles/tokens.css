@@ -18,6 +18,7 @@
   --nx-glass: rgb(255 255 255 / 0.34); /* a button on the landscape */
   --nx-glass-hover: rgb(255 255 255 / 0.6);
   --nx-air: #cfd5d7; /* a covered sky; the canvas mixes the same colour */
+  --nx-sky: #8fc0ea; /* a clear one, where no picture is */
   --nx-shade: 9 17 24; /* under text on a scene: rgb(var(--nx-shade) / 0.6) or more */
   --nx-mist: 245 248 248; /* the same under dark text, where the scene is bright */
   --nx-on-shade: #ffffff;
