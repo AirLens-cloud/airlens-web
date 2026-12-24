@@ -22,7 +22,7 @@
 
 @container (max-width: 1280px) {
   /* Twenty-six numbers would run into each other: the years that are named keep theirs. */
-  .nx-country .nx-slices-bars:has(> :nth-child(11)) > :not([data-open]):not(:nth-child(3n + 1)) > b {
+  .nx-country .nx-slices-bars:has(> :nth-child(20)) > :not([data-open]):not(:nth-child(3n + 1)) > b {
     visibility: hidden;
   }
 }
@@ -82,7 +82,7 @@
   }
 
   /* Ten years leave room for more of their names than the twenty-six that others have. */
-  .nx-country .nx-slices-bars:not(:has(> :nth-child(11))) > :nth-child(3n + 1) > small {
+  .nx-country .nx-slices-bars:not(:has(> :nth-child(20))) > :nth-child(3n + 1) > small {
     visibility: visible;
   }
 

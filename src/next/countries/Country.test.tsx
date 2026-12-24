@@ -171,6 +171,30 @@ it('opens a year while the mouse passes it, and keeps one that was pressed', asy
   expect(says()[0]).toBe('2021')
 })
 
+it('stays with the year that a mouse was dragged to, while the years still make room', async () => {
+  await open('JP')
+  const view = find('.nx-country .nx-slices')!
+  // The first one is not as narrow yet as it will be.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const place = this.parentElement?.matches('.nx-slices-row') ? [...this.parentElement.children].indexOf(this) : 0
+    return { left: place * 140, width: 300 } as DOMRect
+  })
+  Element.prototype.setPointerCapture = vi.fn()
+  const mouse = (clientX: number) => ({ clientX, pointerType: 'mouse', buttons: 1 })
+  fireEvent.pointerDown(view, mouse(10))
+  fireEvent.pointerMove(view, mouse(120))
+  expect(says()[0]).toBe('2022')
+  // The browser sends this one for the end of the drag.
+  fireEvent.pointerUp(view, mouse(120))
+  fireEvent.click(view, mouse(120))
+  expect(says()[0]).toBe('2022')
+  // This one is a press.
+  fireEvent.pointerDown(view, mouse(120))
+  fireEvent.pointerUp(view, mouse(120))
+  fireEvent.click(view, mouse(120))
+  expect(says()[0]).toBe('2021')
+})
+
 it('has a year that is just as high as the standard within it', async () => {
   vi.mocked(annualPm25Standard).mockReturnValue({ ...STANDARD, pm25: 13.2 })
   await open('JP')
@@ -240,8 +264,10 @@ it('says so where an estimate came without a range', async () => {
   vi.mocked(fetchAllCountrySeries).mockResolvedValue([bare])
   await open('JP')
   expect(says()).toEqual(['2023', '13 µg/m³', 'no range given'])
+  expect(notes()[2]).not.toContain('ranges like the one')
   korean()
   expect(says()).toEqual(['2023년', '13 µg/m³', '범위 자료 없음'])
+  expect(notes()[2]).not.toContain('이 정도 범위')
 })
 
 it('has what the government measured where there is that, and the estimate under it', async () => {

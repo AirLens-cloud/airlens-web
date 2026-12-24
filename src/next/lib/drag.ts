@@ -12,24 +12,28 @@ export function partAt(element: Element, x: number, parts: number): number {
 
 /** For something that is pressed, or dragged along sideways: `go` is told where. */
 export function useDrag(go: (event: MouseEvent) => void) {
-  /** The press that is under way. A finger may be about to scroll the page. */
-  const press = useRef<{ from: number; drags: boolean } | null>(null)
+  /** The last press. A finger may be about to scroll the page. */
+  const press = useRef({ from: 0, isDown: false, drags: false })
   const end = () => {
-    press.current = null
+    press.current.isDown = false
   }
   return {
     onPointerDown({ clientX, currentTarget, pointerId }: PointerEvent) {
       currentTarget.setPointerCapture(pointerId)
-      press.current = { from: clientX, drags: false }
+      press.current = { from: clientX, isDown: true, drags: false }
     },
     onPointerMove(event: PointerEvent) {
       // The menu of a right click may keep its release to itself.
-      if (!press.current || event.buttons !== 1) return
+      if (!press.current.isDown || event.buttons !== 1) return
       press.current.drags ||= Math.abs(event.clientX - press.current.from) > DRAG
       if (press.current.drags) go(event)
     },
     onPointerUp: end,
     onPointerCancel: end,
-    onClick: go,
+    onClick(event: MouseEvent) {
+      // A mouse that has dragged ends with a click too, and that is no press of its own.
+      if (!press.current.drags) go(event)
+      press.current.drags = false
+    },
   }
 }

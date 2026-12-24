@@ -34,9 +34,10 @@ function Source({ country, to }: { country: Averages; to: number }) {
   const t = useT()
   const official = officialAnnualPm25(country.code)
   if (!official) {
+    const ranged = country.ranges.every(Boolean)
     return t(
-      `Yearly averages are weighted by where people live. They are estimates from satellites and models${country.adjusted ? ', adjusted to ground stations in the country' : ''}, not measurements (WashU ACAG). Checked against ground stations, ranges like the one under the value held the measured average about eight times in ten.`,
-      `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정${country.adjusted ? '하고 이 나라의 지상 관측에 맞춘' : '한'} 것이며, 측정값이 아닙니다(WashU ACAG). 지상 관측과 견주면 열 번 중 여덟 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다.`,
+      `Yearly averages are weighted by where people live. They are estimates from satellites and models${country.adjusted ? ', adjusted to ground stations in the country' : ''}, not measurements (WashU ACAG).${ranged ? ' Checked against ground stations, ranges like the one under the value held the measured average about eight times in ten.' : ''}`,
+      `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정${country.adjusted ? '하고 이 나라의 지상 관측에 맞춘' : '한'} 것이며, 측정값이 아닙니다(WashU ACAG).${ranged ? ' 지상 관측과 견주면 열 번 중 여덟 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다.' : ''}`,
     )
   }
   return (
