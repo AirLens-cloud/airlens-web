@@ -49,6 +49,9 @@ async function collect(gen: AsyncGenerator<ChatStreamEvent>): Promise<ChatStream
 
 const MESSAGES: ChatMessage[] = [{ role: 'user', content: 'hello', timestamp: 1 }]
 
+/** The one event of a request without a reply. */
+const refusal = (refused: string) => ({ type: 'done', budget: 'exhausted', intent: 'general', refused })
+
 beforeEach(() => {
   vi.unstubAllGlobals()
   dataSources.ASSISTANT_API_BASE = ''
@@ -82,15 +85,21 @@ describe('streamAssistantReply — session exchange failure', () => {
 
     const events = await collect(streamAssistantReply(MESSAGES, 'en', '/today'))
 
-    expect(events).toEqual([{ type: 'done', budget: 'exhausted', intent: 'general' }]);
+    expect(events).toEqual([refusal('unreachable')])
   })
 
-  it('degrades to a single exhausted `done` when the session response has no session field', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ expiresAt: 123 })))
+  it.each([
+    ['no session', { expiresAt: 123 }],
+    ['no end', { session: 'tok-1' }],
+  ])('degrades to a single exhausted `done` when the session response has %s', async (_, body) => {
+    const spy = vi.fn(async () => jsonResponse(body))
+    vi.stubGlobal('fetch', spy)
 
     const events = await collect(streamAssistantReply(MESSAGES, 'en', '/today'))
 
-    expect(events).toEqual([{ type: 'done', budget: 'exhausted', intent: 'general' }])
+    expect(events).toEqual([refusal('unreachable')])
+    // The question itself never goes out with it.
+    expect(spy).toHaveBeenCalledOnce()
   })
 
   it('degrades to a single exhausted `done` when the session request throws (network error)', async () => {
@@ -98,7 +107,7 @@ describe('streamAssistantReply — session exchange failure', () => {
 
     const events = await collect(streamAssistantReply(MESSAGES, 'en', '/today'))
 
-    expect(events).toEqual([{ type: 'done', budget: 'exhausted', intent: 'general' }])
+    expect(events).toEqual([refusal('unreachable')])
   })
 })
 
@@ -201,7 +210,7 @@ describe('streamAssistantReply — SSE parsing', () => {
 
     const events = await collect(streamAssistantReply(MESSAGES, 'en', '/today'))
 
-    expect(events).toEqual([{ type: 'done', budget: 'exhausted', intent: 'general' }])
+    expect(events).toEqual([refusal('unreachable')])
   })
 })
 
@@ -295,5 +304,149 @@ describe('streamAssistantReply — Turnstile token wiring (A-4)', () => {
     await collect(stream(MESSAGES, 'en', '/today'))
 
     expect(turnstile.resetTurnstileToken).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('streamAssistantReply — why there is no reply', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    dataSources.ASSISTANT_API_BASE = 'https://assistant.example'
+  })
+
+  /** Answers each request with the next of these, and says which address it was for. */
+  function worker(...answers: (Response | Error)[]) {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(new URL(url).pathname)
+      const answer = answers.shift()!
+      if (answer instanceof Error) throw answer
+      return answer
+    })
+    return asked
+  }
+  const session = (lasts = 3_600_000) =>
+    jsonResponse({ session: 'tok-1', expiresAt: Date.now() + lasts })
+  const refused = (code?: string) => jsonResponse({ error: 'no', code }, false)
+  const reply = () => sseResponse(['data: {"type":"done","budget":"ok","intent":"general"}\n\n'])
+  const ask = async () => collect((await import('./assistant')).streamAssistantReply(MESSAGES, 'en', '/x'))
+
+  it('passes on what the worker says of a session', async () => {
+    worker(refused('turnstile_failed'))
+    expect(await ask()).toEqual([refusal('turnstile_failed')])
+  })
+
+  it.each(['rate_limited', 'quota_exceeded', 'quota_unavailable', 'blocked', 'invalid_body'])(
+    'passes on what the worker says of a question: %s',
+    async (code) => {
+      worker(session(), refused(code))
+      expect(await ask()).toEqual([refusal(code)])
+    },
+  )
+
+  it('says that nobody answered when no reason comes', async () => {
+    worker(session(), refused(), new Error('offline'))
+    expect(await ask()).toEqual([refusal('unreachable')])
+    // The session is good: only the question is asked again.
+    expect(await ask()).toEqual([refusal('unreachable')])
+  })
+
+  it('starts a new session when the worker does not take the old one any more', async () => {
+    const asked = worker(session(), refused('turnstile_failed'), session(), reply())
+    expect(await ask()).toEqual([refusal('turnstile_failed')])
+    expect(await ask()).toEqual([{ type: 'done', budget: 'ok', intent: 'general' }])
+    expect(asked).toEqual(['/api/session', '/api/chat', '/api/session', '/api/chat'])
+  })
+
+  it('starts a new session before the old one runs out', async () => {
+    // In 20 seconds it does: too soon to begin a question with it.
+    const asked = worker(session(20_000), reply(), session(40_000), reply(), reply())
+    for (let i = 0; i < 3; i++) await ask()
+    expect(asked).toEqual(['/api/session', '/api/chat', '/api/session', '/api/chat', '/api/chat'])
+  })
+
+  it('keeps the session that was good for another reason', async () => {
+    const asked = worker(session(), refused('rate_limited'), reply())
+    await ask()
+    await ask()
+    expect(asked).toEqual(['/api/session', '/api/chat', '/api/chat'])
+  })
+
+  it('spends a token on a single session, whoever else has it', async () => {
+    turnstile.getTurnstileToken.mockResolvedValue('tok')
+    const asked = worker(refused('turnstile_failed'), session(), reply())
+    expect(await Promise.all([ask(), ask()])).toEqual([
+      [refusal('turnstile_failed')],
+      [refusal('turnstile_failed')],
+    ])
+    expect(asked).toEqual(['/api/session'])
+    expect(turnstile.resetTurnstileToken).toHaveBeenCalledOnce()
+    // The next question tries it with the next one.
+    expect(await ask()).toEqual([{ type: 'done', budget: 'ok', intent: 'general' }])
+    expect(turnstile.resetTurnstileToken).toHaveBeenCalledTimes(2)
+  })
+
+  /** Answers for a session only when it is told to. */
+  function slowly() {
+    const waiting: { sent: unknown; answer: (response: Response) => void }[] = []
+    vi.stubGlobal('fetch', (url: string, { body }: RequestInit) =>
+      url.endsWith('/api/chat')
+        ? Promise.resolve(reply())
+        : new Promise<Response>((answer) => {
+            waiting.push({ sent: JSON.parse(body as string), answer })
+          }),
+    )
+    return waiting
+  }
+  const settled = () => new Promise((resolve) => setTimeout(resolve))
+
+  it('waits for a session that is being opened without a token of its own', async () => {
+    const waiting = slowly()
+    turnstile.getTurnstileToken.mockResolvedValue('tok')
+    const one = ask()
+    await settled()
+    const two = ask()
+    await settled()
+    expect(turnstile.getTurnstileToken).toHaveBeenCalledOnce()
+    expect(waiting.map(({ sent }) => sent)).toEqual([{ turnstileToken: 'tok' }])
+    waiting[0].answer(session())
+    for (const events of await Promise.all([one, two])) expect(events).toHaveLength(1)
+    expect(waiting).toHaveLength(1)
+  })
+
+  it('does not share the lot of a question that has no token', async () => {
+    const waiting = slowly()
+    turnstile.getTurnstileToken.mockResolvedValueOnce(null).mockResolvedValueOnce('tok')
+    const one = ask()
+    await settled()
+    const two = ask()
+    await settled()
+    expect(waiting.map(({ sent }) => sent)).toEqual([{}, { turnstileToken: 'tok' }])
+    waiting[0].answer(refused('turnstile_failed'))
+    expect(await one).toEqual([refusal('turnstile_failed')])
+    waiting[1].answer(session())
+    expect(await two).toEqual([{ type: 'done', budget: 'ok', intent: 'general' }])
+  })
+
+  it('spends no token on a question that nobody waits for any more', async () => {
+    const asked = worker(session(), reply())
+    const { streamAssistantReply: stream } = await import('./assistant')
+    const controller = new AbortController()
+    let solve = (_: string) => {}
+    const solved = new Promise<string>((resolve) => (solve = resolve))
+    const given = collect(stream(MESSAGES, 'en', '/x', controller.signal, () => solved))
+    controller.abort()
+    solve('tok')
+    await given
+    expect(asked).toEqual([])
+    // It was not asked for in the usual way, either.
+    expect(turnstile.getTurnstileToken).not.toHaveBeenCalled()
+  })
+
+  it('needs a token for a session only', async () => {
+    worker(session(), reply(), reply())
+    const { streamAssistantReply: stream } = await import('./assistant')
+    const getToken = vi.fn(async () => 'tok')
+    for (let i = 0; i < 2; i++) await collect(stream(MESSAGES, 'en', '/x', undefined, getToken))
+    expect(getToken).toHaveBeenCalledOnce()
   })
 })

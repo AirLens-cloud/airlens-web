@@ -5,6 +5,14 @@ import { useMotion } from '../lib/motion'
 import { resolve } from '../routes'
 import Shell from './Shell'
 
+const assistant = vi.hoisted(() => ({ base: '' }))
+vi.mock(import('../../lib/config/dataSources'), async (load) => ({
+  ...(await load()),
+  get ASSISTANT_API_BASE() {
+    return assistant.base
+  },
+}))
+
 /** Sets the window width; returns a way to change it while the page is open. */
 function viewport(phone: boolean, lessMotion = false): (phone: boolean) => void {
   let matches = phone
@@ -35,6 +43,7 @@ const menuButton = () => screen.getByRole('button', { name: 'Menu' })
 const isOpen = () => menuButton().getAttribute('aria-expanded') === 'true'
 
 beforeEach(() => {
+  assistant.base = 'https://assistant.example'
   window.history.replaceState(null, '', '/next/today')
   useLang.setState({ lang: 'en' })
   viewport(false)
@@ -69,6 +78,15 @@ describe('Shell', () => {
       expect(link.pathname, link.textContent ?? '').toMatch(/^\/next(\/|$)/)
       expect(resolve(link).kind, link.pathname).toBe('screen')
     }
+  })
+
+  it('leads to where a question can be asked, if there is an assistant', () => {
+    const { rerender } = render(<Shell screen="today">x</Shell>)
+    const link = () => screen.queryByRole<HTMLAnchorElement>('link', { name: 'Ask a question' })
+    expect([link()!.pathname, link()!.hash]).toEqual(['/next/methodology', '#ask'])
+    assistant.base = ''
+    rerender(<Shell screen="map">x</Shell>)
+    expect(link()).toBeNull()
   })
 
   it.each(['en', 'ko'] as const)('has the sentence the forecast’s licence asks for (%s)', (lang) => {

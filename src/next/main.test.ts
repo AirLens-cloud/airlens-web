@@ -54,6 +54,13 @@ describe('the start', () => {
     expect(start).toHaveBeenCalledExactlyOnceWith({ kind: 'screen', screen: 'map', params: {} })
   })
 
+  it('has the visitor statistics count a page once, before their script comes', async () => {
+    // It would take every new address for another page: the language in it, a part to go to.
+    delete (window as { __cfBeacon?: unknown }).__cfBeacon
+    await open('/next/globe')
+    expect(window).toHaveProperty('__cfBeacon', { spa: false })
+  })
+
   it('goes on when that code does not come', async () => {
     await open('/next/globe')
     // Nobody else takes care of this: the test run would end with an error.

@@ -1,3 +1,4 @@
+import { ASSISTANT_API_BASE } from '../../lib/config/dataSources'
 import { useT } from '../lib/lang'
 import { href } from '../routes'
 import ScreenLink from './ScreenLink'
@@ -31,6 +32,9 @@ export default function Footer({ inert }: { inert: boolean }) {
             <ul>
               <li><ScreenLink screen="trust" /></li>
               <li><ScreenLink screen="methods" /></li>
+              {ASSISTANT_API_BASE && (
+                <li><a href={href('/methodology#ask')}>{t('Ask a question', '물어보기')}</a></li>
+              )}
               <li><ScreenLink screen="about" /></li>
               <li><a href={href('/legal/privacy')}>{t('Privacy', '개인정보')}</a></li>
             </ul>

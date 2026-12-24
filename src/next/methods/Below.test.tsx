@@ -8,9 +8,18 @@ import { useLang } from '../lib/lang'
 import { resolve } from '../routes'
 import Below from './Below'
 
+const assistant = vi.hoisted(() => ({ base: '' }))
+vi.mock(import('../../lib/config/dataSources'), async (load) => ({
+  ...(await load()),
+  get ASSISTANT_API_BASE() {
+    return assistant.base
+  },
+}))
+
 let near: () => void
 
 beforeEach(() => {
+  assistant.base = 'https://assistant.example'
   useLang.setState({ lang: 'en' })
   vi.stubGlobal(
     'IntersectionObserver',
@@ -45,6 +54,8 @@ it('has all that links to the former pages lead to, each once', () => {
     'papers',
     'terms',
     'scholarly-evidence',
+    // The footer leads there.
+    'ask',
   ]
   expect(former.filter((id) => !ids.includes(id))).toEqual([])
 })
@@ -97,4 +108,12 @@ it('gets the papers when the reader comes near them', async () => {
   near()
   expect(await screen.findByText(/papers we looked at/)).toBeDefined()
   expect(at('papers').textContent).toContain('Show all')
+})
+
+it('takes questions only where there is an assistant', () => {
+  expect(screen.getByRole('textbox', { name: 'Your question' })).toBeDefined()
+  cleanup()
+  assistant.base = ''
+  render(<Below />)
+  expect(at('ask')).toBeNull()
 })

@@ -8,6 +8,10 @@ import './styles/shell.css'
 import { resolve } from './routes'
 import { LATER } from './screens'
 
+// Cloudflare's visitor counter takes a change of the address for another page: the `#` of a
+// link, or the language that we put there. Here every page is a document of its own.
+Object.assign(window, { __cfBeacon: { spa: false } })
+
 const place = resolve(window.location)
 
 if (place.kind === 'moved') {

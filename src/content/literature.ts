@@ -334,7 +334,7 @@ export const LITERATURE_REFS: LiteratureRef[] = [
   {
     refId: "roberts2017",
     title: "Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure",
-    authors: ["Roberts", "Bahn", "Ciuti", "Boyce", "Elith", "Guillera‐Arroita"],
+    authors: ["Roberts", "Bahn", "Ciuti", "Boyce", "Elith", "Guillera-Arroita"],
     year: 2017,
     arxivId: null,
     doi: "10.1111/ecog.02881",

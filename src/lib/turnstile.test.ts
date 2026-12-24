@@ -1,8 +1,9 @@
 // AAA coverage for the Turnstile widget wiring (A-4):
 // - mountTurnstileWidget renders once (idempotent), in interaction-only mode
 // - getTurnstileToken() resolves with whatever the widget's callback reports
-// - a widget error resolves to null (never rejects — ensureSession() awaits
-//   this directly and must not throw on a blocked script/ad-blocker)
+// - a widget error is waited out, since the widget tries again by itself, and
+//   ends in null after 30s (never rejects — ensureSession() awaits this
+//   directly and must not throw on a blocked script/ad-blocker)
 // - resetTurnstileToken() arms a fresh promise so the NEXT getTurnstileToken()
 //   call waits for a new solve rather than replaying the spent token
 // - the widget's own expired-callback self-heals the same way
@@ -28,6 +29,9 @@ interface FakeRenderOptions {
   callback?: (token: string) => void
   'error-callback'?: () => void
   'expired-callback'?: () => void
+  'before-interactive-callback'?: () => void
+  'after-interactive-callback'?: () => void
+  size?: string
 }
 
 function installFakeTurnstile(): {
@@ -106,15 +110,84 @@ describe('getTurnstileToken', () => {
     expect(await getTurnstileToken()).toBe('tok-solved-1')
   })
 
-  it('resolves to null (never throws) when the widget reports an error', async () => {
+  it('resolves to null (never throws) when the widget reports nothing but errors', async () => {
     // Arrange
+    vi.useFakeTimers()
+    try {
+      const fake = installFakeTurnstile()
+      await mountTurnstileWidget(document.createElement('div'), SITEKEY)
+      const pending = getTurnstileToken()
+      // Act — it tries again every 8 seconds
+      for (let tries = 0; tries < 4; tries++) {
+        fake.lastOptions()['error-callback']!()
+        await vi.advanceTimersByTimeAsync(8000)
+      }
+      // Assert — ensureSession() awaits this directly; a throw here would
+      // crash the chat send instead of degrading gracefully.
+      await expect(pending).resolves.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('waits on after an error, for the token of the next try', async () => {
     const fake = installFakeTurnstile()
     await mountTurnstileWidget(document.createElement('div'), SITEKEY)
-    // Act
-    fake.lastOptions()['error-callback']?.()
-    // Assert — ensureSession() awaits this directly; a throw here would
-    // crash the chat send instead of degrading gracefully.
-    await expect(getTurnstileToken()).resolves.toBeNull()
+    const before = getTurnstileToken()
+    fake.lastOptions()['error-callback']!()
+    const after = getTurnstileToken()
+    fake.lastOptions().callback?.('tok-second-try')
+    expect(await Promise.all([before, after])).toEqual(['tok-second-try', 'tok-second-try'])
+  })
+})
+
+describe('a box to check', () => {
+  it('is told of when it comes up and when it is over, to whoever wants to know', async () => {
+    const fake = installFakeTurnstile()
+    const onBox = vi.fn()
+    await mountTurnstileWidget(document.createElement('div'), SITEKEY, onBox)
+    expect(onBox).not.toHaveBeenCalled()
+    fake.lastOptions()['before-interactive-callback']!()
+    expect(onBox.mock.calls).toEqual([[true]])
+    fake.lastOptions()['after-interactive-callback']!()
+    expect(onBox.mock.calls).toEqual([[true], [false]])
+
+    await mountTurnstileWidget(document.createElement('div'), SITEKEY)
+    expect(() => {
+      fake.lastOptions()['before-interactive-callback']!()
+      fake.lastOptions()['after-interactive-callback']!()
+    }).not.toThrow()
+  })
+
+  it.each([
+    [299, 'compact'],
+    [300, 'normal'],
+  ])('fits into a container %i pixels wide', async (width, size) => {
+    const fake = installFakeTurnstile()
+    const container = document.createElement('div')
+    vi.spyOn(container, 'clientWidth', 'get').mockReturnValue(width)
+    await mountTurnstileWidget(container, SITEKEY)
+    expect(fake.lastOptions().size).toBe(size)
+  })
+})
+
+describe('the script', () => {
+  it('is asked for again when it did not come', async () => {
+    const asked = vi.spyOn(document.head, 'appendChild').mockImplementation((el) => el)
+    const container = document.createElement('div')
+    const first = mountTurnstileWidget(container, SITEKEY)
+    ;(asked.mock.calls[0][0] as HTMLScriptElement).onerror!('offline')
+    await expect(first).rejects.toThrow('failed to load')
+    expect(await getTurnstileToken()).toBeNull()
+
+    const second = mountTurnstileWidget(container, SITEKEY)
+    expect(asked).toHaveBeenCalledTimes(2)
+    const fake = installFakeTurnstile()
+    ;(asked.mock.calls[1][0] as HTMLScriptElement).onload!(new Event('load'))
+    await second
+    fake.lastOptions().callback?.('tok-online-again')
+    expect(await getTurnstileToken()).toBe('tok-online-again')
+    asked.mockRestore()
   })
 })
 
@@ -276,7 +349,7 @@ describe('StrictMode mount -> cleanup -> mount race (sec-review-50 HIGH)', () =>
 })
 
 describe('getTurnstileToken degrade-after-timeout (sec-review-50 LOW)', () => {
-  it('resolves to null after 10s if the widget never solves, rather than hanging the caller indefinitely', async () => {
+  it('resolves to null after 30s if the widget never solves, rather than hanging the caller indefinitely', async () => {
     // Arrange — a real interactive-challenge promotion nobody has clicked
     // through yet; the widget's callback is deliberately never invoked.
     vi.useFakeTimers()
@@ -285,7 +358,7 @@ describe('getTurnstileToken degrade-after-timeout (sec-review-50 LOW)', () => {
       await mountTurnstileWidget(document.createElement('div'), SITEKEY)
       // Act
       const pending = getTurnstileToken()
-      await vi.advanceTimersByTimeAsync(10_000)
+      await vi.advanceTimersByTimeAsync(30_000)
       // Assert — degrades through the same null contract as a blocked
       // script or a widget error; does not throw, does not hang.
       await expect(pending).resolves.toBeNull()
@@ -301,8 +374,8 @@ describe('getTurnstileToken degrade-after-timeout (sec-review-50 LOW)', () => {
       const fake = installFakeTurnstile()
       await mountTurnstileWidget(document.createElement('div'), SITEKEY)
       const pending = getTurnstileToken()
-      // Act — solve well within the 10s bound
-      await vi.advanceTimersByTimeAsync(1_000)
+      // Act — it took 13s once in an everyday browser, and more than 25 another time
+      await vi.advanceTimersByTimeAsync(29_000)
       fake.lastOptions().callback?.('tok-solved-in-time')
       // Assert
       await expect(pending).resolves.toBe('tok-solved-in-time')
