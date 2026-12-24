@@ -110,7 +110,7 @@ it('has both values of each city of the country, from the clearest on', () => {
   ])
   expect(lead()).toMatch(/^These are the newest values of two models, not yearly averages\./)
   expect(about()).toMatch(
-    /^The model analysis is from 5 hours ago\. The city forecast is for this hour, and was made 3 hours ago\. Neither model gives a range or a quality score\./,
+    /^The model analysis is from 5 hours ago\. The city forecast is for this hour, and was fetched 3 hours ago\. Neither model gives a range or a quality score\./,
   )
 })
 
@@ -125,7 +125,7 @@ it('does the same in Korean', () => {
   ])
   expect(lead()).toMatch(/^연평균이 아니라 두 모델의 가장 새 값입니다\./)
   expect(about()).toMatch(
-    /^모델 분석은 5시간 전 값입니다\. 도시 예보는 3시간 전에 계산한 지금 시각의 값입니다\. 두 모델 모두 값의 범위나 품질 점수를 주지 않습니다\./,
+    /^모델 분석은 5시간 전 값입니다\. 도시 예보는 3시간 전에 받은 지금 시각의 값입니다\. 두 모델 모두 값의 범위나 품질 점수를 주지 않습니다\./,
   )
 })
 
@@ -225,7 +225,7 @@ it('has a city whose forecast has run out', () => {
 })
 
 it('says so when it has run out for all of them, and does not call the new values old', () => {
-  // It covers the day on which it is made and the next one.
+  // It covers the day on which it is fetched and the next one.
   open({ said: forecast({ Seoul: null, Busan: null, Jeju: null }, 49) })
   expect(rows()[2]).toEqual(['Seoul', '28, Moderate', '–no value'])
   expect(lead()).toMatch(/^These are the newest values, not yearly averages\./)
@@ -248,7 +248,7 @@ it('says nothing of age while they are new, and says so when it is not known', (
   expect(about()).not.toContain('old')
   unmount()
   open({ said: { ...forecast(KOREA), generated_at: '' } })
-  expect(about()).toContain('does not say when it was made. Some of these values are old.')
+  expect(about()).toContain('does not say how old it is. Some of these values are old.')
 })
 
 it('holds its room until both have come', () => {

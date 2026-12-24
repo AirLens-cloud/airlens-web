@@ -158,3 +158,74 @@ describe('a page that is loaded again', () => {
     expect(window.scrollY).toBe(0)
   })
 })
+
+describe('an address that names a part of the page', () => {
+  /** The page gets that part, which begins so far down. */
+  function addPart(top: () => number) {
+    const part = document.createElement('section')
+    part.id = 'api'
+    part.scrollIntoView = (how) => {
+      if ((how as ScrollIntoViewOptions).behavior === 'instant') scrollTo(top())
+    }
+    document.body.append(part)
+  }
+
+  beforeEach(() => window.history.replaceState(null, '', '/next/trust#api'))
+  afterEach(() => document.body.replaceChildren())
+
+  it('is gone to on a first visit, once the page has it', () => {
+    load('navigate')
+    growTo(800)
+    expect(window.scrollY).toBe(0)
+    vi.advanceTimersByTime(19_000)
+    addPart(() => 3000)
+    growTo(5000)
+    expect(window.scrollY).toBe(3000)
+  })
+
+  it('stays where it is on the screen while what is above it grows, and then is left alone', () => {
+    let top = 3000
+    load('navigate')
+    addPart(() => top)
+    growTo(5000)
+    vi.advanceTimersByTime(1900)
+    top = 3400
+    growTo(5400)
+    expect(window.scrollY).toBe(3400)
+    vi.advanceTimersByTime(2000)
+    scrollTo(0)
+    growTo(6000)
+    expect(window.scrollY).toBe(0)
+  })
+
+  it('leaves a reader where they are while the page does not have it', () => {
+    load('navigate')
+    growTo(5000)
+    // Not every way to scroll tells us that it is the reader's.
+    scrollTo(1000)
+    growTo(6000)
+    expect(window.scrollY).toBe(1000)
+  })
+
+  it('does not take back a reader who goes elsewhere', () => {
+    load('navigate')
+    addPart(() => 3000)
+    growTo(5000)
+    window.dispatchEvent(new Event('wheel'))
+    scrollTo(1000)
+    growTo(6000)
+    expect(window.scrollY).toBe(1000)
+  })
+
+  it('gives way to the place of a reader who loads the page again', () => {
+    load('navigate')
+    addPart(() => 3000)
+    growTo(5000)
+    vi.advanceTimersByTime(2000)
+    scrollTo(1200)
+    leave()
+    load('reload')
+    growTo(5000)
+    expect(window.scrollY).toBe(1200)
+  })
+})

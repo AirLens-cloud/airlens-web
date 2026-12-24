@@ -1,0 +1,60 @@
+/* The public API: what it is, and an example of its answers. */
+.nx-service {
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+}
+
+.nx-service .nx-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 48px clamp(32px, 6vw, 96px);
+}
+
+.nx-service .nx-lead {
+  color: var(--nx-on-ink-soft);
+}
+
+.nx-service .nx-button {
+  margin-top: 32px;
+  background: var(--nx-gold);
+  color: var(--nx-ink);
+}
+
+.nx-service .nx-button:hover {
+  background: var(--nx-gold-hover);
+}
+
+.nx-service pre {
+  padding: 24px;
+  border-radius: var(--nx-r-card);
+  background: var(--nx-ink-deep);
+  color: var(--nx-on-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.75;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nx-service figcaption {
+  margin-top: 12px;
+  color: var(--nx-on-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+/* Browsers give this element a font of its own. */
+.nx-service code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.nx-service code b {
+  color: var(--nx-paper);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .nx-service .nx-section {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,6 +7,7 @@ import { useTitle } from '../lib/useTitle'
 import { Missing } from '../place/Lost'
 import { href } from '../routes'
 import Credit from '../scene/Credit'
+import Head from '../scene/Head'
 import { usePicture } from '../scene/pictures'
 import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
@@ -15,11 +16,11 @@ import WhenNear from '../shell/WhenNear'
 import Cities from './Cities'
 import Estimated from './Estimated'
 import FindCountry from './FindCountry'
-import Head from './Head'
 import Neighbors from './Neighbors'
 import { RECORD, SOURCE, writeAgainst, writeAverage } from './record'
 import Standards from './Standards'
 import { marksOf, writeCourse, writeNote, writeSince, yearsOf, type Year } from './years'
+import '../scene/compare.css'
 import './countries.css'
 import './country.css'
 
@@ -91,7 +92,7 @@ export default function Country({ params }: ScreenProps) {
 
   return (
     <>
-      <section className="nx-countries nx-country">
+      <section className="nx-compare nx-country">
         <Head
           title={t(...(country ? writeSince(name, years) : name))}
           intro={country && t(...writeCourse(years, write))}
@@ -151,7 +152,7 @@ export default function Country({ params }: ScreenProps) {
           </Missing>
         </Slices>
         {open && (
-          <div className="nx-countries-notes">
+          <div className="nx-compare-notes">
             <p>
               <b>{against}</b> {within}
             </p>

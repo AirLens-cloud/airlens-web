@@ -43,21 +43,6 @@
   display: block;
 }
 
-/* Keeps the room for the longest that it can say: nothing around it moves. */
-.nx-map .nx-map-steady {
-  display: grid;
-}
-
-.nx-map-steady > span,
-.nx-map-steady::after {
-  grid-area: 1 / 1;
-}
-
-.nx-map-steady::after {
-  content: attr(data-longest);
-  visibility: hidden;
-}
-
 .nx-map-frame {
   position: relative;
   flex: 1;
@@ -372,7 +357,7 @@
   line-height: 1.2;
 }
 
-.nx-map-here .nx-level .nx-map-steady {
+.nx-map-here .nx-level .nx-steady {
   align-items: center;
 }
 

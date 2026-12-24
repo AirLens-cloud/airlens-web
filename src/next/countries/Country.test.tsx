@@ -52,10 +52,10 @@ const open = (code: string) => render(<Country params={{ code }} />)
 
 const find = <E extends HTMLElement>(css: string) => document.querySelector<E>(css)
 const title = () => screen.getByRole('heading', { level: 1 }).textContent
-const intro = () => find('.nx-countries-head p')!.textContent
+const intro = () => find('.nx-compare-head p')!.textContent
 const linesOf = (block: Element | null) => [...block!.children].map((line) => line.textContent)
 const says = () => linesOf(find('.nx-country .nx-slices-text'))
-const notes = () => linesOf(find('.nx-countries-notes'))
+const notes = () => linesOf(find('.nx-compare-notes'))
 const bars = () => [...document.querySelectorAll<HTMLElement>('.nx-slices-bars > *')]
 const lines = () => [...document.querySelectorAll<HTMLElement>('.nx-slices-line')]
 const slider = () => screen.getByRole<HTMLInputElement>('slider')
@@ -327,7 +327,7 @@ describe('without years to show', () => {
     // It would not help to try again.
     expect(alert.queryByRole('button')).toBeNull()
     expect(sky.pm25).toBeNull()
-    expect(find('.nx-countries-notes')).toBeNull()
+    expect(find('.nx-compare-notes')).toBeNull()
     expect(find('.nx-section')).toBeNull()
     // There can be cities all the same: we have one in Hong Kong.
     expect(find('.the-cities')!.textContent).toBe('MC false')

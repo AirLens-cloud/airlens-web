@@ -3,7 +3,7 @@ import { fetchForecastBand } from '../../api/forecastBand'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import type { ForecastBandResponse } from '../../types/forecastBand'
-import { HOUR_MS } from '../lib/air'
+import { HOUR_MS } from './air'
 
 async function fetchRanges(): Promise<ForecastBandResponse | 'failed'> {
   const result = await fetchForecastBand()

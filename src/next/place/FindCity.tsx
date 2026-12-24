@@ -7,6 +7,8 @@ import Find from './Find'
 interface FindCityProps {
   onPick: (city: WeatherCity) => void
   label?: Both
+  /** The only ones to find. Without them it is all that have a forecast. */
+  among?: WeatherCity[] | 'loading'
   ref?: Ref<HTMLInputElement>
 }
 
@@ -20,17 +22,19 @@ function search(cities: WeatherCity[], query: string): WeatherCity[] {
 }
 
 /**
- * Finds a city by its name or its country, in either language. The list holds
- * the cities with a forecast, and is fetched when the field is first used.
+ * Finds a city by its name or its country, in either language. The list of those
+ * with a forecast is fetched when the field is first used.
  */
 export default function FindCity({
   onPick,
   label = ['Find your city', '내 도시 찾기'],
+  among,
   ref,
 }: FindCityProps) {
   const t = useT()
   const lang = useLang((s) => s.lang)
-  const [all, setAll] = useState<WeatherCity[] | 'unasked' | 'loading' | 'failed'>('unasked')
+  const [loaded, setLoaded] = useState<WeatherCity[] | 'unasked' | 'loading' | 'failed'>('unasked')
+  const all = among ?? loaded
 
   const cities = useMemo(() => {
     if (typeof all === 'string') return []
@@ -40,8 +44,8 @@ export default function FindCity({
 
   function load() {
     if (all !== 'unasked' && all !== 'failed') return
-    setAll('loading')
-    loadCityCatalog().then(setAll, () => setAll('failed'))
+    setLoaded('loading')
+    loadCityCatalog().then(setLoaded, () => setLoaded('failed'))
   }
 
   function find(query: string) {
@@ -49,13 +53,18 @@ export default function FindCity({
       return t('The list of cities could not be loaded.', '도시 목록을 불러오지 못했습니다.')
     }
     if (typeof all === 'string') return t('Loading the cities…', '도시 목록을 불러오는 중입니다…')
+    if (all.length === 0) {
+      return t('There is no city to find right now.', '지금은 찾을 수 있는 도시가 없습니다.')
+    }
     const found = search(cities, query)
     return found.length > 0
       ? found
-      : t(
-          `No match among the ${all.length} cities with a forecast.`,
-          `예보가 있는 ${all.length}개 도시에는 없습니다.`,
-        )
+      : among
+        ? t(`No match among these ${all.length} cities.`, `이 ${all.length}개 도시에는 없습니다.`)
+        : t(
+            `No match among the ${all.length} cities with a forecast.`,
+            `예보가 있는 ${all.length}개 도시에는 없습니다.`,
+          )
   }
 
   return (

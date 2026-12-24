@@ -14,4 +14,5 @@ export const LATER: Partial<
   map: () => import('./map/WorldMap'),
   countries: () => import('./countries/Countries'),
   country: () => import('./countries/Country'),
+  trust: () => import('./trust/Trust'),
 }

@@ -16,6 +16,7 @@ vi.mock('./today/Today', () => ({
 }))
 vi.mock('./map/WorldMap', () => ({ default: () => <h1>The world</h1> }))
 vi.mock('./countries/Countries', () => ({ default: () => <h1>All of them</h1> }))
+vi.mock('./trust/Trust', () => ({ default: () => <h1>Two models</h1> }))
 vi.mock('./countries/Country', () => ({
   default: ({ params }: ScreenProps) => <h1>One of them: {params.code}</h1>,
 }))
@@ -30,6 +31,7 @@ beforeAll(async () => {
     import('./map/WorldMap'),
     import('./countries/Countries'),
     import('./countries/Country'),
+    import('./trust/Trust'),
   ])
 })
 
@@ -62,6 +64,7 @@ describe('App', () => {
   it.each([
     ['map', 'The world'],
     ['countries', 'All of them'],
+    ['trust', 'Two models'],
   ] as const)('brings the %s when it is asked for', async (name, title) => {
     open(name)
     expect(await screen.findByRole('heading', { name: title })).toBeDefined()

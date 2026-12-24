@@ -59,6 +59,8 @@
 }
 
 .nx-slices-row > :only-child {
+  --open: 1;
+
   flex-grow: 1;
 }
 
@@ -88,18 +90,33 @@
   opacity: 0.4;
 }
 
+/* The right half of one that has two. */
+.nx-slices-view .nx-slices-row > * > i {
+  position: absolute;
+  inset: 0 0 0 50%;
+}
+
+.nx-slices-view .nx-slices-row > [data-open] > i {
+  border-left: 1px solid rgb(var(--nx-mist) / 0.54);
+}
+
 /* Without a canvas the picture behind the slices is one still: each lays its own haze
    over it, and its own night. */
 .nx-slices-view:not(:has([data-covered])) .nx-slices-row > * {
   background: rgb(var(--nx-shade) / var(--night));
 }
 
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > ::before {
+.nx-slices-view:not(:has([data-covered])) .nx-slices-row > ::before,
+.nx-slices-view:not(:has([data-covered])) .nx-slices-row > * > i::before {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(var(--nx-air) 55%, transparent 130%);
   opacity: calc(var(--haze) * (1 - var(--night)));
+}
+
+.nx-slices-view:not(:has([data-covered])) .nx-slices-row > :has(> i)::before {
+  right: 50%;
 }
 
 .nx-slices-text {
@@ -122,10 +139,6 @@
   width: var(--room);
 }
 
-.nx-slices-row > :only-child .nx-slices-text > * {
-  --room: calc(100cqw - 48px);
-}
-
 .nx-slices-value {
   margin-block: 4px 8px;
   font-size: var(--nx-fs-small);
@@ -139,6 +152,43 @@
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
   letter-spacing: -0.055em;
+}
+
+/* Each of the two numbers stands in its half. */
+.nx-slices-halves {
+  --beside: 24px;
+
+  display: grid;
+  grid-template-columns: repeat(2, calc(var(--open) * 50cqw));
+  align-items: end;
+  padding-inline: 0;
+}
+
+.nx-slices-halves > * {
+  --room: calc(var(--open) * 50cqw - var(--beside) - 8px);
+
+  margin-left: var(--beside);
+}
+
+.nx-slices-halves > :first-child {
+  --room: calc(var(--open) * 100cqw - var(--beside) - 8px);
+
+  grid-column: 1 / -1;
+}
+
+.nx-slices-halves small {
+  margin-left: 4px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-slices-halves > .nx-slices-value > * {
+  display: block;
+}
+
+/* Nothing stands behind the number that would move with its width. */
+.nx-slices-halves b {
+  margin-left: -0.04em;
+  font-variant-numeric: normal;
 }
 
 .nx-slices-blank {
@@ -276,8 +326,18 @@
     --room: calc(var(--open) * 100cqw - 32px);
   }
 
-  .nx-slices-row > :only-child .nx-slices-text > * {
-    --room: calc(100cqw - 32px);
+  .nx-slices-halves {
+    --beside: 12px;
+
+    padding-inline: 0;
+  }
+
+  .nx-slices-halves > * {
+    --room: calc(var(--open) * 50cqw - var(--beside) - 8px);
+  }
+
+  .nx-slices-halves > :first-child {
+    --room: calc(var(--open) * 100cqw - var(--beside) - 8px);
   }
 
   /* The unit has a line of its own, or a longer number would push it there. */

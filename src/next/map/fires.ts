@@ -4,7 +4,7 @@ import { HOUR_MS } from '../lib/air'
 import type { Spot } from '../lib/analysis'
 
 /** NASA FIRMS, from the VIIRS instrument of the satellite NOAA-20. */
-const SOURCE = `${HF_LIVE_BASE}/wind-data/active-fires.json`
+export const FIRES_FILE = `${HF_LIVE_BASE}/wind-data/active-fires.json`
 
 /** So long after it was made, a file tells of the last two days (hours). */
 const LASTS = 24
@@ -28,7 +28,7 @@ interface FiresFile {
 }
 
 export async function loadFires(): Promise<Fires> {
-  const response = await fetch(SOURCE, { signal: AbortSignal.timeout(30_000) })
+  const response = await fetch(FIRES_FILE, { signal: AbortSignal.timeout(30_000) })
   if (!response.ok) throw new Error(`status ${response.status}`)
   const { refTime, dayRange, fires } = (await response.json()) as FiresFile
   const until = Date.parse(refTime) + LASTS * HOUR_MS

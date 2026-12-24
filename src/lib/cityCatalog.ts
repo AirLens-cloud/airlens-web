@@ -7,6 +7,7 @@
  * It used to read a 50-city snapshot committed in April 2026, which had none
  * of Seoul, Tokyo, London, Paris, New York or Delhi.
  */
+import type { ForecastCity } from '../types/forecast'
 import { CITY_ALIASES } from './cityAliases'
 import { fetchForecast } from './today/forecastSource'
 
@@ -19,17 +20,18 @@ export interface WeatherCity {
   aliases?: readonly string[]
 }
 
+/** A city of the forecast as the search knows it. */
+export function toWeatherCity(c: Omit<ForecastCity, 'hourly'>): WeatherCity {
+  const city: WeatherCity = { name: c.name, lat: c.lat, lon: c.lon, countryCode: c.country_code }
+  const aliases = CITY_ALIASES[c.name]
+  return aliases ? { ...city, aliases } : city
+}
+
 /** Throws when no forecast source answers — the caller decides the fallback. */
 export async function loadCityCatalog(): Promise<WeatherCity[]> {
   const forecast = await fetchForecast()
   if (!forecast) throw new Error('city catalog unavailable: no forecast source answered')
-  return forecast.cities
-    .map((c): WeatherCity => {
-      const city: WeatherCity = { name: c.name, lat: c.lat, lon: c.lon, countryCode: c.country_code }
-      const aliases = CITY_ALIASES[c.name]
-      return aliases ? { ...city, aliases } : city
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+  return forecast.cities.map(toWeatherCity).sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
 /** Lower-case with accents dropped, so "sao paulo" finds "São Paulo". Put back

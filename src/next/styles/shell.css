@@ -285,6 +285,22 @@ main {
   }
 }
 
+/* Keeps the room for the longest that it can say: nothing around it moves. Its name stands
+   twice to outweigh what a screen says of its spans. */
+.nx-steady.nx-steady {
+  display: grid;
+}
+
+.nx-steady > span,
+.nx-steady::after {
+  grid-area: 1 / 1;
+}
+
+.nx-steady::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+
 /* What is still on the way. The footer below it would jump when it comes: until then it is
    out of sight, for those at the end of the page too. */
 .nx-wait {

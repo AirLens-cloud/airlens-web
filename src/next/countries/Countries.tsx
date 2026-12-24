@@ -4,14 +4,15 @@ import { useT, type Both } from '../lib/lang'
 import { countryAt } from '../lib/place'
 import { href } from '../routes'
 import Credit from '../scene/Credit'
+import Head from '../scene/Head'
 import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
 import Estimated from './Estimated'
 import FindCountry from './FindCountry'
-import Head from './Head'
 import { latest, RECORD, writeAgainst, writeAverage, type CountryRecord } from './record'
 import Table from './Table'
 import { writeSince, yearsOf } from './years'
+import '../scene/compare.css'
 import './countries.css'
 import './many.css'
 
@@ -64,7 +65,7 @@ export default function Countries() {
 
   return (
     <>
-      <section className="nx-countries nx-many">
+      <section className="nx-compare nx-many">
         <Head title={t(...writeTitle(RECORD))} intro={t(...writeIntro(RECORD))}>
           <FindCountry
             countries={countries}
@@ -104,7 +105,7 @@ export default function Countries() {
           <p role="status">{t('Finding out where you are…', '지금 계신 곳을 알아보는 중입니다…')}</p>
         </Slices>
         {open && (
-          <div className="nx-countries-notes">
+          <div className="nx-compare-notes">
             <p>
               <b>{against}</b>{' '}
               {t(

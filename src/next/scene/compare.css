@@ -1,0 +1,125 @@
+/* One view cut into what a screen compares: what stands above it, and what is said below. */
+.nx-compare-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(360px, 34%);
+  align-items: center;
+  gap: 12px clamp(28px, 5vw, 80px);
+  padding-block: calc(var(--nx-bar-room) + 8px) 24px;
+}
+
+.nx-compare-head h1 {
+  grid-column: 1 / -1;
+  font-size: var(--nx-fs-finding);
+}
+
+.nx-compare-head p {
+  max-width: 43em;
+  color: var(--nx-ink-soft);
+  line-height: 1.5;
+}
+
+/* Here the field stands near the top. */
+.nx-compare-head .nx-find-list {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+.nx-compare .nx-slices {
+  width: calc(min(100%, var(--nx-width)) - 48px);
+  margin-inline: auto;
+}
+
+.nx-compare .nx-slices-view {
+  height: clamp(330px, 50svh, 560px);
+}
+
+.nx-compare .nx-sky {
+  --horizon: 63cqh;
+}
+
+/* On the sky, above the big name. */
+:is(.nx-compare, .nx-standards) .nx-slices-text {
+  inset: 0 0 auto;
+  padding-block: 24px 0;
+  background: none;
+  font-size: var(--nx-fs-answer);
+}
+
+.nx-compare .nx-slices-view .nx-slices-row > ::after {
+  opacity: 0.8;
+}
+
+/* So many lines would be all there is to see: only the open one has its two. */
+:is(.nx-many, .nx-pairs) .nx-slices-view .nx-slices-row > :not([data-open], [data-open] + *)::after {
+  content: none;
+}
+
+.nx-compare-notes {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px 28px;
+  max-width: var(--nx-width);
+  margin: 12px auto 0;
+  padding: 0 var(--nx-gutter) var(--nx-section);
+  color: var(--nx-ink-soft);
+}
+
+.nx-compare-notes b {
+  margin-right: 8px;
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-part);
+  font-weight: 580;
+  line-height: 1.25;
+  letter-spacing: -0.028em;
+}
+
+.nx-compare-notes .nx-steady {
+  display: inline-grid;
+}
+
+.nx-compare-notes > :last-child {
+  grid-column: 1 / -1;
+  max-width: 70em;
+  font-size: var(--nx-fs-small);
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+  .nx-compare-head {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .nx-compare .nx-slices {
+    width: calc(100% - 24px);
+  }
+
+  .nx-compare .nx-slices-view {
+    height: clamp(300px, 40svh, 420px);
+  }
+
+  .nx-compare .nx-sky {
+    --horizon: 66cqh;
+  }
+
+  :is(.nx-compare, .nx-standards) .nx-slices-text {
+    padding-top: 16px;
+    font-size: var(--nx-fs-body);
+    line-height: 1.25;
+  }
+
+  .nx-compare-notes {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .nx-compare-notes .nx-button {
+    justify-content: center;
+  }
+
+  .nx-compare-notes b {
+    display: block;
+  }
+}

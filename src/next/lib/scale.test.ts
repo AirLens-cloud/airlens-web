@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { scaleFor } from './scale'
+import { riseOf, scaleFor } from './scale'
 
 const begins = (highest: number, share: number) =>
   scaleFor(highest, share).levels.map(({ from }) => from)
@@ -27,4 +27,14 @@ it('leaves out a level at its very end, but not the one of the highest value', (
   expect(begins(76, 0.96).at(-1)).toBe(75)
   expect(begins(150, 0.96).at(-1)).toBe(75)
   expect(begins(151, 0.96).at(-1)).toBe(150)
+})
+
+it('has another one on which each level is as high as the others', () => {
+  expect([0, 15, 35, 55, 75, 150, 500].map(riseOf)).toEqual(
+    [0, 1, 2, 3, 4, 5, 6].map((levels) => expect.closeTo(levels / 6, 9)),
+  )
+  expect(riseOf(7.5)).toBeCloseTo(0.5 / 6)
+  expect(riseOf(112.5)).toBeCloseTo(4.5 / 6)
+  // Nothing stands above it.
+  expect(riseOf(900)).toBe(1)
 })
