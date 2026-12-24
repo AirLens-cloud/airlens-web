@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Both } from '../lib/lang'
-import { changeOf, latest, LIKELY, RECORD, SOURCE, writeAverage, writeChange } from './record'
+import { changeOf, latest, RECORD, SOURCE, writeAverage, writeChange } from './record'
 import { countriesOf, REGIONS } from './regions'
 import { measuredOf } from './years'
 
@@ -25,12 +25,11 @@ it('has them from the clearest to the haziest in the last year, by name where tw
   })
 })
 
-it('is as near to what stations measured in South Korea as it says it mostly is', () => {
+it('is within a tenth of what stations measured in South Korea', () => {
   const measured = measuredOf(countries.find(({ code }) => code === 'KR')!, from)
   expect(measured.length).toBeGreaterThan(9)
   for (const { year, pm25, estimate } of measured) {
-    expect(pm25 / estimate!, String(year)).toBeGreaterThan(LIKELY[0])
-    expect(pm25 / estimate!, String(year)).toBeLessThan(LIKELY[1])
+    expect(Math.abs(estimate! / pm25 - 1), String(year)).toBeLessThanOrEqual(0.1)
   }
 })
 

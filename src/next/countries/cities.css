@@ -1,6 +1,7 @@
 /* The cities of a country, in rows like those of all countries: both models on one scale. */
 .nx-cities {
   --number: 112px;
+  --lines: none;
 
   padding-top: 0;
 }
@@ -71,10 +72,10 @@
   outline: 2px solid var(--nx-paper);
 }
 
-/* What each column has, and how it is drawn. */
+/* What each column has, and how it is drawn: the dot as high up as the middle of the ring. */
 .nx-cities [role='columnheader'] > i {
   display: block;
-  margin-block: 6px;
+  margin-block: calc((24px - 12px) / 2);
 }
 
 .nx-cities [role='columnheader'] > i[data-model='forecast'] {
