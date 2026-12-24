@@ -416,7 +416,9 @@
 
   /* So far below that the number is seen between the two: it reaches up to 18.5svh. */
   .nx-how-card + .nx-how-card {
-    margin-top: calc(82svh - 168px);
+    --high: 156px; /* its own, above the 12px that the step ends with */
+
+    margin-top: calc(82svh - var(--high) - 12px);
   }
 
   .nx-how-card > p {
