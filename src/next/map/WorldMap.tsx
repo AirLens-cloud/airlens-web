@@ -281,7 +281,7 @@ export default function WorldMap() {
   /** The longest that this can be at any of the hours. */
   const longest = write(
     writeFrom({ ms: now, lead: 12 }, now, lang),
-    along.some((said) => known(said)?.stale),
+    allOld || along.some((said) => known(said)?.stale),
   )
   const back = () => {
     press(null)

@@ -544,6 +544,16 @@ describe('the other hours', () => {
     expect(here()[3]).toMatch(/^Model analysis, 2 days ago\. This value is old\./)
   })
 
+  it('have the room for that also where only a forecast of an old analysis has a value', async () => {
+    vi.mocked(loadHours).mockResolvedValue([analysis(210, 49 - 3, 3)])
+    await open(analysis(-1, 49))
+    await act(async () => told().onOpen())
+    expect(here()[3]).not.toContain('This value is old.')
+    expect(longest()).toContain('This value is old.')
+    await slide(1)
+    expect(here()[3]).toContain('This value is old.')
+  })
+
   it('do not call a forecast that is off the scale an analysis', async () => {
     vi.mocked(loadHours).mockResolvedValue([analysis(-1, 5 - 27, 27)])
     await open(analysis())

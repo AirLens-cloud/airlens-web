@@ -63,7 +63,8 @@ export default function Hours(props: HoursProps) {
     `${clock.format(open.ms)} ${date.format(open.ms)}${whose}, ${
       open.lead > 0 ? t('forecast', '예보') : t('analysis', '분석')
     }, PM2.5 ${spoken}`
-  /** The slider tells of each time that it is moved to. They go by without a word. */
+  /** Where the reader has stopped them. They go by without a word, and the slider tells of
+      each time that it is moved to. */
   const [stoppedAt, setStoppedAt] = useState('')
   const press = () => {
     if (!here) return
@@ -88,7 +89,7 @@ export default function Hours(props: HoursProps) {
         </svg>
       </button>
       <p className="nx-spoken" role="status">
-        {stoppedAt}
+        {stoppedAt === said && said}
       </p>
       <p className="nx-hours-when">
         <b>{open ? clock.format(open.ms) : '–'}</b>{' '}

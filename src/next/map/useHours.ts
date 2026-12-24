@@ -39,8 +39,8 @@ export function useHours<None extends string>(
   const { hours, newest } = useMemo(() => {
     if (typeof loaded === 'string') return { hours: [], newest: loaded }
     const rest = typeof others === 'string' ? [] : others
-    // Where the newest could not be loaded, it is the copy that came with the site. That can be
-    // days older than all of these.
+    // Where the newest could not be loaded, it is the copy that came with the site: that can be
+    // days older than all of these. Or a run has ended in between.
     const isBehind = rest.some(({ ms, lead }) => lead === 0 && ms > loaded.ms)
     const hours = isBehind ? [...rest] : [loaded, ...rest.filter(({ ms }) => ms !== loaded.ms)]
     hours.sort((a, b) => a.ms - b.ms)

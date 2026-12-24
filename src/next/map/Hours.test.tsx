@@ -159,9 +159,19 @@ it('says where they have stopped to a reader who cannot see it', () => {
   expect(told()).toBe('18:00 Thu 24 Dec in Seoul, forecast, PM2.5 9, Good')
   // From then on the slider tells of its times itself.
   rerender(<Hours {...PROPS} at={9} />)
-  expect(told()).toMatch(/^18:00/)
-  fireEvent.click(screen.getByRole('button', { name: 'Play the hours' }))
   expect(told()).toBe('')
+})
+
+it.each<[string, Partial<typeof PROPS>]>([
+  ['at another place', { city: ['Tokyo', '도쿄'], timeZone: 'Asia/Tokyo' }],
+  ['once they go by again', { running: true, at: 9 }],
+])('does not go on saying where they had stopped %s', (_, props) => {
+  const { rerender } = open({ running: true })
+  fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+  rerender(<Hours {...PROPS} />)
+  expect(screen.getByRole('status').textContent).not.toBe('')
+  rerender(<Hours {...PROPS} {...props} />)
+  expect(screen.getByRole('status').textContent).toBe('')
 })
 
 it.each([
