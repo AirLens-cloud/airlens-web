@@ -160,17 +160,17 @@ describe('SkyState over the day ahead', () => {
   )
 })
 
-describe('SkyState cut into hours', () => {
-  const cut = (place: string, ...air: number[]): Cut => ({
-    place,
-    hours: air.map((pm25, i) => ({ pm25, sun: i * 15 })),
+describe('SkyState cut into slices', () => {
+  const cut = (of: string, ...air: number[]): Cut => ({
+    of,
+    slices: air.map((pm25, i) => ({ pm25, sun: i * 15 })),
     edges: () => air.map((_, i) => i * 100),
   })
   const seoul: View = { ...SEOUL, cut: cut('Seoul', 40, 60, 20) }
   /** Another place with hills, so that the picture stays. */
   const jeju: View = { ...SEOUL, word: 'Jeju', pm25: 9, cut: cut('Jeju', 9, 12, 5) }
 
-  it('opens every hour on clear air, and lets the haze of each come in', () => {
+  it('opens every slice on clear air, and lets the haze of each come in', () => {
     const sky = new SkyState()
     const frames = run(sky, seoul)
     expect(frames.findLast((frame) => frame.cover > 0.3)!.air).toEqual([2, 2, 2])
@@ -178,7 +178,7 @@ describe('SkyState cut into hours', () => {
     expect(sky.cover.value).toBe(0)
   })
 
-  it('changes to the hours of another place under the cover', () => {
+  it('changes to those of another place under the cover', () => {
     const sky = new SkyState()
     run(sky, seoul)
     const frames = run(sky, jeju)
@@ -203,7 +203,7 @@ describe('SkyState cut into hours', () => {
     expect(air(sky).slice(0, 2)).toEqual([60, 20])
   })
 
-  it('becomes one view again, under the cover, where there are no hours', () => {
+  it('becomes one view again, under the cover, where there are none', () => {
     const sky = new SkyState()
     run(sky, seoul)
     sky.view = SEOUL

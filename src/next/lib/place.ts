@@ -31,6 +31,12 @@ export function countryNames(code: string): string[] {
   return /^[A-Z]{2}$/.test(code) ? REGIONS.map((names) => names.of(code) ?? code) : []
 }
 
+/** "United Kingdom", "영국": how it is written where it stands for itself. */
+export function fullCountryName(code: string): Both {
+  const [, en = code, , ko = code] = countryNames(code)
+  return [en, ko]
+}
+
 /** "UK", "영국": how a country is written next to its city. */
 export function countryName(code: string): Both {
   const [en = '', , ko = ''] = countryNames(code)
@@ -47,17 +53,21 @@ export function withCountry(city: Both, code: string): Both {
   ]
 }
 
+/** The country of a city that was picked, or of the one shown by default. */
+export const countryAt = ({ label }: ResolvedLocation): string | undefined =>
+  COUNTRY.exec(label)?.[1]
+
 /** The same for the reader's place, as far as its names are known. */
 export function fullName(location: ResolvedLocation): Both | null {
   const city = cityOf(location)
-  const code = COUNTRY.exec(location.label)?.[1]
+  const code = countryAt(location)
   return city && code ? withCountry(city, code) : city
 }
 
 /** The time zone there. Without one, it is where the reader is: their own clock will do. */
-export function zoneAt({ label }: ResolvedLocation): string | undefined {
-  const code = COUNTRY.exec(label)?.[1]
-  return code && zoneOf(label.replace(COUNTRY, ''), code)
+export function zoneAt(location: ResolvedLocation): string | undefined {
+  const code = countryAt(location)
+  return code && zoneOf(location.label.replace(COUNTRY, ''), code)
 }
 
 /** "37°N 128°E, South Korea": a cell of the model, and the country where there is one. */

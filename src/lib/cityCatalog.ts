@@ -39,9 +39,12 @@ function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase()
 }
 
+/** What the search can find: a city, or a country. */
+type Named = Pick<WeatherCity, 'name' | 'countryCode' | 'aliases'>
+
 /** 0 = the query is a whole name, 1 = a name starts with it, 2 = it is the
  * country code, 3 = found elsewhere, null = no match. */
-function matchRank(city: WeatherCity, q: string): number | null {
+function matchRank(city: Named, q: string): number | null {
   const names = [city.name, ...(city.aliases ?? [])].map(fold)
   const country = fold(city.countryCode)
   if (names.includes(q)) return 0
@@ -55,12 +58,12 @@ function matchRank(city: WeatherCity, q: string): number | null {
  * Match against city name, alias or country code, best match first (the search
  * highlights the first row, and Enter picks it). Empty query = no filter.
  */
-export function filterCities(cities: WeatherCity[], query: string): WeatherCity[] {
+export function filterCities<T extends Named>(cities: T[], query: string): T[] {
   const q = fold(query.trim())
   if (!q) return cities
   return cities
     .map((city) => ({ city, rank: matchRank(city, q) }))
-    .filter((m): m is { city: WeatherCity; rank: number } => m.rank !== null)
+    .filter((m): m is { city: T; rank: number } => m.rank !== null)
     .sort((a, b) => a.rank - b.rank)
     .map((m) => m.city)
 }

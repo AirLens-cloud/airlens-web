@@ -12,7 +12,7 @@ export const sharpness = (width: number, height: number) =>
 
 /** The little of WebGL2 it takes to run one fragment shader over a canvas. */
 export interface Painter {
-  /** Gives the shader a number, a vector of two or four, or a list of threes. */
+  /** Gives the shader a number, or a vector of two or four. */
   set(name: string, ...values: number[]): void
   /** Gives the shader a picture. One of the whole world goes round it, and comes in
       smaller sizes too. */
@@ -98,8 +98,7 @@ export function createPainter(canvas: HTMLCanvasElement, fragment: string): Pain
       const [x, y, z, w] = values
       if (values.length === 1) gl.uniform1f(place(name), x)
       else if (values.length === 2) gl.uniform2f(place(name), x, y)
-      else if (values.length === 4) gl.uniform4f(place(name), x, y, z, w)
-      else gl.uniform3fv(place(name), values)
+      else gl.uniform4f(place(name), x, y, z, w)
     },
     load(name, source, world = false) {
       if (world) open(name, gl.REPEAT, gl.LINEAR_MIPMAP_LINEAR)

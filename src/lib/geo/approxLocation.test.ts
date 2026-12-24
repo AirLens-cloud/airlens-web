@@ -46,12 +46,12 @@ afterEach(() => {
 describe('getApproxLocation', () => {
   it('resolves the coordinates from a real available:true response', async () => {
     // Arrange
-    fetchMock.mockResolvedValueOnce(okResponse({ available: true, lat: 37.5665, lon: 126.978, city: 'Seoul' }))
+    fetchMock.mockResolvedValueOnce(okResponse({ available: true, lat: 37.5665, lon: 126.978, city: 'Seoul', country: 'KR' }))
     const { getApproxLocation } = await import('./approxLocation')
     // Act
     const result = await getApproxLocation()
     // Assert
-    expect(result).toEqual({ lat: 37.5665, lon: 126.978, city: 'Seoul' })
+    expect(result).toEqual({ lat: 37.5665, lon: 126.978, city: 'Seoul', country: 'KR' })
   })
 
   it('resolves null (never throws) when the edge reports available:false', async () => {
@@ -82,23 +82,23 @@ describe('getApproxLocation', () => {
     expect(result).toBeNull()
   })
 
-  it('resolves city:null when the edge omits it (never fabricated)', async () => {
+  it('resolves city:null and country:null when the edge omits them (never fabricated)', async () => {
     fetchMock.mockResolvedValueOnce(okResponse({ available: true, lat: 1, lon: 2 }))
     const { getApproxLocation } = await import('./approxLocation')
     const result = await getApproxLocation()
-    expect(result).toEqual({ lat: 1, lon: 2, city: null })
+    expect(result).toEqual({ lat: 1, lon: 2, city: null, country: null })
   })
 
   it('fetches at most once per tab session — a second call reuses the cached result, no second fetch', async () => {
     // Arrange
-    fetchMock.mockResolvedValueOnce(okResponse({ available: true, lat: 1, lon: 2, city: 'X' }))
+    fetchMock.mockResolvedValueOnce(okResponse({ available: true, lat: 1, lon: 2, city: 'X', country: 'FR' }))
     const { getApproxLocation } = await import('./approxLocation')
     // Act
     const first = await getApproxLocation()
     const second = await getApproxLocation()
     // Assert
-    expect(first).toEqual({ lat: 1, lon: 2, city: 'X' })
-    expect(second).toEqual({ lat: 1, lon: 2, city: 'X' })
+    expect(first).toEqual({ lat: 1, lon: 2, city: 'X', country: 'FR' })
+    expect(second).toEqual({ lat: 1, lon: 2, city: 'X', country: 'FR' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
@@ -109,8 +109,8 @@ describe('getApproxLocation', () => {
     // Act — two callers before either resolves.
     const [a, b] = await Promise.all([getApproxLocation(), getApproxLocation()])
     // Assert
-    expect(a).toEqual({ lat: 3, lon: 4, city: 'Y' })
-    expect(b).toEqual({ lat: 3, lon: 4, city: 'Y' })
+    expect(a).toEqual({ lat: 3, lon: 4, city: 'Y', country: null })
+    expect(b).toEqual({ lat: 3, lon: 4, city: 'Y', country: null })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 

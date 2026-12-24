@@ -1,0 +1,303 @@
+/* One view cut into slices, and a bar under each. */
+/* The page gives every number that is 0 here. */
+.nx-slices {
+  --open: 0.31; /* the share of the open one, however many there are */
+  --line: 2px;
+  --bars: 84px; /* how high the highest one is */
+  --feet: 24px; /* what stands under them */
+  --others: 0; /* how many are not open */
+  --chars: 0; /* how long the big number is */
+
+  position: relative;
+  container-type: inline-size;
+}
+
+/* While there are slices to go along. */
+.nx-slices:has(> input) {
+  cursor: ew-resize;
+  touch-action: pan-y pinch-zoom; /* sideways it is ours */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nx-slices-view {
+  position: relative;
+  height: clamp(330px, 51svh, 560px);
+  overflow: hidden;
+  border-radius: var(--nx-r-panel);
+  background: var(--nx-air);
+}
+
+.nx-slices-view .nx-sky {
+  --horizon: 58cqh;
+}
+
+/* What the name stands below, in the column it stands in. */
+.nx-slices-room {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 26%;
+  padding-inline: 24px;
+}
+
+/* The slices and the bars under them move as one. */
+.nx-slices-row {
+  display: flex;
+}
+
+.nx-slices-row > * {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow 0.45s var(--nx-ease);
+}
+
+.nx-slices-row > [data-open] {
+  flex-grow: calc(var(--others) * var(--open) / (1 - var(--open)));
+}
+
+.nx-slices-row > :only-child {
+  flex-grow: 1;
+}
+
+.nx-slices[data-still] .nx-slices-row > * {
+  transition: none;
+}
+
+.nx-slices-view .nx-slices-row {
+  position: absolute;
+  inset: 0;
+}
+
+.nx-slices-view .nx-slices-row > * {
+  --haze: 0;
+  --night: 0;
+
+  overflow: hidden;
+}
+
+/* The line between two of them. It takes no room, or the bars would not line up. */
+.nx-slices-view .nx-slices-row > :not(:first-child)::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--line);
+  background: var(--nx-paper);
+  opacity: 0.4;
+}
+
+/* Without a canvas the picture behind the slices is one still: each lays its own haze
+   over it, and its own night. */
+.nx-slices-view:has(.nx-sky-veil:not([data-covered])) .nx-slices-row > * {
+  background: rgb(var(--nx-shade) / var(--night));
+}
+
+.nx-slices-view:has(.nx-sky-veil:not([data-covered])) .nx-slices-row > ::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--nx-air) 55%, transparent 130%);
+  opacity: calc(var(--haze) * (1 - var(--night)));
+}
+
+.nx-slices-text {
+  --fade: 48px;
+
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  padding-inline: 24px;
+  padding-bottom: 20px;
+  font-size: var(--nx-fs-body);
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+/* As wide as its slice will be: the lines must not break anew while it opens. */
+.nx-slices-text > * {
+  --room: calc(var(--open) * 100cqw - 48px);
+
+  width: var(--room);
+}
+
+.nx-slices-row > :only-child .nx-slices-text > * {
+  --room: calc(100cqw - 48px);
+}
+
+.nx-slices-value {
+  margin-block: 4px 8px;
+  font-size: var(--nx-fs-small);
+  line-height: 1;
+}
+
+.nx-slices-value b {
+  margin-right: 4px;
+  font-size: min(var(--nx-fs-hour), calc(var(--room) / (var(--chars) * 0.6)));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+}
+
+.nx-slices-blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+/* A bar for each in the colour of its level, its number above and what it is of below. */
+.nx-slices-bars {
+  position: relative;
+  margin-top: 12px;
+  font-size: var(--nx-fs-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.nx-slices-bars > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: calc(var(--bars) + 48px);
+  color: var(--nx-ink-soft);
+}
+
+.nx-slices-bars b {
+  margin-bottom: 4px;
+  font-weight: 560;
+}
+
+.nx-slices-bars i {
+  --share: 0; /* of the highest bar */
+
+  flex: none;
+  width: calc(100% - var(--line));
+  height: max(2px, calc(var(--share) * var(--bars)));
+  margin-left: var(--line);
+  border-radius: var(--nx-r-bar) var(--nx-r-bar) 0 0;
+  background: var(--level);
+}
+
+/* No line before the first one. */
+.nx-slices-bars > :first-child > i {
+  width: 100%;
+  margin-left: 0;
+}
+
+.nx-slices-bars small {
+  height: var(--feet);
+  padding-top: 4px;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.nx-slices-bars :not([data-open]):not(:nth-child(3n + 1)) > small {
+  visibility: hidden;
+}
+
+.nx-slices-bars [data-open] {
+  color: var(--nx-ink);
+}
+
+.nx-slices-bars [data-open] > :is(b, small) {
+  font-weight: 700;
+}
+
+/* A line across the bars. What it is stands on it. */
+.nx-slices-line {
+  --share: 0;
+
+  position: absolute;
+  inset: auto 0 calc(var(--feet) + var(--share) * var(--bars));
+  padding-bottom: 4px;
+  border-bottom: 1.5px dashed var(--nx-ink-soft);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+/* For the keyboard and screen readers. A finger or a mouse is on the slices. */
+.nx-slices > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nx-slices:has(:focus-visible) .nx-slices-view {
+  outline: 3px solid var(--nx-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--nx-ink);
+}
+
+@media (max-width: 1024px) {
+  /* The bars are narrower than their numbers. */
+  .nx-slices-bars > :not([data-open]) > b {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-slices {
+    --open: 0.4;
+    --line: 1px;
+    --bars: 56px;
+  }
+
+  .nx-slices-view {
+    height: clamp(380px, 56svh, 500px);
+  }
+
+  .nx-slices-room {
+    padding-inline: 16px;
+  }
+
+  .nx-slices-text {
+    --fade: 40px;
+
+    padding-inline: 16px;
+    padding-bottom: 16px;
+  }
+
+  .nx-slices-text > * {
+    --room: calc(var(--open) * 100cqw - 32px);
+  }
+
+  .nx-slices-row > :only-child .nx-slices-text > * {
+    --room: calc(100cqw - 32px);
+  }
+
+  /* The unit has a line of its own, or a longer number would push it there. */
+  .nx-slices-value b {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .nx-slices-bars > div {
+    height: calc(var(--bars) + var(--feet));
+  }
+
+  .nx-slices-bars b {
+    display: none;
+  }
+
+  .nx-slices-bars :not([data-open]):not(:nth-child(9n + 1)) > small {
+    visibility: hidden;
+  }
+
+  /* The labels at both ends stay on the screen. */
+  .nx-slices-bars > :first-child {
+    align-items: flex-start;
+  }
+
+  .nx-slices-bars > :last-child {
+    align-items: flex-end;
+  }
+}

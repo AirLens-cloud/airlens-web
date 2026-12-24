@@ -33,6 +33,7 @@
   --nx-unhealthy: #9f3a2e;
   --nx-very-unhealthy: #6b1f1f;
   --nx-hazardous: #4a1f4a;
+  --nx-year: #7b8f9a; /* a yearly average above the guideline: those levels are for a day */
 
   --nx-fs-small: 15px;
   --nx-fs-label: 16px;

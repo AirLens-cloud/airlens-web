@@ -1,0 +1,223 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchAllCountrySeries } from '../../api/countrySeries'
+import type { ApproxLocation } from '../../lib/geo/approxLocation'
+import { clearResourceCache } from '../../lib/resourceCache'
+import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
+import { useLang } from '../lib/lang'
+import Countries from './Countries'
+
+vi.mock('../../api/countrySeries')
+
+const series = (countryCode: string, pm25: number, calibrated = false) => ({
+  countryCode,
+  points: [2022, 2023].map((year) => ({ year, pm25: year === 2023 ? pm25 : 99, p10: null, p90: null })),
+  calibrated,
+})
+const ALL = [
+  series('KR', 25.94, true),
+  series('PK', 80.42),
+  series('FI', 4.57, true),
+  series('AU', 5.18, true),
+  series('AD', 4.9),
+  series('JP', 13.2),
+]
+
+const BUSAN: LocationChoice = { lat: 35.18, lon: 129.08, label: 'Busan, KR', source: 'search' }
+const HERE: LocationChoice = { lat: 1, lon: 2, label: 'My location', source: 'geolocation' }
+const inJapan = (): ApproxLocation => ({ lat: 35.7, lon: 139.7, city: 'Tokyo', country: 'JP' })
+
+interface Reader {
+  choice?: LocationChoice
+  near?: ApproxLocation
+}
+
+async function open({ choice, near }: Reader = { choice: BUSAN }) {
+  useLocationChoiceStore.setState({
+    choice: choice ?? null,
+    approx: near ? { status: 'ready', location: near } : { status: 'failed' },
+    approxRequested: true,
+    requesting: false,
+    denied: false,
+  })
+  const view = render(<Countries />)
+  await act(async () => {})
+  return view
+}
+
+const find = <E extends HTMLElement>(css: string) => document.querySelector<E>(css)
+const shown = (css: string) => find(`${css} > span:not([aria-hidden='true'])`)?.textContent
+const says = () => [...find('.nx-slices-text')!.children].map((line) => line.textContent)
+const notes = () => [...find('.nx-countries-notes')!.children].map((part) => part.textContent)
+const bars = () => [...document.querySelectorAll<HTMLElement>('.nx-slices-bars > *')]
+const slider = () => screen.getByRole<HTMLInputElement>('slider')
+const field = () => screen.getByRole<HTMLInputElement>('combobox')
+const type = (value: string) => {
+  fireEvent.click(field())
+  fireEvent.change(field(), { target: { value } })
+}
+const options = () => screen.queryAllByRole('option').map((option) => option.textContent)
+
+beforeEach(() => {
+  clearResourceCache()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue(ALL)
+  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.setPointerCapture = vi.fn()
+  useLang.setState({ lang: 'en' })
+})
+
+afterEach(() => {
+  cleanup()
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  Reflect.deleteProperty(Element.prototype, 'setPointerCapture')
+  vi.restoreAllMocks()
+  vi.mocked(fetchAllCountrySeries).mockReset()
+})
+
+it('says how many countries met the guideline, and between which values they lie', async () => {
+  await open()
+  expect(shown('h1')).toBe('In 2023, 2 of 6 countries met the WHO guideline')
+  expect(shown('.nx-countries-head p')).toBe(
+    'The guideline is a yearly average of 5 µg/m³ or less. Here one view is hidden by each country’s average, from Finland at 4.6 to Pakistan at 80.',
+  )
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(shown('h1')).toBe('2023년에 WHO 권고를 지킨 나라는 6곳 중 2곳입니다')
+  expect(shown('.nx-countries-head p')).toBe(
+    '권고는 연평균 5 µg/m³ 이하입니다. 한 풍경을 나라마다 그 연평균만큼 가렸습니다. 핀란드 4.6에서 파키스탄 80까지입니다.',
+  )
+})
+
+it('has a slice and a bar for each, from the clearest to the haziest', async () => {
+  await open()
+  expect(bars().map((bar) => bar.dataset.level)).toEqual(['met', 'met', 'over', 'over', 'over', 'over'])
+  const heights = bars().map((bar) => bar.querySelector('i')!.style.getPropertyValue('--share'))
+  expect(heights[0]).toBe(String(4.57 / 85))
+  expect(heights[5]).toBe(String(80.42 / 85))
+  // The value of each is written only where it is open.
+  expect(find('.nx-slices-bars')!.textContent).toBe('')
+  expect(find('.nx-slices-line')!.textContent).toBe('WHO 5')
+  expect(find('.nx-slices-line')!.style.getPropertyValue('--share')).toBe(String(5 / 85))
+  expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
+    'One landscape cut into 6 strips, one per country, from clear to hidden.',
+  )
+})
+
+it('says of the open one how it compares, and leads on to its own page', async () => {
+  await open()
+  expect(says()).toEqual(['South Korea', '26 µg/m³'])
+  expect(notes()).toEqual([
+    '5.2 times the WHO guideline 5th of 6, clearest first',
+    'South Korea since 2022',
+    'Yearly averages are estimates from satellites and models, adjusted to ground stations in 3 countries. They are not measurements (WashU ACAG). AI-made scene, not a real place.',
+  ])
+  expect(screen.getByRole('link', { name: 'South Korea since 2022' }).getAttribute('href')).toBe('/country/KR')
+  expect(slider().getAttribute('aria-valuetext')).toBe(
+    'South Korea, 26 µg/m³, 5.2 times the WHO guideline',
+  )
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(says()).toEqual(['대한민국', '26 µg/m³'])
+  expect(notes()).toEqual([
+    'WHO 권고의 5.2배 맑은 순서로 6곳 중 5번째',
+    '대한민국의 2년',
+    '연평균은 위성과 모델로 추정하고 3개국은 지상 관측에 맞춘 값이며, 측정값이 아닙니다(WashU ACAG). AI로 만든 장면이며 실제 장소가 아닙니다.',
+  ])
+})
+
+it.each([
+  [0, 'Finland', 'Within the WHO guideline 1st of 6, clearest first', 'WHO 권고 안 맑은 순서로 6곳 중 1번째'],
+  [1, 'Andorra', 'Within the WHO guideline 2nd of 6, clearest first', 'WHO 권고 안 맑은 순서로 6곳 중 2번째'],
+  // Not "1 times".
+  [2, 'Australia', 'Just above the WHO guideline 3rd of 6, clearest first', 'WHO 권고를 조금 넘음 맑은 순서로 6곳 중 3번째'],
+  [5, 'Pakistan', '16.1 times the WHO guideline 6th of 6, clearest first', 'WHO 권고의 16.1배 맑은 순서로 6곳 중 6번째'],
+])('opens another one: %i', async (at, name, en, ko) => {
+  await open()
+  fireEvent.change(slider(), { target: { value: at } })
+  expect(says()[0]).toBe(name)
+  expect(notes()[0]).toBe(en)
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(notes()[0]).toBe(ko)
+})
+
+describe('begins with', () => {
+  it.each<[string, Reader, string]>([
+    ['the country of the city that the reader has picked', { choice: BUSAN, near: inJapan() }, 'South Korea'],
+    ['the country they are in, for a city we found for them', { near: inJapan() }, 'Japan'],
+    ['the same for their own location, which has no name', { choice: HERE, near: inJapan() }, 'Japan'],
+    ['South Korea, where that is not known', {}, 'South Korea'],
+    ['South Korea, where we have nothing on it', { near: { ...inJapan(), country: 'MC' } }, 'South Korea'],
+  ])('%s', async (_, reader, name) => {
+    await open(reader)
+    expect(says()[0]).toBe(name)
+  })
+
+  it('none until it knows the place', async () => {
+    await open()
+    cleanup()
+    useLocationChoiceStore.setState({ choice: null, approx: { status: 'pending' } })
+    render(<Countries />)
+    await act(async () => {})
+    expect(find('.nx-slices-text')).toBeNull()
+    act(() => useLocationChoiceStore.setState({ approx: { status: 'ready', location: inJapan() } }))
+    expect(says()[0]).toBe('Japan')
+  })
+})
+
+describe('the search', () => {
+  it('finds a country by any of its names or its code, and opens it', async () => {
+    await open()
+    type('핀')
+    expect(options()).toEqual(['Finland4.6'])
+    type('korea')
+    expect(options()).toEqual(['South Korea26'])
+    type('jp')
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    expect(says()).toEqual(['Japan', '13 µg/m³'])
+    expect(field().value).toBe('')
+  })
+
+  it('has all of them in the order of the alphabet before that', async () => {
+    await open()
+    fireEvent.click(field())
+    expect(options().map((text) => text!.replace(/[\d.]+$/, ''))).toEqual([
+      'Andorra', 'Australia', 'Finland', 'Japan', 'Pakistan', 'South Korea',
+    ])
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(options().map((text) => text!.replace(/[\d.]+$/, ''))).toEqual([
+      '대한민국', '안도라', '오스트레일리아', '일본', '파키스탄', '핀란드',
+    ])
+  })
+
+  it('says so when there is none', async () => {
+    await open()
+    type('Atlantis')
+    expect(screen.getByRole('status').textContent).toBe('No match among the 6 countries we have.')
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(screen.getByRole('status').textContent).toBe('자료가 있는 6개 나라에는 없습니다.')
+  })
+})
+
+it('waits under a covered sky, with the room for what it will say', async () => {
+  vi.mocked(fetchAllCountrySeries).mockReturnValue(new Promise(() => {}))
+  await open()
+  expect(shown('h1')).toBe('Countries')
+  expect(shown('.nx-countries-head p')).toBeUndefined()
+  expect(find('.nx-countries-head h1 > [aria-hidden]')!.textContent).toMatch(/^In 2023, 2 of 163 countries/)
+  expect(find('.nx-countries-head')!.dataset.waiting).toBe('true')
+  expect(screen.getByRole('status').textContent).toBe('Loading the yearly averages…')
+  expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
+    'A covered sky: there is no value to draw yet.',
+  )
+  expect(find('.nx-countries-notes')).toBeNull()
+})
+
+it('says so when the record does not come', async () => {
+  vi.mocked(fetchAllCountrySeries).mockRejectedValue(new Error('HTTP 503'))
+  await open()
+  expect(screen.getByRole('alert').textContent).toContain('We could not load the country record.')
+  expect(shown('h1')).toBe('Countries')
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(screen.getByRole('alert').textContent).toContain('나라별 자료를 불러오지 못했습니다.')
+  expect(shown('h1')).toBe('나라별')
+})
