@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
 import { useMotion, usePlaying } from '../lib/motion'
 import { HILLS_KM, lightLeft } from './haze'
 import { loseFootage, PICTURES, type PictureName } from './pictures'
@@ -11,6 +18,28 @@ interface SkyProps extends View {
   text: RefObject<HTMLElement | null>
   /** What someone who cannot see the picture is told. */
   label: string
+}
+
+interface StillProps extends ComponentProps<'img'> {
+  picture: PictureName
+  /** It is not asked for yet. */
+  waits?: boolean
+}
+
+/** The still of a landscape, where the CSS of a sky puts it. */
+export function Still({ picture, waits, ...more }: StillProps) {
+  const { src, shape, ridge, phoneFocus } = PICTURES[picture]
+  return (
+    <img
+      // As the canvas asks for it, or it would be loaded twice.
+      crossOrigin="anonymous"
+      src={waits ? undefined : src}
+      alt=""
+      onError={() => loseFootage(picture)}
+      style={{ '--shape': shape, '--ridge': ridge, '--phone-focus': phoneFocus } as CSSProperties}
+      {...more}
+    />
+  )
 }
 
 /**
@@ -26,7 +55,6 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
   const still = useRef<HTMLImageElement>(null)
   const scene = useRef<Scene | null>(null)
   const playing = usePlaying()
-  const { src, shape, ridge, phoneFocus } = PICTURES[picture]
 
   const [begun, setBegun] = useState(false)
   if (pm25 !== null && !begun) setBegun(true)
@@ -60,18 +88,12 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
 
   return (
     <div ref={host} className="nx-sky" role="img" aria-label={label}>
-      <img
+      <Still
         ref={still}
-        // As the canvas asks for it, or it would be loaded twice.
-        crossOrigin="anonymous"
-        src={begun ? src : undefined}
-        alt=""
+        picture={picture}
+        waits={!begun}
         fetchPriority="high"
         onLoad={() => setLoaded(picture)}
-        onError={() => loseFootage(picture)}
-        style={
-          { '--shape': shape, '--ridge': ridge, '--phone-focus': phoneFocus } as CSSProperties
-        }
       />
       <div
         className="nx-sky-veil"

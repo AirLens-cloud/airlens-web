@@ -8,9 +8,19 @@ import { href } from '../routes'
 import Credit from '../scene/Credit'
 import Slices from '../scene/Slices'
 import FindCountry from './FindCountry'
-import { latest, useRecord, writeAverage, type Country, type CountryRecord } from './record'
+import Head from './Head'
+import {
+  latest,
+  useRecord,
+  writeAgainst,
+  writeAverage,
+  type Country,
+  type CountryRecord,
+} from './record'
 import Table from './Table'
+import { writeSince, yearsOf } from './years'
 import './countries.css'
+import './many.css'
 
 /** Where the scale of the bars ends (µg/m³), unless a country is above it. */
 const FULL_BAR = 85
@@ -20,15 +30,6 @@ const ENDINGS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 
 
 /** "112th", "112번째". */
 const writeNth = (n: number): Both => [`${n}${ENDINGS[ORDINAL.select(n)] ?? 'th'}`, `${n}번째`]
-
-/** "5.2 times the WHO guideline". */
-function writeAgainst(pm25: number): Both {
-  if (pm25 <= GUIDELINE) return ['Within the WHO guideline', 'WHO 권고 안']
-  const times = Math.round((pm25 / GUIDELINE) * 10) / 10
-  return times > 1
-    ? [`${times} times the WHO guideline`, `WHO 권고의 ${times}배`]
-    : ['Just above the WHO guideline', 'WHO 권고를 조금 넘음']
-}
 
 function writeTitle({ to, countries }: CountryRecord): Both {
   const met = countries.filter((country) => latest(country) <= GUIDELINE).length
@@ -51,11 +52,12 @@ function writeIntro({ countries }: CountryRecord): Both {
 const STAND_IN: CountryRecord = {
   from: 1998,
   to: 2023,
-  adjusted: 40,
   countries: Array.from({ length: 163 }, (_, i) => ({
     code: '',
     name: i ? ['Pakistan', '파키스탄'] : ['Finland', '핀란드'],
     years: [i < 2 ? 4.6 : 80],
+    ranges: [],
+    adjusted: false,
   })),
 }
 
@@ -92,25 +94,22 @@ export default function Countries() {
   const at = Math.max(0, wanted.map(find).find((i) => i >= 0) ?? 0)
   const open: Country | undefined = countries[at]
   const against = open && t(...writeAgainst(latest(open)))
+  const adjusted = countries.filter((country) => country.adjusted).length
 
   return (
     <>
-      <section className="nx-countries">
-        <div className="nx-wrap nx-countries-head" data-waiting={!record || undefined}>
-          <h1>
-            {!record && <span>{t('Countries', '나라별')}</span>}
-            <span aria-hidden={!record}>{t(...writeTitle(record ?? STAND_IN))}</span>
-          </h1>
-          <p>
-            <span aria-hidden={!record}>{t(...writeIntro(record ?? STAND_IN))}</span>
-          </p>
-          {/* It only keeps its place while there is nothing to find. */}
+      <section className="nx-countries nx-many">
+        <Head
+          title={t(...writeTitle(record ?? STAND_IN))}
+          intro={t(...writeIntro(record ?? STAND_IN))}
+          meanwhile={record ? undefined : t('Countries', '나라별')}
+        >
           <FindCountry
             countries={countries}
             label={['Find a country', '나라 찾기']}
             onPick={pick}
           />
-        </div>
+        </Head>
         <Slices
           slices={countries.map((country) => ({
             id: country.code,
@@ -130,7 +129,7 @@ export default function Countries() {
           even
           fullBar={FULL_BAR}
           write={writeAverage}
-          line={['WHO', GUIDELINE]}
+          lines={[{ pm25: GUIDELINE, name: `WHO ${GUIDELINE}` }]}
           label={
             record
               ? t(
@@ -160,15 +159,12 @@ export default function Countries() {
               )}
             </p>
             <a className="nx-button" href={href(`/country/${open.code}`)}>
-              {t(
-                `${open.name[0]} since ${record.from}`,
-                `${open.name[1]}의 ${record.to - record.from + 1}년`,
-              )}
+              {t(...writeSince(open.name, yearsOf(open, record.from)))}
             </a>
             <p>
               {t(
-                `Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in ${record.adjusted} countries, not measurements (WashU ACAG).`,
-                `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 ${record.adjusted}개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG).`,
+                `Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in ${adjusted} countries, not measurements (WashU ACAG).`,
+                `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 ${adjusted}개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG).`,
               )}{' '}
               <Credit picture="hills" />
             </p>

@@ -1,4 +1,4 @@
-/* The countries: one view with the haze of each, and a bar for each under it. */
+/* Yearly averages: one view with the haze of each, and a bar for each under it. */
 .nx-countries-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) min(360px, 34%);
@@ -39,10 +39,6 @@
 }
 
 .nx-countries .nx-slices {
-  --open: 0.29;
-  --bars: 88px;
-  --feet: 0px;
-
   width: calc(min(100%, var(--nx-width)) - 48px);
   margin-inline: auto;
 }
@@ -55,33 +51,16 @@
   --horizon: 63cqh;
 }
 
-.nx-countries .nx-slices-room {
-  height: 32%;
-}
-
-/* On the sky, above the year. */
-.nx-countries .nx-slices-text {
+/* On the sky, above the big name. */
+:is(.nx-countries, .nx-standards) .nx-slices-text {
   inset: 0 0 auto;
   padding-block: 24px 0;
   background: none;
   font-size: var(--nx-fs-answer);
 }
 
-/* So many lines would be all there is to see: only the open one has its two. */
-.nx-countries .nx-slices-view .nx-slices-row > :not([data-open], [data-open] + *)::after {
-  content: none;
-}
-
 .nx-countries .nx-slices-view .nx-slices-row > ::after {
   opacity: 0.8;
-}
-
-.nx-countries .nx-slices-bars {
-  --line: 1px;
-}
-
-.nx-countries .nx-slices-bars > div {
-  height: var(--bars);
 }
 
 /* A year has no level of the day: it met the guideline or it did not. */
@@ -132,9 +111,6 @@
   }
 
   .nx-countries .nx-slices {
-    --open: 0.54;
-    --bars: 56px;
-
     width: calc(100% - 24px);
   }
 
@@ -146,15 +122,10 @@
     --horizon: 66cqh;
   }
 
-  .nx-countries .nx-slices-text {
+  :is(.nx-countries, .nx-standards) .nx-slices-text {
     padding-top: 16px;
     font-size: var(--nx-fs-body);
     line-height: 1.25;
-  }
-
-  /* About as wide as a pixel: together they are one shape. */
-  .nx-countries .nx-slices-bars {
-    --line: 0px;
   }
 
   .nx-countries-notes {
