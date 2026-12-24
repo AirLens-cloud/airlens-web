@@ -17,8 +17,12 @@ export interface Painter {
   /** Gives the shader a picture. One of the whole world goes round it, and comes in
       smaller sizes too. */
   load(name: string, source: TexImageSource, world?: boolean): void
-  /** Gives the shader rows of numbers that go round the world. */
-  fill(name: string, columns: number, values: Float32Array): void
+  /** A smaller size of such a picture: red, green, blue and one more for each pixel. Each
+      `level` is half as wide as the one before it. */
+  read(name: string, width: number, height: number, level: number): Uint8Array
+  /** Gives the shader rows of numbers, or of pairs, that go round the world. A tile goes on
+      up and down too. */
+  fill(name: string, columns: number, values: Float32Array, kind?: 'pairs' | 'tile'): void
   paint(): void
   release(): void
 }
@@ -73,16 +77,18 @@ export function createPainter(canvas: HTMLCanvasElement, fragment: string): Pain
     return places.get(name)!
   }
   const units = new Map<string, number>()
+  const textures: WebGLTexture[] = []
   /** Makes what follows go into the texture of this name. */
-  const open = (name: string, wrap: number, small: number) => {
+  const open = (name: string, wrap: number, small: number, up: number = gl.CLAMP_TO_EDGE) => {
     const known = units.get(name)
     const unit = known ?? units.size
     gl.activeTexture(gl.TEXTURE0 + unit)
     if (known !== undefined) return
     units.set(name, unit)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    textures.push(gl.createTexture())
+    gl.bindTexture(gl.TEXTURE_2D, textures[unit])
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, up)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small)
     gl.uniform1i(place(name), unit)
   }
@@ -101,10 +107,20 @@ export function createPainter(canvas: HTMLCanvasElement, fragment: string): Pain
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
       if (world) gl.generateMipmap(gl.TEXTURE_2D)
     },
-    fill(name, columns, values) {
-      open(name, gl.REPEAT, gl.LINEAR)
-      const rows = values.length / columns
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, columns, rows, 0, gl.RED, gl.FLOAT, values)
+    read(name, width, height, level) {
+      const texture = textures[units.get(name)!]
+      gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer())
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, level)
+      const colours = new Uint8Array(width * height * 4)
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, colours)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      return colours
+    },
+    fill(name, columns, values, kind) {
+      open(name, gl.REPEAT, gl.LINEAR, kind === 'tile' ? gl.REPEAT : undefined)
+      const [each, kept, given] = kind === 'pairs' ? [2, gl.RG16F, gl.RG] : [1, gl.R16F, gl.RED]
+      const rows = values.length / each / columns
+      gl.texImage2D(gl.TEXTURE_2D, 0, kept, columns, rows, 0, given, gl.FLOAT, values)
     },
     paint() {
       gl.viewport(0, 0, canvas.width, canvas.height)

@@ -27,6 +27,7 @@ providers behind those snapshots:
 | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 | Data from Open-Meteo.com. |
 | [CAMS (Copernicus Atmosphere Monitoring Service)](https://atmosphere.copernicus.eu) | CC BY 4.0 | **"Generated using Copernicus Atmosphere Monitoring Service information 2026."** The wording is specified by the licence, not optional — reproduce it verbatim wherever CAMS-derived forecasts are shown. |
 | [NOAA GEFS-Aerosols](https://www.emc.ncep.noaa.gov/emc/pages/numerical_forecast_systems/gefs.php) | Public Domain (U.S. Government work) | NOAA/NCEP GEFS-Aerosols. |
+| [NOAA GFS](https://www.emc.ncep.noaa.gov/emc/pages/numerical_forecast_systems/gfs.php) | Public Domain (U.S. Government work) | NOAA/NCEP GFS. |
 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov) | Public Domain (U.S. Government work) | NASA LANCE FIRMS. |
 
 **Open-Meteo's free tier is non-commercial.** A commercial deployment of this
@@ -47,7 +48,7 @@ code, not just with this deployment.
 |---|---|---|---|
 | `public/textures/earth-bump.png` | NASA Earth Observatory, *Blue Marble: Next Generation — Topography* (GEBCO_08 Grid elevation, imagery by Jesse Allen) | Public Domain (U.S. Government work) | Confirmed by pixel-correlating this file (r ≈ 1.0000) against `gebco_08_rev_elev_5400x2700.jpg` in the AirLens pipeline's local texture cache, which matches NASA's published filename and description for this image. NASA imagery credit: Jesse Allen, NASA Earth Observatory, using GEBCO data from the British Oceanographic Data Centre. |
 | `public/textures/earth-land-mask.png` | [Solar System Scope](https://www.solarsystemscope.com/textures/) — inverted from their `8k_earth_specular_map` | CC BY 4.0 | Textures by Solar System Scope (solarsystemscope.com), CC BY 4.0. Source and licence were stated in the commit that introduced the mask (`fix(globe): replace incomplete country-mask with Solar System Scope land mask`); confirmed by near-perfect inverse pixel correlation (r ≈ −0.99999996) against the specular map, and independently by fetching Solar System Scope's own licence page. |
-| `src/next/map/ground.webp` | NASA Earth Observatory, *Blue Marble: Next Generation* (August 2004), with shaded relief and the sea floor, reduced to 4096 × 2048 | Public Domain (U.S. Government work) | NASA Blue Marble. The map screen names it. |
+| `src/next/map/{ground,piece}.webp` | NASA Earth Observatory, *Blue Marble: Next Generation* (August 2004), with shaded relief and the sea floor, reduced to 4096 × 2048. The piece is cut from that, around Italy | Public Domain (U.S. Government work) | NASA Blue Marble. The map screen names it. |
 | `public/textures/earth-night-2k.jpg` | NASA Black Marble 2016 (city lights) | Public Domain (U.S. Government work) | NASA Black Marble 2016. Already credited in code (`src/lib/config/globe-presets.ts:99`) — listed here so the table matches what ships. |
 
 **AI-made scenes**

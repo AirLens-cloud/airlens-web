@@ -9,6 +9,15 @@
   padding-top: var(--nx-bar-room);
 }
 
+/* The header lies on paper here, where its button would not show. */
+.nx-top:has(~ main .nx-map) .nx-pause {
+  background: var(--nx-floor);
+}
+
+.nx-top:has(~ main .nx-map) .nx-pause:hover {
+  background: var(--nx-floor-line);
+}
+
 .nx-map-head {
   display: flex;
   justify-content: space-between;
@@ -34,12 +43,32 @@
   display: block;
 }
 
-.nx-map-world {
+.nx-map-head .nx-map-said {
+  display: grid;
+}
+
+.nx-map-said > span,
+.nx-map-said::after {
+  grid-area: 1 / 1;
+}
+
+.nx-map-said::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+
+.nx-map-frame {
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
   border-radius: var(--nx-r-panel) var(--nx-r-panel) 0 0;
+}
+
+.nx-map-world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
   background: var(--nx-air);
 }
 
@@ -87,6 +116,73 @@
   box-shadow:
     0 0 0 2px var(--nx-ink),
     inset 0 0 0 2px var(--nx-ink);
+}
+
+/* A name begins at its city, with a dot there. */
+.nx-map-names span {
+  --halo: rgb(var(--nx-shade) / 0.9);
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding-left: 9px;
+  color: var(--nx-on-shade);
+  font-size: var(--nx-fs-small);
+  font-weight: 560;
+  line-height: 22px;
+  text-shadow:
+    0 0 1px var(--halo),
+    0 0 2px var(--halo),
+    0 0 3px var(--halo),
+    0 0 5px var(--halo),
+    0 0 8px var(--halo);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nx-map-names [data-dark] {
+  --halo: rgb(var(--nx-mist) / 0.95);
+
+  color: var(--nx-ink);
+}
+
+.nx-map-names span::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--nx-r-pill);
+  background: currentcolor;
+  box-shadow: 0 0 3px 1px var(--halo);
+}
+
+.nx-map-names [data-turned] {
+  padding: 0 9px 0 0;
+}
+
+.nx-map-names [data-turned]::before {
+  right: -4px;
+  left: auto;
+}
+
+.nx-map-names b {
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+/* This one stands next to the ring. */
+.nx-map-names [data-here] {
+  padding: 0;
+  font-size: var(--nx-fs-lead);
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  cursor: inherit;
+}
+
+.nx-map-names [data-here]::before {
+  content: none;
 }
 
 .nx-map-over {
@@ -143,6 +239,12 @@
   box-shadow: var(--nx-shadow);
 }
 
+/* The way to another place, and what the haze stands for. */
+.nx-map-side {
+  display: grid;
+  gap: 12px;
+}
+
 .nx-map-here {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -170,8 +272,13 @@
   content: none;
 }
 
-.nx-map-here :is(a, button) {
-  justify-self: start;
+.nx-map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.nx-map-links > * {
   align-content: center;
   min-height: var(--nx-tap);
   color: var(--nx-ink);
@@ -181,7 +288,7 @@
   text-underline-offset: 0.28em;
 }
 
-.nx-map-here :is(a, button):hover {
+.nx-map-links > :hover {
   text-decoration-color: currentcolor;
 }
 
@@ -206,7 +313,7 @@
   }
 
   /* On a small phone it leaves room for the value. */
-  .nx-map-world {
+  .nx-map-frame {
     flex-basis: clamp(240px, 44svh, 360px);
     border-radius: var(--nx-r-panel);
   }
@@ -236,7 +343,7 @@
   }
 
   .nx-map-about,
-  .nx-map-here :is(a, button) {
+  .nx-map-links {
     grid-column: 1 / -1;
   }
 }

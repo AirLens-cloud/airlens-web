@@ -51,6 +51,8 @@ it('writes a spot no closer than a cell of the model', () => {
     '한국, 북위 37도 동경 128도',
   ])
   expect(spotName({ lat: -0.6, lon: -140.2 })).toEqual(['1°S 140°W', '남위 1도 서경 140도'])
+  // Not "0°S": there is one zero.
+  expect(spotName({ lat: -0.4, lon: -0.2 })).toEqual(['0°N 0°E', '북위 0도 동경 0도'])
 })
 
 describe('askAbout', () => {

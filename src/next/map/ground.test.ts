@@ -1,12 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { Frame } from '../lib/analysis'
-import { shortWay, toPlane, TURN } from './camera'
+import { shortWay, toPlane, toSpot, TURN } from './camera'
 import { startGround, type Ground } from './ground'
 import type { Lands, Line } from './lands'
+import type { Name } from './names'
 import { covering } from './shader'
 
 const SEOUL = { lat: 37.57, lon: 126.98 }
 const TOKYO = { lat: 35.68, lon: 139.65 }
+
+const MANILA = { name: 'Manila', countryCode: 'PH', lat: 14.6, lon: 120.98 }
+/** The place with the ring, and a city that can be pressed. */
+const HERE: Name = { ...SEOUL, text: 'Seoul', value: '38' }
+const THERE: Name = { lat: 14.6, lon: 120.98, text: 'Manila', value: '13', city: MANILA }
+/** From the west and as strong everywhere. */
+const WIND = { ms: 0, columns: 4, pairs: new Float32Array(16).fill(5) }
 
 /** The map is 1000 by 600, and the panel lies over the lowest 150 of it. */
 let height = 600
@@ -48,12 +56,16 @@ const LANDS: Lands = {
   ],
 }
 
-/** What the shader was last told, and the values it was last given. */
+/** What the shader was last told, and the numbers it was last given under each name. */
 let given: Record<string, number[]>
-let air: Float32Array | null
+let filled: Record<string, { columns: number; rows: number; values: Float32Array }>
+/** How each of them goes on above and below. */
+let above: Record<string, string>
+/** How bright the picture is at a place, from 0 to 255. */
+let ink: (lat: number, lon: number) => number
 /** How often the ground was drawn, and each line with its colour and first point. */
 let drawArrays: ReturnType<typeof vi.fn>
-let texImage2D: ReturnType<typeof vi.fn>
+let texImage2D: Mock<(...how: unknown[]) => void>
 /** The canvas that the lines are drawn on. */
 let papers: HTMLCanvasElement[]
 let drawn: { colour: string; x: number; y: number }[]
@@ -68,7 +80,9 @@ let observers: Set<unknown>
 let host: HTMLElement
 let panel: HTMLElement
 let ground: Ground
-const told = { onEnds: vi.fn(), onPlain: vi.fn(), onPick: vi.fn() }
+/** It lies on the map too, over its lower right corner. */
+let button: HTMLElement
+const told = { onEnds: vi.fn(), onPlain: vi.fn(), onPick: vi.fn(), onCity: vi.fn() }
 
 const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)
 const ring = () => host.querySelector('i')
@@ -85,9 +99,25 @@ const under = ({ x, y }: { x: number; y: number }) => {
 }
 /** How many times as wide as the view the world is. */
 const zoomed = () => TURN / (given.uSize[0] * given.uScale[0])
+const nameOf = (text: string) =>
+  [...host.querySelectorAll<HTMLElement>('.nx-map-names span')].find((e) =>
+    e.textContent!.startsWith(text),
+  )!
+const isWritten = (text: string) => nameOf(text).style.visibility === 'visible'
+/** The corner of its box, 60 by 20. */
+const cornerOf = (text: string) => {
+  const [, x, y] = /translate\((.+)px, (.+)px\)/.exec(nameOf(text).style.transform)!
+  return { x: Number(x), y: Number(y) }
+}
+
+/** Presses the map here, which lies 100 down the page. */
+function press({ x, y }: { x: number; y: number }) {
+  const init = { clientX: x, clientY: y + 100, bubbles: true }
+  for (const name of ['pointerdown', 'pointerup']) host.dispatchEvent(new MouseEvent(name, init))
+}
 
 function start() {
-  ground = startGround(host, panel, told)
+  ground = startGround(host, panel, [button], told)
   ground.play(true)
   show(true)
 }
@@ -96,25 +126,42 @@ beforeEach(() => {
   vi.useFakeTimers()
   height = 600
   given = {}
-  air = null
+  filled = {}
+  above = {}
+  ink = () => 0
   drawn = []
   drawArrays = vi.fn()
   loseContext = vi.fn()
   graphics = true
-  texImage2D = vi.fn((...how: unknown[]) => {
-    if (how[6] === 'red') air = how[8] as Float32Array
-  })
+  texImage2D = vi.fn()
+  let [sampler, up] = ['', '']
   papers = []
   decode = () => Promise.resolve()
 
   const known: Record<string, unknown> = {
+    REPEAT: 'again',
+    CLAMP_TO_EDGE: 'its edge',
+    TEXTURE_WRAP_T: 'up and down',
     drawArrays,
-    RED: 'red',
     getExtension: () => ({ loseContext }),
     getUniformLocation: (_: unknown, name: string) => name,
+    // The painter names the sampler, and then gives it what it is to hold.
+    uniform1i: (name: string) => (above[(sampler = name)] = up),
+    texParameteri: (_: unknown, what: unknown, how: string) => what === 'up and down' && (up = how),
+    readPixels: (...how: unknown[]) => {
+      const [width, height, colours] = [how[2], how[3], how[6]] as [number, number, Uint8Array]
+      for (let i = 0; i < width * height; i++) {
+        const [row, column] = [Math.floor(i / width), i % width]
+        colours.fill(ink(90 - (row / height) * 180, (column / width) * 360 - 180), i * 4, i * 4 + 4)
+      }
+    },
     uniform1f: (name: string, ...values: number[]) => (given[name] = values),
     uniform2f: (name: string, ...values: number[]) => (given[name] = values),
-    texImage2D,
+    texImage2D: (...how: unknown[]) => {
+      texImage2D(...how)
+      const [columns, rows, values] = [how[3], how[4], how[8]] as [number, number, Float32Array]
+      if (values) filled[sampler] = { columns, rows, values }
+    },
   }
   const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
   let first = { x: 0, y: 0 }
@@ -153,7 +200,9 @@ beforeEach(() => {
     'IntersectionObserver',
     observer((tell) => (show = (isIntersecting) => tell([{ isIntersecting }]))),
   )
-  vi.stubGlobal('ResizeObserver', observer((tell) => (resize = () => tell([]))))
+  const tells: ((entries: object[]) => void)[] = []
+  resize = () => tells.forEach((tell) => tell([]))
+  vi.stubGlobal('ResizeObserver', observer((tell) => tells.push(tell)))
   vi.stubGlobal('Image', class {
     decode = () => decode()
   })
@@ -164,10 +213,13 @@ beforeEach(() => {
   host = document.createElement('div')
   host.setPointerCapture = vi.fn()
   panel = document.createElement('div')
+  button = document.createElement('div')
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const top = this === host ? 100 : 100 + height - 150
-    return { left: 0, top, width: 1000, height } as DOMRect
+    if (this === button) return new DOMRect(900, 100 + height - 200, 90, 40)
+    return new DOMRect(0, this === host ? 100 : 100 + height - 150, 1000, height)
   })
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60)
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(20)
 })
 
 afterEach(() => {
@@ -269,8 +321,10 @@ describe('the ground', () => {
   it('has as much haze over each cell as its value says, and all of it where there is none', () => {
     start()
     ground.show(FRAME)
-    expect(air).toEqual(Float32Array.from([0, 5, 38, null, 1, 2, 3, 4], covering))
-    expect(air![3]).toBe(1)
+    const { columns, rows, values } = filled.uAir
+    expect([columns, rows]).toEqual([4, 2])
+    expect(values).toEqual(Float32Array.from([0, 5, 38, null, 1, 2, 3, 4], covering))
+    expect(values[3]).toBe(1)
     expect(given.uFirst).toEqual([-180, -60])
   })
 
@@ -318,11 +372,6 @@ describe('the ground', () => {
     start()
     ground.go(SEOUL)
     await pass(0.05)
-    const press = (point: { x: number; y: number }) => {
-      // The map lies 100 down the page.
-      const init = { clientX: point.x, clientY: point.y + 100, bubbles: true }
-      for (const name of ['pointerdown', 'pointerup']) host.dispatchEvent(new MouseEvent(name, init))
-    }
     press(OPEN)
     expect(told.onPick).toHaveBeenLastCalledWith(expect.anything(), undefined)
     ground.outline(LANDS)
@@ -415,6 +464,151 @@ describe('the ground', () => {
   })
 })
 
+describe('the wind', () => {
+  it('draws the haze into streaks little by little, which go on and on', async () => {
+    start()
+    ground.show(FRAME)
+    await pass(5)
+    expect(given.uBreeze).toEqual([0])
+    ground.blow(WIND)
+    expect(filled.uWind).toEqual({ columns: 4, rows: 2, values: WIND.pairs })
+    // The streaks need their spots.
+    expect(filled.uSpots.values.length).toBe(filled.uSpots.columns * filled.uSpots.rows)
+    expect(above).toMatchObject({ uAir: 'its edge', uWind: 'its edge', uSpots: 'again' })
+    await pass(0.1)
+    expect(given.uBreeze[0]).toBeGreaterThan(0)
+    expect(given.uBreeze[0]).toBeLessThan(0.5)
+    await pass(3)
+    expect(given.uBreeze).toEqual([1])
+    const [before] = given.uTime
+    drawArrays.mockClear()
+    await pass(11)
+    // A streak lasts 11 seconds.
+    expect(given.uTime[0] - before).toBeCloseTo(1, 1)
+    expect(drawArrays.mock.calls.length).toBeGreaterThan(100)
+  })
+
+  it('leaves them where they are for a reader who does not want things to move', async () => {
+    start()
+    ground.play(false)
+    ground.show(FRAME)
+    ground.blow(WIND)
+    await pass(0.05)
+    expect(given.uBreeze).toEqual([1])
+    expect(given.uTime).toEqual([0])
+    drawArrays.mockClear()
+    await pass(3)
+    expect(drawArrays).not.toHaveBeenCalled()
+    ground.play(true)
+    await pass(3)
+    expect(given.uTime[0]).toBeGreaterThan(0.2)
+  })
+})
+
+describe('the names', () => {
+  it('stand where their cities are, and go along with the map', async () => {
+    start()
+    ground.show(FRAME)
+    ground.name([HERE, THERE])
+    ground.go(SEOUL)
+    await pass(5)
+    expect(nameOf('Seoul').textContent).toBe('Seoul 38')
+    // Next to the ring, at the middle of its height.
+    expect(cornerOf('Seoul')).toEqual({ x: OPEN.x + 18, y: OPEN.y - 10 })
+    const city = () => ({ x: cornerOf('Manila').x, y: cornerOf('Manila').y + 10 })
+    const from = city()
+    expect(shortWay(under(from).x - toPlane(MANILA).x)).toBeCloseTo(0)
+    expect(under(from).y).toBeCloseTo(toPlane(MANILA).y)
+    ground.zoom(1.5)
+    await pass(3)
+    expect(city().x - OPEN.x).toBeCloseTo((from.x - OPEN.x) * 1.5)
+    expect(city().y - OPEN.y).toBeCloseTo((from.y - OPEN.y) * 1.5)
+  })
+
+  it('come although all is still, and find their places again in a new size', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(5)
+    ground.name([HERE])
+    await pass(0.05)
+    expect(isWritten('Seoul')).toBe(true)
+    height = 800
+    resize()
+    await pass(0.05)
+    expect(cornerOf('Seoul').y).toBeCloseTo(315)
+  })
+
+  it('leave room for the ring and for what else lies on the map', async () => {
+    start()
+    ground.go(MANILA)
+    ground.name([THERE])
+    await pass(0.05)
+    expect(isWritten('Manila')).toBe(false)
+    ground.mark(SEOUL)
+    await pass(0.05)
+    expect(isWritten('Manila')).toBe(true)
+    /** Puts the city at this point of the map. */
+    const put = async (point: { x: number; y: number }) => {
+      ground.name([{ ...THERE, ...toSpot(under(point)) }])
+      await pass(0.05)
+    }
+    const { x, y } = ringAt()
+    await put({ x: x + 15, y })
+    expect(isWritten('Manila')).toBe(false)
+    await put({ x: x + 24, y })
+    expect(isWritten('Manila')).toBe(true)
+    // The button is 90 wide and 40 high, from here.
+    await put({ x: 900, y: 420 })
+    expect(isWritten('Manila')).toBe(false)
+    await put({ x: 900, y: 380 })
+    expect(isWritten('Manila')).toBe(true)
+    await put({ x: 830, y: 420 })
+    expect(isWritten('Manila')).toBe(true)
+  })
+
+  it('are dark on what is bright, and light on what is dark', async () => {
+    start()
+    ground.go(SEOUL)
+    ground.name([HERE])
+    const isDark = () => nameOf('Seoul').hasAttribute('data-dark')
+    ground.show({ ...FRAME, tenths: new Int16Array(8) })
+    // All of it is covered yet.
+    await pass(0.05)
+    expect(isDark()).toBe(true)
+    await pass(5)
+    expect(isDark()).toBe(false)
+    ground.show({ ...FRAME, tenths: new Int16Array(8).fill(1500) })
+    await pass(0.05)
+    expect(isDark()).toBe(true)
+  })
+
+  it('are dark on a bright desert without any haze', async () => {
+    ink = (lat, lon) => (lat > 20 && lon > 125 ? 230 : 0)
+    start()
+    ground.go(SEOUL)
+    ground.name([HERE, THERE])
+    ground.show({ ...FRAME, tenths: new Int16Array(8) })
+    await pass(5)
+    expect(nameOf('Seoul').hasAttribute('data-dark')).toBe(true)
+    expect(nameOf('Manila').hasAttribute('data-dark')).toBe(false)
+  })
+
+  it('pick their city when they are pressed, and the one at the ring nothing', async () => {
+    start()
+    ground.go(SEOUL)
+    ground.name([HERE, THERE])
+    await pass(0.05)
+    const { x, y } = cornerOf('Manila')
+    press({ x: x + 30, y: y + 10 })
+    expect(told.onCity).toHaveBeenCalledExactlyOnceWith(MANILA)
+    press({ x: OPEN.x + 40, y: OPEN.y })
+    expect(told.onCity).toHaveBeenCalledOnce()
+    expect(told.onPick).not.toHaveBeenCalled()
+    press({ x: OPEN.x, y: OPEN.y + 60 })
+    expect(told.onPick).toHaveBeenCalledOnce()
+  })
+})
+
 describe('without the ground', () => {
   const plain = async () => {
     ground.outline(LANDS)
@@ -423,6 +617,8 @@ describe('without the ground', () => {
     expect(told.onPlain).toHaveBeenCalledOnce()
     expect(host.querySelectorAll('canvas')).toHaveLength(1)
     expect(host.querySelector('canvas')).toBe(papers[0])
+    // Below the names and the ring.
+    expect(host.firstElementChild).toBe(papers[0])
     expect(host.lastElementChild).toBe(ring())
     expect(ringAt()).toEqual(OPEN)
     // Dark lines, for the eye and not for a shader.
@@ -434,7 +630,13 @@ describe('without the ground', () => {
     start()
     await plain()
     ground.show(FRAME)
-    expect(air).toBeNull()
+    ground.blow(WIND)
+    ground.name([HERE])
+    expect(filled).toEqual({})
+    await pass(0.05)
+    expect(isWritten('Seoul')).toBe(true)
+    // The paper is light.
+    expect(nameOf('Seoul').hasAttribute('data-dark')).toBe(true)
   })
 
   it('draws the lines where the picture does not come', async () => {
@@ -463,7 +665,8 @@ it('leaves nothing behind', async () => {
   ground.go(SEOUL)
   await pass(0.5)
   const canvas = host.querySelector('canvas')!
-  expect(observers.size).toBe(2)
+  ground.name([HERE])
+  expect(observers.size).toBe(3)
   ground.destroy()
   expect(observers.size).toBe(0)
   expect(host.childElementCount).toBe(0)

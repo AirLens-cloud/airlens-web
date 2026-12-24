@@ -1,0 +1,103 @@
+/* The cities by how clear their air is: a picture of the level, its name, and the cities. */
+.nx-clear {
+  margin-top: 56px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-clear > div {
+  display: grid;
+  grid-template-columns: 132px 190px minmax(0, 1fr);
+  gap: 16px 28px;
+  padding-block: 28px;
+}
+
+.nx-clear > div + div {
+  border-top: 1px solid var(--nx-paper-line);
+}
+
+.nx-clear .nx-map-piece {
+  height: 92px;
+  border-radius: var(--nx-r-item);
+}
+
+.nx-clear h3 {
+  align-items: baseline;
+  font-size: var(--nx-fs-answer);
+  line-height: 1.3;
+}
+
+.nx-clear p,
+.nx-clear-about {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+.nx-clear p {
+  margin-top: 4px;
+}
+
+.nx-clear ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.nx-clear a {
+  display: block;
+  font-size: var(--nx-fs-part);
+  font-weight: 540;
+  line-height: 1.6;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.nx-clear a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+}
+
+.nx-clear b {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.nx-clear-about {
+  max-width: 52em;
+  margin-top: 28px;
+  line-height: 1.55;
+}
+
+@media (max-width: 1024px) {
+  .nx-clear > div {
+    grid-template-columns: 104px 150px minmax(0, 1fr);
+    column-gap: 20px;
+  }
+
+  .nx-clear .nx-map-piece {
+    height: 72px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-clear {
+    margin-top: 40px;
+  }
+
+  .nx-clear > div {
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .nx-clear .nx-map-piece {
+    height: 64px;
+  }
+
+  .nx-clear ul {
+    grid-column: 1 / -1;
+    column-gap: 20px;
+  }
+}

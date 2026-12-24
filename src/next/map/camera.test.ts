@@ -275,6 +275,12 @@ describe('the view', () => {
     expect(camera.held).toBe(false)
   })
 
+  it('holds none where all of the world is to be seen, whatever was asked for', () => {
+    camera.go(SEOUL, 0.5)
+    camera.step(Infinity)
+    expect(camera.held).toBe(false)
+  })
+
   it('never shows what lies beyond the ends of the map, not even on the way', () => {
     const inside = () => {
       expect(edges().north).toBeLessThanOrEqual(NORTH + 1e-9)

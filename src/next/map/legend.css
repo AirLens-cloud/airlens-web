@@ -1,0 +1,70 @@
+/* What the haze on the map stands for: the same ground under more and more of it. */
+.nx-map-piece {
+  display: block;
+  background:
+    linear-gradient(var(--haze), var(--haze)),
+    url('./piece.webp') center / cover;
+}
+
+.nx-legend {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0 4px;
+  padding: 0;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  list-style: none;
+  text-align: center;
+}
+
+.nx-legend .nx-map-piece {
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: var(--nx-r-seam);
+}
+
+.nx-legend li:first-child .nx-map-piece {
+  border-radius: var(--nx-r-item) var(--nx-r-seam) var(--nx-r-seam) var(--nx-r-item);
+}
+
+.nx-legend li:last-child .nx-map-piece {
+  border-radius: var(--nx-r-seam) var(--nx-r-item) var(--nx-r-item) var(--nx-r-seam);
+}
+
+/* On a narrow screen it lies on the map: there the panel is tall enough. */
+.nx-map-frame .nx-legend {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .nx-map-panel .nx-legend {
+    display: none;
+  }
+
+  .nx-map-frame .nx-legend {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 32px) auto;
+    gap: 0 2px;
+    padding: 8px 8px 4px;
+    border-radius: var(--nx-r-item);
+    background: var(--nx-card);
+    box-shadow: var(--nx-shadow);
+    pointer-events: none;
+  }
+
+  .nx-legend .nx-map-piece {
+    width: 32px;
+    height: 16px;
+    margin-bottom: 2px;
+  }
+
+  /* The unit goes on past the piece. */
+  .nx-legend li:last-child {
+    text-align: left;
+  }
+}
