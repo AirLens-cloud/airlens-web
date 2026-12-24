@@ -1,6 +1,7 @@
 /** What a place is called on the redesigned screens, in both languages. */
 import { CITY_ALIASES } from '../../lib/cityAliases'
 import { UNNAMED_AREA, type ResolvedLocation } from '../../lib/location/resolveLocation'
+import type { Spot } from './analysis'
 import type { Both } from './lang'
 
 /** Cities picked in the search carry a country: "Busan, KR". */
@@ -48,10 +49,21 @@ export function fullName(location: ResolvedLocation): Both | null {
   ]
 }
 
+/** "37°N 128°E, South Korea": a cell of the model, and the country where there is one. */
+export function spotName({ lat, lon }: Spot, code = ''): Both {
+  const [north, east] = [Math.round(lat), Math.round(lon)]
+  const [up, across] = [Math.abs(north), Math.abs(east)]
+  const [en, ko] = countryName(code)
+  return [
+    `${up}°${north < 0 ? 'S' : 'N'} ${across}°${east < 0 ? 'W' : 'E'}${en && `, ${en}`}`,
+    `${ko && `${ko}, `}${north < 0 ? '남위' : '북위'} ${up}도 ${east < 0 ? '서경' : '동경'} ${across}도`,
+  ]
+}
+
 /** What a value is of. Without a name, the place is where the reader is. */
-export const valueIn = (city: Both | null): Both =>
-  city
-    ? [`PM2.5 in ${city[0]}`, `${city[1]} 초미세먼지(PM2.5)`]
+export const valueIn = (place: Both | null, at = 'in'): Both =>
+  place
+    ? [`PM2.5 ${at} ${place[0]}`, `${place[1]} 초미세먼지(PM2.5)`]
     : ['PM2.5 where you are', '지금 있는 곳의 초미세먼지(PM2.5)']
 
 /** The particle that suits the last sound of a Korean word: 서울이, 도쿄가. */

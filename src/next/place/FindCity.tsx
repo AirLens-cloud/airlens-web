@@ -1,12 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { filterCities, loadCityCatalog, type WeatherCity } from '../../lib/cityCatalog'
-import { useLang, useT } from '../lib/lang'
+import { useLang, useT, type Both } from '../lib/lang'
 import { cityName, countryName, countryNames } from '../lib/place'
 import './find.css'
 
 interface FindCityProps {
   onPick: (city: WeatherCity) => void
+  label?: Both
   /** The field, for a button elsewhere that leads to it. */
   ref?: Ref<HTMLInputElement>
 }
@@ -27,7 +28,11 @@ function search(cities: WeatherCity[], query: string): WeatherCity[] {
  * A combobox with a listbox popup (WAI-ARIA APG): the focus stays in the field,
  * the arrow keys move through the list and Enter picks.
  */
-export default function FindCity({ onPick, ref }: FindCityProps) {
+export default function FindCity({
+  onPick,
+  label = ['Find your city', '내 도시 찾기'],
+  ref,
+}: FindCityProps) {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const touch = useMediaQuery('(pointer: coarse)')
@@ -97,12 +102,12 @@ export default function FindCity({ onPick, ref }: FindCityProps) {
         ref={ref}
         type="text"
         role="combobox"
-        aria-label={t('Find your city', '내 도시 찾기')}
+        aria-label={t(...label)}
         aria-autocomplete="list"
         aria-expanded={found.length > 0}
         aria-controls={found.length > 0 ? id : undefined}
         aria-activedescendant={marked && `${id}-${at}`}
-        placeholder={t('Find your city', '내 도시 찾기')}
+        placeholder={t(...label)}
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="go"

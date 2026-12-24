@@ -43,6 +43,31 @@
   background: var(--nx-air);
 }
 
+.nx-map-world[tabindex] {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nx-map-world[tabindex]:active {
+  cursor: grabbing;
+}
+
+/* It goes from edge to edge, so the mark of the keyboard lies on it. */
+.nx-map-world:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.nx-map-world:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 3px solid var(--nx-gold);
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--nx-ink);
+}
+
 .nx-map-world canvas {
   position: absolute;
   inset: 0;
@@ -145,7 +170,7 @@
   content: none;
 }
 
-.nx-map-here a {
+.nx-map-here :is(a, button) {
   justify-self: start;
   align-content: center;
   min-height: var(--nx-tap);
@@ -156,7 +181,7 @@
   text-underline-offset: 0.28em;
 }
 
-.nx-map-here a:hover {
+.nx-map-here :is(a, button):hover {
   text-decoration-color: currentcolor;
 }
 
@@ -211,7 +236,7 @@
   }
 
   .nx-map-about,
-  .nx-map-here a {
+  .nx-map-here :is(a, button) {
     grid-column: 1 / -1;
   }
 }

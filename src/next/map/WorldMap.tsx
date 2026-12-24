@@ -13,10 +13,10 @@ import {
   writeDoubt,
   writeValue,
 } from '../lib/air'
-import { useAnalysis } from '../lib/analysis'
+import { useAnalysis, type Spot } from '../lib/analysis'
 import { useLang, useT, type Both } from '../lib/lang'
 import { usePlaying } from '../lib/motion'
-import { cityOf, valueIn } from '../lib/place'
+import { cityOf, spotName, valueIn } from '../lib/place'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
 import { href } from '../routes'
@@ -37,6 +37,12 @@ const PLAIN: Both = [
   '땅과 그 위의 뿌연 공기를 그리지 못했습니다. 값은 그대로 볼 수 있습니다.',
 ]
 
+const FIND: Both = ['Find a city or press the map', '도시를 찾거나 지도를 누르세요']
+const ELSEWHERE: Both = [
+  'Showing the place you pressed on the map.',
+  '지도에서 누른 곳을 보여 줍니다.',
+]
+
 /** Stands where the level would. The map still has the rest of the world. */
 const NO_VALUE = {
   loading: ['Loading the value…', '값을 불러오는 중입니다…'],
@@ -46,7 +52,8 @@ const NO_VALUE = {
 
 /**
  * The world as far as its ground can be seen: a satellite picture with as much haze over
- * it as the model has PM2.5. The panel reads the value of the reader's place.
+ * it as the model has PM2.5. The panel reads the value of the reader's place, or of one
+ * that they press.
  */
 export default function WorldMap() {
   const t = useT()
@@ -56,8 +63,16 @@ export default function WorldMap() {
   const { location, choice } = useResolvedLocation()
   const city = location && cityOf(location)
   const frame = useAnalysis()
-  const said =
-    frame === 'failed' ? frame : location ? analysisAt(frame, location, now) : 'loading'
+
+  // A place pressed on the map goes before the reader's own, until they ask for one.
+  const [pressed, press] = useState<(Spot & { country?: string }) | null>(null)
+  const [asked, setAsked] = useState(choice)
+  if (asked !== choice) {
+    setAsked(choice)
+    press(null)
+  }
+  const spot = pressed ?? location
+  const said = frame === 'failed' ? frame : spot ? analysisAt(frame, spot, now) : 'loading'
   const value = known(said)
 
   const world = useRef<HTMLDivElement>(null)
@@ -73,6 +88,7 @@ export default function WorldMap() {
     const started = startGround(world.current!, panel.current!, {
       onEnds: setEnds,
       onPlain: () => setPlain(true),
+      onPick: (spot, country) => press({ ...spot, country }),
     })
     ground.current = started
     loadLands().then(started.outline, (error) => logger.warn('borders unavailable:', error))
@@ -89,9 +105,10 @@ export default function WorldMap() {
   }, [begun, frame])
   const { lat, lon } = location ?? {}
   useEffect(() => {
-    if (lat !== undefined && lon !== undefined) ground.current?.go({ lat, lon })
+    if (pressed) ground.current?.mark(pressed)
+    else if (lat !== undefined && lon !== undefined) ground.current?.go({ lat, lon })
     // With `choice`: the same city can be asked for again.
-  }, [begun, lat, lon, choice])
+  }, [begun, lat, lon, pressed, choice])
 
   const zoom = (by: number, label: Both, path: string, end: boolean) => (
     // Not `disabled`: that would take the keyboard's focus away with it.
@@ -110,8 +127,23 @@ export default function WorldMap() {
   const seen = plain
     ? t('A world map with the borders of the countries.', '나라 경계를 그린 세계 지도.')
     : t('A world map, hazier where there is more PM2.5.', 'PM2.5가 많은 곳일수록 뿌연 세계 지도.')
-  // The map ends where the model does.
-  const marked = city && said !== 'too-far'
+  const marks = pressed
+    ? t('The place you pressed is marked.', '누른 곳에 표시가 있습니다.')
+    : // The map ends where the model does.
+      city && said !== 'too-far'
+      ? t(`${city[0]} is marked.`, `${city[1]}에 표시가 있습니다.`)
+      : ''
+  const keys = t(
+    'The arrow keys move it, plus and minus zoom, and Enter reads the value in its middle.',
+    '화살표로 옮기고, 더하기와 빼기로 확대하고 축소하며, 엔터로 한가운데의 값을 읽습니다.',
+  )
+
+  const spotted = pressed && spotName(pressed, pressed.country)
+  const back = () => {
+    press(null)
+    // The button goes away, and the keyboard would be left nowhere.
+    world.current?.focus({ preventScroll: true })
+  }
 
   return (
     <section className="nx-map">
@@ -125,13 +157,11 @@ export default function WorldMap() {
       <div
         ref={world}
         className="nx-map-world"
-        // Empty until the values are in.
-        role={begun ? 'img' : undefined}
-        aria-label={
-          begun
-            ? seen + (marked ? t(` ${city[0]} is marked.`, ` ${city[1]}에 표시가 있습니다.`) : '')
-            : undefined
-        }
+        // Empty until the values are in. Then the arrow keys are for it, and not for a
+        // screen reader.
+        role={begun ? 'application' : undefined}
+        tabIndex={begun ? 0 : undefined}
+        aria-label={begun ? [seen, marks, keys].filter(Boolean).join(' ') : undefined}
       />
       <div className="nx-map-over">
         <div className="nx-map-zoom">
@@ -144,7 +174,9 @@ export default function WorldMap() {
           ) : (
             // As many lines while it loads, so that the panel stays as it is.
             <div className="nx-map-here" aria-live="polite">
-              <h2>{t(...valueIn(city))}</h2>
+              <h2>
+                {t(...(spotted ? valueIn(spotted, 'at') : valueIn(city)))}
+              </h2>
               <p className="nx-value-number">
                 <b>{value ? writeValue(value.pm25) : '–'}</b> µg/m³
               </p>
@@ -156,14 +188,26 @@ export default function WorldMap() {
                 {begun && `, ${writeAge(now - frame.ms, lang)}`}. {value?.stale && `${t(...OLD)} `}
                 {t(...writeDoubt({}))}
               </p>
-              <a href={href('/today')}>
-                {city
-                  ? t(`Today in ${city[0]}`, `${city[1]}의 오늘`)
-                  : t('Today where you are', '지금 있는 곳의 오늘')}
-              </a>
+              {pressed ? (
+                <button type="button" onClick={back}>
+                  {city
+                    ? t(`Back to ${city[0]}`, `${city[1]} 다시 보기`)
+                    : t('Back to where you are', '지금 있는 곳 다시 보기')}
+                </button>
+              ) : (
+                <a href={href('/today')}>
+                  {city
+                    ? t(`Today in ${city[0]}`, `${city[1]}의 오늘`)
+                    : t('Today where you are', '지금 있는 곳의 오늘')}
+                </a>
+              )}
             </div>
           )}
-          <Place />
+          <Place
+            elsewhere={pressed ? ELSEWHERE : undefined}
+            // Without values there is no map to press.
+            label={frame === 'failed' ? undefined : FIND}
+          />
         </div>
       </div>
     </section>

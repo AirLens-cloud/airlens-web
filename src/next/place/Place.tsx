@@ -2,7 +2,7 @@ import type { Ref } from 'react'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import type { WeatherCity } from '../../lib/cityCatalog'
 import type { ResolvedLocation } from '../../lib/location/resolveLocation'
-import { useT } from '../lib/lang'
+import { useT, type Both } from '../lib/lang'
 import { cityName, cityOf, fullName } from '../lib/place'
 import FindCity from './FindCity'
 import './place.css'
@@ -40,10 +40,14 @@ interface PlaceProps {
   search?: Ref<HTMLInputElement>
   /** Offers a few cities to a reader who only wants to look around. */
   quick?: boolean
+  /** Said instead, while the values are for somewhere else. */
+  elsewhere?: Both
+  /** Of the search field. */
+  label?: Both
 }
 
 /** Which place the values are for, and the ways to another one. */
-export default function Place({ search, quick = false }: PlaceProps) {
+export default function Place({ search, quick = false, elsewhere, label }: PlaceProps) {
   const t = useT()
   const { location, requesting, denied, requestGeolocation, selectCity } = useResolvedLocation()
   const where = useWhere(location)
@@ -57,7 +61,7 @@ export default function Place({ search, quick = false }: PlaceProps) {
   return (
     <div className="nx-place" data-short={!quick || undefined}>
       <div className="nx-place-where" aria-live="polite">
-        <p>{where}</p>
+        <p>{elsewhere ? t(...elsewhere) : where}</p>
         {denied && (
           <p>
             {t(
@@ -68,7 +72,7 @@ export default function Place({ search, quick = false }: PlaceProps) {
         )}
       </div>
       {!quick && <div className="nx-place-quick">{mine}</div>}
-      <FindCity ref={search} onPick={selectCity} />
+      <FindCity ref={search} label={label} onPick={selectCity} />
       {quick && (
         <div className="nx-place-quick">
           {mine}

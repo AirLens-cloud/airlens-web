@@ -68,7 +68,7 @@ let observers: Set<unknown>
 let host: HTMLElement
 let panel: HTMLElement
 let ground: Ground
-const told = { onEnds: vi.fn(), onPlain: vi.fn() }
+const told = { onEnds: vi.fn(), onPlain: vi.fn(), onPick: vi.fn() }
 
 const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)
 const ring = () => host.querySelector('i')
@@ -162,10 +162,11 @@ beforeEach(() => {
   observed = []
   observers = new Set()
   host = document.createElement('div')
+  host.setPointerCapture = vi.fn()
   panel = document.createElement('div')
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const top = this === host ? 100 : 100 + height - 150
-    return { top, width: 1000, height } as DOMRect
+    return { left: 0, top, width: 1000, height } as DOMRect
   })
 })
 
@@ -313,6 +314,77 @@ describe('the ground', () => {
     expect(told.onEnds).toHaveBeenCalledTimes(2)
   })
 
+  it('tells which place is pressed, and whose land it is', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    const press = (point: { x: number; y: number }) => {
+      // The map lies 100 down the page.
+      const init = { clientX: point.x, clientY: point.y + 100, bubbles: true }
+      for (const name of ['pointerdown', 'pointerup']) host.dispatchEvent(new MouseEvent(name, init))
+    }
+    press(OPEN)
+    expect(told.onPick).toHaveBeenLastCalledWith(expect.anything(), undefined)
+    ground.outline(LANDS)
+    press(OPEN)
+    const [spot, country] = told.onPick.mock.lastCall!
+    expect(spot.lat).toBeCloseTo(SEOUL.lat)
+    expect(spot.lon).toBeCloseTo(SEOUL.lon)
+    expect(country).toBe('KR')
+    press({ x: 100, y: 200 })
+    expect(told.onPick.mock.lastCall![1]).toBeUndefined()
+  })
+
+  it('goes along with a hand, and glides on unless things must not move', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(3)
+    const tell = (name: string, x: number) =>
+      host.dispatchEvent(new MouseEvent(name, { clientX: x, clientY: 300, buttons: 1, bubbles: true }))
+    /** Throws the map to the left, and says how far it went after that. */
+    const thrown = async () => {
+      tell('pointerdown', 700)
+      for (let x = 690; x >= 600; x -= 10) {
+        await pass(0.016)
+        tell('pointermove', x)
+      }
+      await pass(0.017)
+      const from = under(OPEN).x
+      tell('pointerup', 600)
+      await pass(3)
+      return shortWay(under(OPEN).x - from) / given.uScale[0]
+    }
+    const from = under(OPEN).x
+    expect(await thrown()).toBeGreaterThan(50)
+    expect(shortWay(under(OPEN).x - from) / given.uScale[0]).toBeGreaterThan(150)
+    ground.play(false)
+    expect(await thrown()).toBeCloseTo(0)
+  })
+
+  it('marks a place without going there', async () => {
+    start()
+    ground.outline(LANDS)
+    ground.go(SEOUL)
+    await pass(0.05)
+    ground.mark(TOKYO)
+    await pass(3)
+    expect(shortWay(under(OPEN).x - toPlane(SEOUL).x)).toBeCloseTo(0)
+    expect(ringAt().x).toBeGreaterThan(520)
+    expect(shortWay(under(ringAt()).x - toPlane(TOKYO).x)).toBeCloseTo(0)
+    const country = drawn.findLast(({ colour }) => colour === '#0f0')!
+    expect(shortWay(under(country).x - JAPAN.west)).toBeCloseTo(0)
+  })
+
+  it('leaves a finger to the page until the reader has come closer', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(host.style.touchAction).toBe('pan-y')
+    ground.zoom(1.8)
+    await pass(0.05)
+    expect(host.style.touchAction).toBe('none')
+  })
+
   it('draws only while something changes, and nothing off the screen', async () => {
     start()
     ground.show(FRAME)
@@ -398,6 +470,8 @@ it('leaves nothing behind', async () => {
   expect(loseContext).toHaveBeenCalledOnce()
   // The browser answers that with an event.
   canvas.dispatchEvent(new Event('webglcontextlost'))
+  host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+  expect(told.onPick).not.toHaveBeenCalled()
   drawArrays.mockClear()
   texImage2D.mockClear()
   ground.outline(LANDS)
