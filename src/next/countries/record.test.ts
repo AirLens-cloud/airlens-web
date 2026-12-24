@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchAllCountrySeries } from '../../api/countrySeries'
-import { fetchRecord, latest, writeAverage } from './record'
+import type { Both } from '../lib/lang'
+import { changeOf, fetchRecord, latest, writeAverage, writeChange } from './record'
 
 vi.mock('../../api/countrySeries')
 
@@ -37,8 +38,10 @@ it('has the countries from the clearest to the haziest in the last year', async 
   })
 })
 
-it('takes the last year for now', () => {
-  expect(latest({ code: 'FI', name: ['Finland', '핀란드'], years: [9, 8, 4.57] })).toBe(4.57)
+it('takes the last year for now, and the first for how it changed', () => {
+  const finland = { code: 'FI', name: ['Finland', '핀란드'] as Both, years: [9, 12, 4.5] }
+  expect(latest(finland)).toBe(4.5)
+  expect(changeOf(finland)).toBe(-4.5)
 })
 
 it('has those with the same value by their names, so that they keep their places', async () => {
@@ -94,14 +97,30 @@ it('says so when none has all of the years', async () => {
 
 it.each([
   [4.57, '4.6'],
-  [4.96, '5'],
-  [5, '5'],
+  [4.96, '5.0'],
+  [5, '5.0'],
   [5.01, '5.1'],
   [5.04, '5.1'],
   [5.18, '5.2'],
+  [8.98, '9.0'],
+  [9.94, '9.9'],
+  [9.95, '10'],
+  // Not a level of the day, which would have it as 15.2.
+  [15.2, '15'],
   [25.94, '26'],
 ])('writes %d as %s: none above the guideline as if it met it', (pm25, written) => {
   expect(writeAverage(pm25)).toBe(written)
+})
+
+it.each([
+  [-13.96, '−14'],
+  [-9.02, '−9.0'],
+  [0.36, '+0.4'],
+  [31.02, '+31'],
+  [0, '0'],
+  [-0.04, '0'],
+])('writes a change of %d as %s', (by, written) => {
+  expect(writeChange(by)).toBe(written)
 })
 
 it('says so when it could not be read', async () => {

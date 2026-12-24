@@ -8,9 +8,14 @@ import { useLocationChoiceStore, type LocationChoice } from '../../store/locatio
 import { useLang } from '../lib/lang'
 import type Sky from '../scene/Sky'
 import Countries from './Countries'
+import type Table from './Table'
 
 /** What the picture was last told. */
 let sky: ComponentProps<typeof Sky>
+
+/** The table of them all, which has tests of its own. */
+const table = vi.hoisted(() => vi.fn((_: ComponentProps<typeof Table>) => null))
+vi.mock('./Table', () => ({ default: table }))
 
 vi.mock('../../api/countrySeries')
 vi.mock('../scene/Sky', async (original) => {
@@ -78,6 +83,7 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.mocked(fetchAllCountrySeries).mockResolvedValue(ALL)
+  table.mockClear()
   Element.prototype.scrollIntoView = vi.fn()
   Element.prototype.setPointerCapture = vi.fn()
   useLang.setState({ lang: 'en' })
@@ -117,6 +123,13 @@ it('has a slice and a bar for each, from the clearest to the haziest', async () 
   expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
     'One landscape cut into 6 strips, one per country, from clear to hidden.',
   )
+})
+
+it('has all of them in a table below', async () => {
+  await open()
+  const { record } = table.mock.lastCall![0]
+  expect(record.countries).toHaveLength(6)
+  expect(record).toMatchObject({ from: 2022, to: 2023 })
 })
 
 it('shows them all in the same light, and stays the same view when another one opens', async () => {
@@ -269,10 +282,12 @@ describe('begins with', () => {
   it('none until it knows the place', async () => {
     await open()
     cleanup()
+    table.mockClear()
     useLocationChoiceStore.setState({ choice: null, approx: { status: 'pending' } })
     render(<Countries />)
     await act(async () => {})
     expect(find('.nx-slices-text')).toBeNull()
+    expect(table).not.toHaveBeenCalled()
     act(() => useLocationChoiceStore.setState({ approx: { status: 'ready', location: inJapan() } }))
     expect(says()[0]).toBe('Japan')
   })
@@ -320,6 +335,7 @@ it('waits under a covered sky, with the room for what it will say', async () => 
   expect(find('.nx-countries-head h1 > [aria-hidden]')!.textContent).toMatch(/^In 2023, 2 of 163 countries/)
   expect(find('.nx-countries-head')!.dataset.waiting).toBe('true')
   expect(screen.getByRole('status').textContent).toBe('Loading the yearly averages…')
+  expect(table).not.toHaveBeenCalled()
   expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
     'A covered sky: there is no value to draw yet.',
   )

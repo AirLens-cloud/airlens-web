@@ -9,6 +9,7 @@ import Credit from '../scene/Credit'
 import Slices from '../scene/Slices'
 import FindCountry from './FindCountry'
 import { latest, useRecord, writeAverage, type Country, type CountryRecord } from './record'
+import Table from './Table'
 import './countries.css'
 
 /** Where the scale of the bars ends (µg/m³), unless a country is above it. */
@@ -93,85 +94,88 @@ export default function Countries() {
   const against = open && t(...writeAgainst(latest(open)))
 
   return (
-    <section className="nx-countries">
-      <div className="nx-wrap nx-countries-head" data-waiting={!record || undefined}>
-        <h1>
-          {!record && <span>{t('Countries', '나라별')}</span>}
-          <span aria-hidden={!record}>{t(...writeTitle(record ?? STAND_IN))}</span>
-        </h1>
-        <p>
-          <span aria-hidden={!record}>{t(...writeIntro(record ?? STAND_IN))}</span>
-        </p>
-        {/* It only keeps its place while there is nothing to find. */}
-        <FindCountry
-          countries={countries}
-          label={['Find a country', '나라 찾기']}
-          onPick={pick}
-        />
-      </div>
-      <Slices
-        slices={countries.map((country) => ({
-          id: country.code,
-          pm25: latest(country),
-          name: t(...country.name),
-          level: latest(country) <= GUIDELINE ? 'met' : 'over',
-        }))}
-        at={at}
-        onOpen={(i) => pick(countries[i])}
-        onPass={(i) => {
-          if (i === null) holds.current = false
-          setPassed(i === null || holds.current ? undefined : countries[i].code)
-        }}
-        picture="hills"
-        word={String((record ?? STAND_IN).to)}
-        of="countries"
-        even
-        fullBar={FULL_BAR}
-        write={writeAverage}
-        line={['WHO', GUIDELINE]}
-        label={
-          record
-            ? t(
-                `One landscape cut into ${countries.length} strips, one per country, from clear to hidden.`,
-                `한 풍경을 나라마다 한 칸씩 ${countries.length}칸으로 잘라 맑은 칸부터 가려진 칸까지 이은 그림.`,
-              )
-            : t('A covered sky: there is no value to draw yet.', '덮인 하늘. 아직 그릴 값이 없습니다.')
-        }
-        step={t('Country, clearest first', '맑은 순서로 본 나라')}
-        said={open && `${t(...open.name)}, ${writeAverage(latest(open))} µg/m³, ${against}`}
-      >
-        {said === 'failed' ? (
-          <Missing>
-            {t('We could not load the country record.', '나라별 자료를 불러오지 못했습니다.')}
-          </Missing>
-        ) : (
-          <p role="status">{t('Loading the yearly averages…', '연평균을 불러오는 중입니다…')}</p>
-        )}
-      </Slices>
-      {record && open && (
-        <div className="nx-countries-notes">
+    <>
+      <section className="nx-countries">
+        <div className="nx-wrap nx-countries-head" data-waiting={!record || undefined}>
+          <h1>
+            {!record && <span>{t('Countries', '나라별')}</span>}
+            <span aria-hidden={!record}>{t(...writeTitle(record ?? STAND_IN))}</span>
+          </h1>
           <p>
-            <b>{against}</b>{' '}
-            {t(
-              `${writeNth(at + 1)[0]} of ${countries.length}, clearest first`,
-              `맑은 순서로 ${countries.length}곳 중 ${writeNth(at + 1)[1]}`,
-            )}
+            <span aria-hidden={!record}>{t(...writeIntro(record ?? STAND_IN))}</span>
           </p>
-          <a className="nx-button" href={href(`/country/${open.code}`)}>
-            {t(
-              `${open.name[0]} since ${record.from}`,
-              `${open.name[1]}의 ${record.to - record.from + 1}년`,
-            )}
-          </a>
-          <p>
-            {t(
-              `Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in ${record.adjusted} countries, not measurements (WashU ACAG).`,
-              `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 ${record.adjusted}개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG).`,
-            )}{' '}
-            <Credit picture="hills" />
-          </p>
+          {/* It only keeps its place while there is nothing to find. */}
+          <FindCountry
+            countries={countries}
+            label={['Find a country', '나라 찾기']}
+            onPick={pick}
+          />
         </div>
-      )}
-    </section>
+        <Slices
+          slices={countries.map((country) => ({
+            id: country.code,
+            pm25: latest(country),
+            name: t(...country.name),
+            level: latest(country) <= GUIDELINE ? 'met' : 'over',
+          }))}
+          at={at}
+          onOpen={(i) => pick(countries[i])}
+          onPass={(i) => {
+            if (i === null) holds.current = false
+            setPassed(i === null || holds.current ? undefined : countries[i].code)
+          }}
+          picture="hills"
+          word={String((record ?? STAND_IN).to)}
+          of="countries"
+          even
+          fullBar={FULL_BAR}
+          write={writeAverage}
+          line={['WHO', GUIDELINE]}
+          label={
+            record
+              ? t(
+                  `One landscape cut into ${countries.length} strips, one per country, from clear to hidden.`,
+                  `한 풍경을 나라마다 한 칸씩 ${countries.length}칸으로 잘라 맑은 칸부터 가려진 칸까지 이은 그림.`,
+                )
+              : t('A covered sky: there is no value to draw yet.', '덮인 하늘. 아직 그릴 값이 없습니다.')
+          }
+          step={t('Country, clearest first', '맑은 순서로 본 나라')}
+          said={open && `${t(...open.name)}, ${writeAverage(latest(open))} µg/m³, ${against}`}
+        >
+          {said === 'failed' ? (
+            <Missing>
+              {t('We could not load the country record.', '나라별 자료를 불러오지 못했습니다.')}
+            </Missing>
+          ) : (
+            <p role="status">{t('Loading the yearly averages…', '연평균을 불러오는 중입니다…')}</p>
+          )}
+        </Slices>
+        {record && open && (
+          <div className="nx-countries-notes">
+            <p>
+              <b>{against}</b>{' '}
+              {t(
+                `${writeNth(at + 1)[0]} of ${countries.length}, clearest first`,
+                `맑은 순서로 ${countries.length}곳 중 ${writeNth(at + 1)[1]}`,
+              )}
+            </p>
+            <a className="nx-button" href={href(`/country/${open.code}`)}>
+              {t(
+                `${open.name[0]} since ${record.from}`,
+                `${open.name[1]}의 ${record.to - record.from + 1}년`,
+              )}
+            </a>
+            <p>
+              {t(
+                `Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in ${record.adjusted} countries, not measurements (WashU ACAG).`,
+                `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 ${record.adjusted}개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG).`,
+              )}{' '}
+              <Credit picture="hills" />
+            </p>
+          </div>
+        )}
+      </section>
+      {record && <Table record={record} />}
+    </>
   )
 }

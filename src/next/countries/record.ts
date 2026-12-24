@@ -3,7 +3,6 @@ import { fetchAllCountrySeries } from '../../api/countrySeries'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import { logger } from '../../lib/logger'
-import { writeValue } from '../lib/air'
 import type { Both } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
 
@@ -26,9 +25,21 @@ export interface CountryRecord {
 /** The average of the last year. */
 export const latest = ({ years }: Country): number => years[years.length - 1]
 
+/** How much higher the last average is than the first one. */
+export const changeOf = (country: Country): number => latest(country) - country.years[0]
+
+/** Always with one decimal below ten: "9.0" stands above "8.8" in a column. */
+const write = (size: number) => (size < 9.95 ? size.toFixed(1) : String(Math.round(size)))
+
 /** One that is above the guideline never looks as if it met it: 5.04 is written as 5.1. */
 export const writeAverage = (pm25: number): string =>
-  writeValue(pm25 > GUIDELINE ? Math.max(pm25, GUIDELINE + 0.1) : pm25)
+  write(pm25 > GUIDELINE ? Math.max(pm25, GUIDELINE + 0.1) : pm25)
+
+/** "−14", "+0.4". */
+export function writeChange(by: number): string {
+  const size = write(Math.abs(by))
+  return size === '0.0' ? '0' : (by < 0 ? '−' : '+') + size
+}
 
 /** The one in the middle: a few that are far out do not move it. */
 const middle = (years: number[]) => years.sort((a, b) => a - b)[years.length >> 1]
@@ -60,7 +71,7 @@ export async function fetchRecord(): Promise<CountryRecord | 'failed'> {
 }
 
 /** It is made anew once a year at most. */
-const DAY_MS = 86_400_000
+export const DAY_MS = 86_400_000
 
 export const useRecord = () =>
   useCachedResource<CountryRecord | 'loading' | 'failed'>(
