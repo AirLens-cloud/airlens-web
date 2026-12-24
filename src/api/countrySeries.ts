@@ -139,18 +139,6 @@ export async function fetchCountrySeries(
   }
 }
 
-/** The series of every country there is. Throws when the file could not be read. */
-export async function fetchAllCountrySeries(): Promise<
-  Pick<CountryPanel, 'countryCode' | 'points' | 'calibrated'>[]
-> {
-  const { byCountry } = await readPanel()
-  return [...byCountry].map(([countryCode, country]) => ({
-    countryCode,
-    points: byYear(country),
-    calibrated: country.calibrated,
-  }))
-}
-
 /** What the panel covers. Throws when the file could not be read. */
 export async function fetchPanelCoverage(): Promise<PanelCoverage> {
   const { byCountry } = await readPanel()

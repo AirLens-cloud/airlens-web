@@ -18,20 +18,6 @@
   line-height: 1.5;
 }
 
-/* What is still to come holds its place, out of sight. */
-.nx-countries-head[data-waiting] > :is(h1, p) {
-  display: grid;
-}
-
-.nx-countries-head[data-waiting] > :is(h1, p) > span {
-  grid-area: 1 / 1;
-}
-
-.nx-countries-head[data-waiting] > .nx-find,
-.nx-countries-head span[aria-hidden='true'] {
-  visibility: hidden;
-}
-
 /* Here the field stands near the top. */
 .nx-countries-head .nx-find-list {
   top: calc(100% + 8px);

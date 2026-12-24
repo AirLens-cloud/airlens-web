@@ -1,22 +1,14 @@
 /** The yearly averages of every country, for the screens that compare them. */
-import { fetchAllCountrySeries } from '../../api/countrySeries'
-import { useCachedResource } from '../../hooks/useCachedResource'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
-import { logger } from '../../lib/logger'
-import { rangeOf, type Estimate } from '../lib/air'
 import type { Both } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
+import { averages, edition, from, page, to } from './averages.json'
 
 export interface Country {
   code: string
   name: Both
   /** Its yearly averages (µg/m³), from the first year of the record to the last. */
   years: number[]
-  /** Where each of them may lie: eight in ten of the gaps between such estimates and
-      stations on the ground were no wider. */
-  ranges: Estimate['range'][]
-  /** They were brought in line with stations in the country. */
-  adjusted: boolean
 }
 
 export interface CountryRecord {
@@ -56,44 +48,20 @@ export function writeChange(by: number): string {
   return size === '0.0' ? '0' : (by < 0 ? '−' : '+') + size
 }
 
-/** The one in the middle: a few that are far out do not move it. */
-const middle = (years: number[]) => years.sort((a, b) => a - b)[years.length >> 1]
-
-/** That it failed is kept as long as the page: the button under the message loads it again. */
-export async function fetchRecord(): Promise<CountryRecord | 'failed'> {
-  try {
-    const all = await fetchAllCountrySeries()
-    const from = middle(all.map(({ points }) => points[0].year))
-    const to = middle(all.map(({ points }) => points[points.length - 1].year))
-    const cut = all.map(({ points, ...rest }) => ({
-      ...rest,
-      points: points.filter(({ year }) => year >= from && year <= to),
-    }))
-    // One with a year missing cannot be set beside the others.
-    const whole = cut.filter(({ points }) => points.length === to - from + 1)
-    if (whole.length === 0) throw new Error('no country has all of the years')
-    const countries = whole.map(({ countryCode, points, calibrated }) => ({
-      code: countryCode,
-      name: fullCountryName(countryCode),
-      years: points.map(({ pm25 }) => pm25),
-      ranges: points.map(rangeOf),
-      adjusted: calibrated,
-    }))
-    countries.sort((a, b) => latest(a) - latest(b) || a.name[0].localeCompare(b.name[0]))
-    return { from, to, countries }
-  } catch (error) {
-    logger.warn('yearly averages unavailable:', error)
-    return 'failed'
-  }
+/** The estimates as they were published. `scripts/country-averages.mjs` writes the file. */
+export const RECORD: CountryRecord = {
+  from,
+  to,
+  countries: Object.entries(averages)
+    .map(([code, years]) => ({ code, name: fullCountryName(code), years }))
+    .sort((a, b) => latest(a) - latest(b) || a.name[0].localeCompare(b.name[0])),
 }
 
-/** What is known of whole years is made anew once a year at most. */
-const DAY_MS = 86_400_000
+/** Whose they are, and where they say how they made them. */
+export const SOURCE = { name: `WashU SatPM ${edition}`, url: page }
 
-export const useRecord = () =>
-  useCachedResource<CountryRecord | 'loading' | 'failed'>(
-    'country-record',
-    fetchRecord,
-    DAY_MS,
-    'loading',
-  )
+/** An average that stations measured was mostly within this many times the estimate: 82 in 100
+    of the 449 that OpenAQ and the EEA have for 77 of these countries, and 75 in 100 of the 829
+    that IQAir has for 129 of them. Where each country counts the same it is 73 and 68: many have
+    stations in their largest cities only. */
+export const LIKELY = [0.85, 1.6] as const

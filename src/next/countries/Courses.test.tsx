@@ -75,6 +75,18 @@ it('says what the last year was, next to where each line ends', () => {
   )
 })
 
+it('goes on from the last year that one has, where that is not the last of them', () => {
+  const upTo = () => picture().querySelector('g > path:nth-child(2)')!.getAttribute('d')
+  open()
+  expect(upTo()).toBe('')
+  cleanup()
+  open([COURSES[0], { ...COURSES[1], years: [undefined, 26, 25, undefined] }])
+  // From the dot of the third year to where the name of it leads from.
+  expect(upTo()).toBe('M2.5 25H3.5')
+  const lead = document.querySelectorAll('.nx-courses-leads path')[1].getAttribute('d')
+  expect(lead).toMatch(`M0 ${1 - 25 / (1.06 * 27.7)}C`)
+})
+
 it('leads to the others by their names', () => {
   open()
   const links = screen.getAllByRole('link')

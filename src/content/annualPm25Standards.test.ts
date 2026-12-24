@@ -61,6 +61,7 @@ describe('the yearly standards for PM2.5', () => {
     ['CN', 30, { pm25: 25, from: 2031 }],
     ['CA', 8.8, { pm25: 8, from: 2030 }],
     ['IN', 40, undefined],
+    ['TW', 12, undefined],
     ['TR', null, undefined],
     ['AU', 8, undefined],
   ])('%s: %s', (code, pm25, next) => {

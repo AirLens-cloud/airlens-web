@@ -3,22 +3,25 @@ import type { AnnualPm25Standard } from '../../content/annualPm25Standards'
 import { officialAnnualPm25 } from '../../content/officialAnnualPm25'
 import { WHO_PM25_ANNUAL_GUIDELINE } from '../../lib/config/countryCenters'
 import type { Both } from '../lib/lang'
-import type { Country } from './record'
+import { LIKELY, type Country } from './record'
 
 export interface Year {
   year: number
   /** Its average (µg/m³). */
   pm25: number
-  /** Where an estimate may lie, or `null` where it came without that. */
-  range?: [low: number, high: number] | null
+  /** Where it is likely to lie, if it is an estimate. */
+  range?: [low: number, high: number]
   /** What the estimate says of a year that was measured. */
   estimate?: number
 }
 
 /** What a government has measured goes before the estimates. */
-export function yearsOf({ code, years, ranges }: Country, from: number): Year[] {
+export function yearsOf({ code, years }: Country, from: number): Year[] {
   const official = officialAnnualPm25(code)
-  if (!official) return years.map((pm25, i) => ({ year: from + i, pm25, range: ranges[i] ?? null }))
+  if (!official) {
+    const [low, high] = LIKELY
+    return years.map((pm25, i) => ({ year: from + i, pm25, range: [pm25 * low, pm25 * high] }))
+  }
   return official.points.map((point) => ({ ...point, estimate: years[point.year - from] }))
 }
 
@@ -52,24 +55,26 @@ export const writeSince = ([en, ko]: Both, years: Year[]): Both => [
   `${ko}의 ${years.length}년`,
 ]
 
-/** "In 2023 the yearly average was 26 µg/m³, up from 19 in 1998. The highest was 29, in 2014." */
+/** "In 2025 the estimated yearly average was 8.7 µg/m³, down from 13 in 1998. The highest was
+    15, in 2000." */
 export function writeCourse(years: Year[], write: Write): Both {
   const [first, last] = [years[0], years[years.length - 1]]
+  const [how, howKo] = last.range ? ['estimated', '추정한'] : ['measured', '관측한']
   const [was, is] = [write(first.pm25), write(last.pm25)]
   const [up, went] = last.pm25 > first.pm25 ? ['up', '올랐습니다'] : ['down', '내렸습니다']
   const course: Both =
     was === is
       ? [
           `about the same as in ${first.year}`,
-          `${last.year}년 연평균은 ${is} µg/m³이며 ${first.year}년과 거의 같습니다.`,
+          `${howKo} ${last.year}년 연평균은 ${is} µg/m³이며 ${first.year}년과 거의 같습니다.`,
         ]
       : [
           `${up} from ${was} in ${first.year}`,
-          `연평균은 ${first.year}년 ${was}에서 ${last.year}년 ${is} µg/m³까지 ${went}.`,
+          `${howKo} 연평균은 ${first.year}년 ${was}에서 ${last.year}년 ${is} µg/m³까지 ${went}.`,
         ]
   const extreme = writeExtreme(years, write)
   return [
-    `In ${last.year} the yearly average was ${is} µg/m³, ${course[0]}. ${extreme[0]}`,
+    `In ${last.year} the ${how} yearly average was ${is} µg/m³, ${course[0]}. ${extreme[0]}`,
     `${course[1]} ${extreme[1]}`,
   ]
 }
@@ -104,7 +109,6 @@ function writeExtreme(years: Year[], write: Write): Both {
 
 /** "likely 21 to 38", or what the estimate says where the average was measured. */
 export function writeNote({ range, estimate }: Year, write: Write): Both | undefined {
-  if (range === null) return ['no range given', '범위 자료 없음']
   if (range) {
     const [low, high] = range.map(write)
     return [`likely ${low} to ${high}`, `${low}~${high} 사이로 추정`]

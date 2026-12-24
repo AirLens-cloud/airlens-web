@@ -11,34 +11,32 @@ import { usePicture } from '../scene/pictures'
 import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
 import type { ScreenProps } from '../screens'
+import Estimated from './Estimated'
 import FindCountry from './FindCountry'
 import Head from './Head'
 import Neighbors from './Neighbors'
-import { useRecord, writeAgainst, writeAverage, type Country as Averages } from './record'
+import { RECORD, SOURCE, writeAgainst, writeAverage } from './record'
 import Standards from './Standards'
-import { marksOf, writeCourse, writeNote, writeSince, yearsOf } from './years'
+import { marksOf, writeCourse, writeNote, writeSince, yearsOf, type Year } from './years'
 import './countries.css'
 import './country.css'
 
 /** The bars are drawn against at least this much, or clean air would look like a peak. */
 const FULL_BAR = 15
 
-/** Its sentences are about as long as those to come: nothing moves when they do. */
-const STAND_IN: Omit<Averages, 'code' | 'name'> = {
-  years: Array.from({ length: 26 }, (_, i) => (i === 16 ? 29 : 19 + i / 4)),
-  ranges: [],
-  adjusted: false,
-}
-
 /** Where the averages are from, and what stands under each of them. */
-function Source({ country, to }: { country: Averages; to: number }) {
+function Source({ code }: { code: string }) {
   const t = useT()
-  const official = officialAnnualPm25(country.code)
+  const official = officialAnnualPm25(code)
   if (!official) {
-    const ranged = country.ranges.every(Boolean)
-    return t(
-      `Yearly averages are weighted by where people live. They are estimates from satellites and models${country.adjusted ? ', adjusted to ground stations in the country' : ''}, not measurements (WashU ACAG).${ranged ? ' Checked against ground stations, ranges like the one under the value held the measured average about eight times in ten.' : ''}`,
-      `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정${country.adjusted ? '하고 이 나라의 지상 관측에 맞춘' : '한'} 것이며, 측정값이 아닙니다(WashU ACAG).${ranged ? ' 지상 관측과 견주면 열 번 중 여덟 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다.' : ''}`,
+    return (
+      <>
+        <Estimated />{' '}
+        {t(
+          'Checked against ground stations, ranges like the one under the value held the measured average about seven times in ten.',
+          '지상 관측과 견주면 열 번 중 일곱 번쯤은 관측한 연평균이 이 정도 범위 안에 있었습니다.',
+        )}
+      </>
     )
   }
   return (
@@ -49,9 +47,10 @@ function Source({ country, to }: { country: Averages; to: number }) {
       )}
       <a href={official.sourceUrl}>{t(official.sourceName, official.sourceNameKo)}</a>
       {t(
-        `). The satellite estimate under each value, up to ${to}, is the one we compare countries by.`,
-        `). 값 아래의 위성 추정은 ${to}년까지 있으며, 나라끼리 견줄 때 쓰는 값입니다.`,
+        '). The satellite estimate under a value is the one we compare countries by (',
+        '). 값 아래의 위성 추정은 나라끼리 견줄 때 쓰는 값입니다(',
       )}
+      <a href={SOURCE.url}>{SOURCE.name}</a>).
     </>
   )
 }
@@ -61,25 +60,22 @@ export default function Country({ params }: ScreenProps) {
   const t = useT()
   const code = params.code.toUpperCase()
   const name = fullCountryName(code)
-  const said = useRecord()
   const picture = usePicture(code)
   const { picked, passed, pick, pass } = useOpen<number>()
   useTitle(t(...name))
 
-  const record = typeof said === 'string' ? null : said
-  const country = record?.countries.find((one) => one.code === code)
-  const years = yearsOf(country ?? { ...STAND_IN, code, name }, record?.from ?? 1998)
+  const country = RECORD.countries.find((one) => one.code === code)
+  const years = country ? yearsOf(country, RECORD.from) : []
 
   const standard = annualPm25Standard(code)
   const marks = marksOf(standard)
   const limits = marks.map(({ pm25 }) => pm25)
   const write = (pm25: number) => writeAverage(pm25, limits)
 
-  const shown = country ? years : []
-  const last = shown.length - 1
-  const found = shown.findIndex(({ year }) => year === (passed ?? picked))
+  const last = years.length - 1
+  const found = years.findIndex(({ year }) => year === (passed ?? picked))
   const at = found < 0 ? Math.max(0, last) : found
-  const open = shown[at]
+  const open: Year | undefined = years[at]
   const against = open && t(...writeAgainst(open.pm25))
   const over = open && standard?.pm25 && open.pm25 > standard.pm25
   /** Of today, because an earlier year may have had another one, or none. */
@@ -89,24 +85,23 @@ export default function Country({ params }: ScreenProps) {
       `${over ? 'Over' : 'Within'} today’s ${standard.eu ? 'EU' : 'national'} standard of ${standard.pm25}`,
       `지금의 ${standard.eu ? '유럽연합' : '자국'} 기준(${standard.pm25})${over ? '을 넘음' : ' 안'}`,
     )
-  const notes = shown.map((year) => writeNote(year, write)).map((note) => note && t(...note))
+  const notes = years.map((year) => writeNote(year, write)).map((note) => note && t(...note))
 
   return (
     <>
       <section className="nx-countries nx-country">
         <Head
-          title={t(...(record && !country ? name : writeSince(name, years)))}
-          intro={record && !country ? '' : t(...writeCourse(years, write))}
-          meanwhile={record ? undefined : t(...name)}
+          title={t(...(country ? writeSince(name, years) : name))}
+          intro={country && t(...writeCourse(years, write))}
         >
           <FindCountry
-            countries={record?.countries ?? []}
+            countries={RECORD.countries}
             label={['Find another country', '다른 나라 찾기']}
             onPick={({ code }) => window.location.assign(href(`/country/${code}`))}
           />
         </Head>
         <Slices
-          slices={shown.map(({ year, pm25 }, i) => ({
+          slices={years.map(({ year, pm25 }, i) => ({
             id: year,
             pm25,
             name: t(String(year), `${year}년`),
@@ -115,8 +110,8 @@ export default function Country({ params }: ScreenProps) {
             foot: String(year),
           }))}
           at={at}
-          onOpen={(i) => pick(shown[i].year)}
-          onPass={(i) => pass(i === null ? undefined : shown[i].year)}
+          onOpen={(i) => pick(years[i].year)}
+          onPass={(i) => pass(i === null ? undefined : years[i].year)}
           picture={picture}
           word={t(...name)}
           of={code}
@@ -127,8 +122,8 @@ export default function Country({ params }: ScreenProps) {
           label={
             open
               ? t(
-                  `One view cut into ${shown.length} years, hazier where the yearly average was higher.`,
-                  `한 풍경을 ${shown.length}년으로 자른 그림. 연평균이 높은 해일수록 뿌옇습니다.`,
+                  `One view cut into ${years.length} years, hazier where the yearly average was higher.`,
+                  `한 풍경을 ${years.length}년으로 자른 그림. 연평균이 높은 해일수록 뿌옇습니다.`,
                 )
               : t('A covered sky: there is no value to draw yet.', '덮인 하늘. 아직 그릴 값이 없습니다.')
           }
@@ -140,31 +135,20 @@ export default function Country({ params }: ScreenProps) {
               .join(', ')
           }
         >
-          {said === 'loading' ? (
-            <p role="status">{t('Loading the yearly averages…', '연평균을 불러오는 중입니다…')}</p>
-          ) : said === 'failed' ? (
-            <Missing>
-              {t('We could not load the country record.', '나라별 자료를 불러오지 못했습니다.')}
-            </Missing>
-          ) : (
-            <Missing
-              way={
-                <a className="nx-button" href={href('/insights')}>
-                  {t(
-                    `See the ${said.countries.length} countries we have`,
-                    `자료가 있는 ${said.countries.length}개국 보기`,
-                  )}
-                </a>
-              }
-            >
-              {t(
-                `We have no yearly averages for ${name[0]}.`,
-                `${name[1]}의 연평균 자료가 없습니다.`,
-              )}
-            </Missing>
-          )}
+          <Missing
+            way={
+              <a className="nx-button" href={href('/insights')}>
+                {t(
+                  `See the ${RECORD.countries.length} countries we have`,
+                  `자료가 있는 ${RECORD.countries.length}개국 보기`,
+                )}
+              </a>
+            }
+          >
+            {t(`We have no yearly averages for ${name[0]}.`, `${name[1]}의 연평균 자료가 없습니다.`)}
+          </Missing>
         </Slices>
-        {record && country && (
+        {open && (
           <div className="nx-countries-notes">
             <p>
               <b>{against}</b> {within}
@@ -177,15 +161,15 @@ export default function Country({ params }: ScreenProps) {
               ))}
             </ul>
             <p>
-              <Source country={country} to={record.to} /> <Credit picture={picture} />
+              <Source code={code} /> <Credit picture={picture} />
             </p>
           </div>
         )}
       </section>
       {open && (
-        <Standards {...{ name, standard, marks, picture, write }} last={shown[last]} />
+        <Standards {...{ name, standard, marks, picture, write }} last={years[last]} />
       )}
-      {record && country && <Neighbors {...{ record, country }} />}
+      {country && <Neighbors record={RECORD} country={country} />}
     </>
   )
 }

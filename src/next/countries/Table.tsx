@@ -12,11 +12,10 @@ import {
   type CountryRecord,
 } from './record'
 import { countriesOf, REGIONS, type Region } from './regions'
-import { measuredOf } from './years'
 import './table.css'
 
 /** Where the scale ends (µg/m³), unless a country is above it. */
-const END = 95
+const END = 70
 
 /** As many as there are until the reader asks for the others. */
 const FIRST = 20
@@ -29,24 +28,6 @@ const ORDERS: Order[] = [
   [['Clearest first', '맑은 순서'], (a, b) => latest(a) - latest(b)],
   [['Haziest first', '뿌연 순서'], (a, b) => latest(b) - latest(a)],
 ]
-
-/** What the estimates can miss, by a country where stations measured a change that is not
-    even half as large in them. */
-function writeMissed({ from, countries }: CountryRecord): Both | undefined {
-  for (const country of countries) {
-    const measured = measuredOf(country, from)
-    if (measured.length === 0) continue
-    const [first, last] = [measured[0], measured[measured.length - 1]]
-    const [then, now] = [first.estimate!, last.estimate!]
-    const change = last.pm25 - first.pm25
-    if (change === 0 || (now - then) / change >= 0.5) continue
-    const [en, ko] = country.name
-    return [
-      `Estimates can miss a change: stations in ${en} measured ${first.pm25} in ${first.year} and ${last.pm25} in ${last.year}, where these have ${writeAverage(then)} and ${writeAverage(now)}.`,
-      `추정이라 놓치는 변화도 있습니다. ${ko}의 관측값은 ${first.year}년 ${first.pm25}, ${last.year}년 ${last.pm25}인데 이 추정은 ${writeAverage(then)}, ${writeAverage(now)}입니다.`,
-    ]
-  }
-}
 
 /** Every country in a row of its own: where it was and where it is.
     It stays as it is while the mouse goes over the picture above it. */
@@ -69,7 +50,6 @@ export default memo(function Table({ record }: { record: CountryRecord }) {
   const shown = there || whole ? list : list.slice(0, FIRST)
 
   const end = Math.max(END, ...countries.flatMap((country) => [country.years[0], latest(country)]))
-  const missed = writeMissed(record)
   // As it is written: one that shows no change is not clearer.
   const down = countries.filter((country) => writeChange(changeOf(country)).startsWith('−')).length
 
@@ -92,8 +72,7 @@ export default memo(function Table({ record }: { record: CountryRecord }) {
           {t(
             `The open dot is ${from}, the filled dot is ${to}, and the upright line is the WHO guideline.`,
             `빈 점은 ${from}년, 찬 점은 ${to}년입니다. 세로선이 WHO 권고입니다.`,
-          )}{' '}
-          {missed && t(...missed)}
+          )}
         </p>
       </div>
       <div className="nx-table-tools">
@@ -141,7 +120,7 @@ export default memo(function Table({ record }: { record: CountryRecord }) {
             <span aria-hidden="true">{t('Yearly average, µg/m³', '연평균, µg/m³')}</span>
           </span>
           <span className="nx-table-way" aria-hidden="true">
-            {[GUIDELINE, 25, 50, 75].map((value) => (
+            {[GUIDELINE, 20, 40, 60].map((value) => (
               <small key={value} style={{ '--at': value / end } as CSSProperties}>
                 {value === GUIDELINE ? `WHO ${value}` : value}
               </small>

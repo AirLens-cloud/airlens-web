@@ -18,11 +18,16 @@ interface StandardsProps {
   write: Write
 }
 
+/** What its average is called. One that nobody measured is an estimate. */
+const nameOf = ({ year, range }: Year): Both =>
+  range ? [`${year} estimate`, `${year}년 추정값`] : [`${year} average`, `${year}년 평균`]
+
 function writeTitle({ name, last, standard, marks: [who], write }: StandardsProps): Both {
   if (!standard?.pm25) {
+    const [average, averageKo] = nameOf(last)
     return [
-      `The WHO says ${who.pm25}. The ${last.year} average was ${write(last.pm25)}.`,
-      `WHO 권고는 ${who.pm25}, ${last.year}년 평균은 ${write(last.pm25)}입니다`,
+      `The WHO says ${who.pm25}. The ${average} is ${write(last.pm25)}.`,
+      `WHO 권고는 ${who.pm25}, ${averageKo}은 ${write(last.pm25)}입니다`,
     ]
   }
   const { pm25, eu } = standard
@@ -44,7 +49,8 @@ function writeLead({ last, standard, marks: [who] }: StandardsProps): Both {
           ? ['over both', '둘 다 넘었습니다']
           : ['within both', '둘 다 넘지 않았습니다']
         : ['within the standard, but over the guideline', '기준은 넘지 않았지만 권고는 넘었습니다']
-    said.push([`The ${last.year} average is ${en}.`, `${last.year}년 평균은 ${ko}.`])
+    const [average, averageKo] = nameOf(last)
+    said.push([`The ${average} is ${en}.`, `${averageKo}은 ${ko}.`])
   } else {
     said.push(
       standard
@@ -73,7 +79,7 @@ export default function Standards(props: StandardsProps) {
   const views = [
     ...marks.map(({ of, pm25 }) => ({ of, pm25, value: String(pm25), note: undefined })),
     {
-      of: [`${last.year} average`, `${last.year}년 평균`] satisfies Both,
+      of: nameOf(last),
       pm25: last.pm25,
       value: write(last.pm25),
       note: writeNote(last, write),

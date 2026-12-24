@@ -43,6 +43,12 @@ code, not just with this deployment.
 | `public/data/countries-50m.json` | [world-atlas](https://github.com/topojson/world-atlas), derived from [Natural Earth](https://www.naturalearthdata.com) | ISC (world-atlas) over public-domain Natural Earth | Made with Natural Earth. |
 | `public/geo/seoul-districts.json` | KOSTAT (Statistics Korea) 2013 census administrative-division geodata, via [southkorea/seoul-maps](https://github.com/southkorea/seoul-maps) | Apache-2.0 per that repo's README (no separate `LICENSE`/`NOTICE` file exists upstream to reproduce) | Confirmed by matching the 25-feature set, `base_year: "2013"`, and `code`/`name`/`name_eng`/`base_year` property schema against the repo's KOSTAT-2013 municipality layer (simplified via MapShaper, per its README). The file already self-documents this as a GeoJSON foreign member — see its top-level `attribution` key — since it was first committed (`apps/landing-lab` history, 2026-07-15). Statistics Korea's own SGIS portal page for this dataset did not surface separate terms-of-use or 공공누리(KOGL) markings on inspection; nothing found narrows the permissive Apache-2.0 terms carried by the intermediate repo. |
 
+**Yearly averages committed to this repository**
+
+| File | Source | License | Required attribution |
+|---|---|---|---|
+| `src/next/countries/averages.json` | Yearly PM2.5 by country, weighted by population, 1998 to 2025: the country table of [SatPM V5.GL.07.02](https://www.satpm.org/satpm-v5-gl-07-02), by the Atmospheric Composition Analysis Group at Washington University in St. Louis. `scripts/country-averages.mjs` takes 170 countries and that one column out of it. The values are unchanged | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | van Donkelaar, A., et al. (2021), Monthly Global Estimates of Fine Particulate Matter and Their Uncertainty, *Environmental Science & Technology*, [doi:10.1021/acs.est.1c05309](https://doi.org/10.1021/acs.est.1c05309). The screens name the edition and link to its page, which asks for this paper |
+
 **Bundled textures**
 
 | File | Source | License | Required attribution |

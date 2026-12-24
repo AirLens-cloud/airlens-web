@@ -315,6 +315,11 @@ const BY_COUNTRY: Record<string, Omit<AnnualPm25Standard, 'checkedOn'> & { check
     law: 'Air Pollution Rules, 2014',
     url: 'https://faolex.fao.org/docs/pdf/tri229207.pdf',
   },
+  TW: {
+    pm25: 12,
+    law: '空氣品質標準',
+    url: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=O0020007',
+  },
   UA: {
     pm25: 25,
     law: 'Постанова КМУ № 827 від 14 серпня 2019 р.',

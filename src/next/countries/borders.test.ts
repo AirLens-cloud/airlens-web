@@ -20,9 +20,8 @@ describe('the neighbors of a country', () => {
 
   it.each([
     ['those with the most people first', 'DE', 'FR PL NL BE CZ AT CH DK LU'],
-    ['the nearest across the sea, where it has none on land', 'JP', 'RU KR CN'],
-    // The one that it borders is not in the record.
-    ['those across the sea from South Korea', 'KR', 'JP CN'],
+    ['the nearest across the sea, where it has none on land', 'JP', 'RU KR CN TW'],
+    ['the one on land first, and then those across the sea', 'KR', 'KP JP CN'],
     ['two from further away, where none is near', 'IS', 'NO GB'],
     ['also the one that lies inside of it', 'ZA', 'MZ ZW NA BW LS SZ'],
     ['set by hand, where the sea is wide', 'AU', 'ID PG NZ'],

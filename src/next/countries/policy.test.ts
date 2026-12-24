@@ -26,8 +26,6 @@ const RECORD: CountryRecord = {
     code,
     name: fullCountryName(code),
     years: Array.from({ length: 26 }, (_, i) => 30 - i),
-    ranges: [],
-    adjusted: false,
   })),
 }
 

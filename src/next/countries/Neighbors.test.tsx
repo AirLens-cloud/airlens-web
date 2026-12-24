@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useLang } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
@@ -6,22 +6,20 @@ import Neighbors from './Neighbors'
 import type { CountryRecord } from './record'
 
 /** Each with its averages from 2014 on. */
-const recordOf = (all: Record<string, number[]>, adjusted: string[]): CountryRecord => ({
+const recordOf = (all: Record<string, number[]>, to = 2016): CountryRecord => ({
   from: 2014,
-  to: 2016,
+  to,
   countries: Object.entries(all).map(([code, years]) => ({
     code,
     name: fullCountryName(code),
     years,
-    ranges: [],
-    adjusted: adjusted.includes(code),
   })),
 })
 const ALPS = { FR: [11, 10, 8.2], DE: [13, 12, 8.82], CH: [10, 9, 8.24], AT: [12, 11, 9.03], IT: [14, 13, 11.8] }
 const EAST = { JP: [14, 15, 13.4], KR: [29.2, 26.9, 27.7], CN: [55, 52, 47.8] }
 
-function open(code: string, all: Record<string, number[]>, adjusted: string[] = []) {
-  const record = recordOf(all, adjusted)
+function open(code: string, all: Record<string, number[]>, to?: number) {
+  const record = recordOf(all, to)
   return render(<Neighbors country={record.countries.find((one) => one.code === code)!} record={record} />)
 }
 
@@ -114,25 +112,6 @@ it('says that these are estimates, and how to read lines that go together', () =
   )
 })
 
-it.each([
-  [
-    ['CH', 'DE', 'PL'],
-    'models. For 2 of the 5 countries, the whole line was scaled up or down to fit ground stations there. Countries',
-    '연평균입니다. 5개국 가운데 2개국은 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다. 가까운',
-  ],
-  [
-    ['CH', 'DE', 'FR', 'IT', 'AT'],
-    'models. For each country, the whole line was scaled up or down to fit ground stations there. Countries',
-    '연평균입니다. 나라마다 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다. 가까운',
-  ],
-])('says that %s were brought in line with stations', (adjusted, en, ko) => {
-  // Poland is in the record, but not next to Switzerland.
-  open('CH', { ...ALPS, PL: [20, 20, 20] }, adjusted)
-  expect(lead()).toContain(en)
-  korean()
-  expect(lead()).toContain(ko)
-})
-
 it('has five of them at most, and says which', () => {
   const ALL = { DE: [13, 12, 8.8], FR: [11, 10, 8.2], PL: [21, 20, 15], NL: [9, 9, 8], BE: [9, 9, 7.7], CZ: [16, 15, 12], DK: [8, 8, 7] }
   open('DE', ALL)
@@ -165,6 +144,18 @@ it('has what stations measured beside the estimates of the country', () => {
   expect(lead()).toMatch(/country itself\. The dots are what stations in the country measured: 26 in 2015, 26 in 2016\.$/)
   korean()
   expect(lead()).toMatch(/점은 이 나라의 관측 지점에서 잰 값으로, 2015년 26, 2016년 26입니다\.$/)
+})
+
+it('says until when they measured, where the estimates go on from there', () => {
+  // Those of the government end in 2024.
+  const years = [40, ...Array.from({ length: 11 }, (_, i) => 24.3 - i)]
+  open('KR', { KR: years, JP: years.map(() => 9), CN: years.map(() => 30) }, 2025)
+  expect(rows().slice(0, 2)).toEqual(['South Korea 14', 'Measured (to 2024) '])
+  expect(lead()).toMatch(/measured: 26 in 2015, 16 in 2024\.$/)
+  fireEvent.change(screen.getByRole('slider'), { target: { value: 10 } })
+  expect(rows()[1]).toBe('Measured (to 2024) 16')
+  korean()
+  expect(rows()[1]).toBe('관측값(2024년까지) 16')
 })
 
 it('is not there where fewer than two of its neighbors are in the record', () => {
