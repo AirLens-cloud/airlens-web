@@ -6,7 +6,6 @@ import {
   LEVEL_NAMES,
   MODEL_NAMES,
   OFF,
-  writeAge,
   writeValue,
   type Estimates,
   type Model,
@@ -14,9 +13,10 @@ import {
 import { useAnalysis } from '../lib/analysis'
 import { dayOf } from '../lib/askedCity'
 import { forecastFor, useForecast } from '../lib/forecast'
-import { useLang, useT, type Both } from '../lib/lang'
+import { useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { scaleFor } from '../lib/scale'
+import { writeTimes } from '../lib/times'
 import { href } from '../routes'
 import './table.css'
 import './cities.css'
@@ -51,7 +51,6 @@ interface CitiesProps {
 /** The newest values of the cities that we follow in a country, from both models. */
 export default function Cities({ code, known: isKnown }: CitiesProps) {
   const t = useT()
-  const lang = useLang((s) => s.lang)
   const id = useId()
   const now = useNow()
   const frame = useAnalysis()
@@ -213,26 +212,7 @@ export default function Cities({ code, known: isKnown }: CitiesProps) {
         })}
       </div>
       <p className="nx-country-source">
-        {typeof frame === 'string'
-          ? t('The model analysis could not be loaded.', '모델 분석은 불러오지 못했습니다.')
-          : t(
-              `The model analysis is from ${writeAge(now - frame.ms, lang)}.`,
-              `모델 분석은 ${writeAge(now - frame.ms, lang)} 값입니다.`,
-            )}{' '}
-        {!hour
-          ? t(
-              'The city forecast has no value for this hour.',
-              '도시 예보에는 지금 시각의 값이 없습니다.',
-            )
-          : hour.ageMs === null
-            ? t(
-                'The city forecast is for this hour, but does not say when it was made.',
-                '도시 예보는 지금 시각의 값이지만 언제 계산했는지 나와 있지 않습니다.',
-              )
-            : t(
-                `The city forecast is for this hour, and was made ${writeAge(hour.ageMs, lang)}.`,
-                `도시 예보는 ${writeAge(hour.ageMs, lang)}에 계산한 지금 시각의 값입니다.`,
-              )}{' '}
+        {t(...writeTimes(frame, hour, now))}{' '}
         {shown.some(({ stale }) => stale) &&
           t(
             'Some of these values are old. The air may be different now. ',

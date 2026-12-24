@@ -299,7 +299,7 @@ export default function WorldMap() {
           <h1>{t('How much ground can you see?', '땅이 얼마나 보이나요?')}</h1>
           <p>
             {/* The longest sentence holds the room for all of them: the map stays where it is. */}
-            <span className="nx-map-steady" data-longest={t(...STREAKED)}>
+            <span className="nx-steady" data-longest={t(...STREAKED)}>
               <span>
                 {t(...(plain ? PLAIN : newest === 'failed' ? COVERED : calm ? HAZE : STREAKED))}
               </span>
@@ -348,13 +348,13 @@ export default function WorldMap() {
                     </span>
                   </p>
                   <p className="nx-level" data-level={value?.tier}>
-                    <span className="nx-map-steady" data-longest={longestLevel}>
+                    <span className="nx-steady" data-longest={longestLevel}>
                       <span>
                         {t(...(typeof said === 'string' ? NO_VALUE[said] : LEVEL_NAMES[said.tier]))}
                       </span>
                     </span>
                   </p>
-                  <p className="nx-map-about nx-map-steady" data-longest={longest}>
+                  <p className="nx-map-about nx-steady" data-longest={longest}>
                     <span>{about}</span>
                   </p>
                   <div className="nx-map-links">

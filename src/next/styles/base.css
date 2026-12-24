@@ -25,6 +25,7 @@ body {
   font-weight: 450;
   line-height: 1.6;
   letter-spacing: -0.011em;
+  overflow-wrap: break-word; /* only one that is longer than its line, like the name of a city */
   -webkit-font-smoothing: antialiased;
 }
 

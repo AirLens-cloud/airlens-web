@@ -14,10 +14,10 @@ import {
 import { clocksIn, type DayAhead } from '../lib/dayAhead'
 import { useLang, useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
+import { rangesAhead, useRanges } from '../lib/ranges'
 import { REACH_KM, stationsNear, useReadings } from '../lib/readings'
 import { scaleFor } from '../lib/scale'
 import { useSource, WHY_SILENT } from '../lib/useSource'
-import { rangesAhead, useRanges } from './ranges'
 import './scale.css'
 
 /** How far along the scale the highest value stands. Its number needs the rest. */

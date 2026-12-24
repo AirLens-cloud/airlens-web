@@ -11,7 +11,10 @@ import './slices.css'
 export interface Slice {
   /** Tells it from the others. */
   id: number | string
+  /** Its value, or that of its left half. */
   pm25: number
+  /** That of its right half, where it has two. */
+  right?: number
   /** The height of the sun (degrees). Without one it is the day of the picture. */
   sun?: number
   /** What its value is for: "14:00", "South Korea". */
@@ -19,7 +22,7 @@ export interface Slice {
   /** What is said under its value. */
   note?: string
   /** The colour of its bar. */
-  level: string
+  level?: string
   /** What stands under its bar. Without it, its value does not stand above it either. */
   foot?: string
 }
@@ -49,9 +52,13 @@ interface SlicesProps {
   /** They are to be compared by their haze. */
   even?: boolean
   /** The bars are drawn against at least this much, or clean air would look like a peak. */
-  fullBar: number
+  fullBar?: number
   /** How a value is written. */
   write?: (pm25: number) => string
+  /** What the two halves of each are, where they have them. */
+  halves?: [left: string, right: string]
+  /** What stands under the view instead of the bars. */
+  chart?: ReactNode
   /** Across the bars, each at its value. */
   lines?: Line[]
   /** What someone who cannot see the picture is told. */
@@ -71,8 +78,12 @@ const DAY = 30
 /** More than this are too narrow to point at. */
 const MOST_TO_POINT_AT = 30
 
-/** How dark the still gets where there is no canvas to light it. */
-const nightOf = (sun: number) => Math.min(0.7, Math.max(0, (4 - sun) / 16))
+/** What the still gets where there is no canvas for it: its haze, and how dark it is. */
+const airOf = (pm25: number, sun: number) =>
+  ({
+    '--haze': 1 - lightLeft(pm25, HILLS_KM),
+    '--night': Math.min(0.7, Math.max(0, (4 - sun) / 16)),
+  }) as CSSProperties
 
 interface SliceTextProps {
   name: string
@@ -95,6 +106,28 @@ export function SliceText({ name, value, note, night }: SliceTextProps) {
   )
 }
 
+interface HalvesTextProps {
+  name: string
+  halves: string[]
+  values: string[]
+}
+
+/** The same in one that has two halves. */
+function HalvesText({ name, halves, values }: HalvesTextProps) {
+  return (
+    <div className="nx-slices-text nx-slices-halves nx-shade" data-day>
+      <p>
+        {name} <small>PM2.5, µg/m³</small>
+      </p>
+      {halves.map((half, i) => (
+        <p key={half} className="nx-slices-value">
+          <span>{half}</span> <b>{values[i]}</b>
+        </p>
+      ))}
+    </div>
+  )
+}
+
 /** One view cut into slices: point at one, drag along them, or use the arrow keys. */
 export default function Slices({
   slices,
@@ -105,8 +138,10 @@ export default function Slices({
   word,
   of,
   even,
-  fullBar,
+  fullBar = 0,
   write = writeValue,
+  halves,
+  chart,
   lines = [],
   label,
   step,
@@ -120,9 +155,15 @@ export default function Slices({
   const last = slices.length - 1
   const most = Math.max(fullBar, ...slices.map(({ pm25 }) => pm25))
 
-  const edges = () => {
+  /** The values of one, from left to right. */
+  const valuesOf = ({ pm25, right }: Slice) => (right === undefined ? [pm25] : [pm25, right])
+  /** Where each of them is. */
+  const places = () => {
     const { left } = row.current!.getBoundingClientRect()
-    return Array.from(row.current!.children, (slice) => slice.getBoundingClientRect().left - left)
+    return Array.from(row.current!.children, (slice) => {
+      const place = slice.getBoundingClientRect()
+      return { from: place.left - left, width: place.width }
+    })
   }
   const hasMoved = useMoved()
   /** All of them from one edge to the other, however wide the open one is. A finger, or a
@@ -133,7 +174,7 @@ export default function Slices({
   const openUnder = (event: MouseEvent, go: (at: number) => void = onOpen) => {
     if (slices.length > MOST_TO_POINT_AT) return openAlong(event, go)
     const x = event.clientX - row.current!.getBoundingClientRect().left
-    go(Math.max(0, edges().filter((edge) => edge <= x).length - 1))
+    go(Math.max(0, places().filter(({ from }) => from <= x).length - 1))
   }
   const drag = useDrag((event) => (event.type === 'click' ? openUnder(event) : openAlong(event)))
   const areMany = last > 0
@@ -141,7 +182,12 @@ export default function Slices({
   return (
     <div
       className="nx-slices"
-      style={{ '--others': last, '--chars': open && write(open.pm25).length } as CSSProperties}
+      style={
+        {
+          '--others': last,
+          '--chars': open && Math.max(...valuesOf(open).map((pm25) => write(pm25).length)),
+        } as CSSProperties
+      }
       data-still={!playing || undefined}
       role="presentation"
       {...(areMany && {
@@ -168,8 +214,13 @@ export default function Slices({
             open && {
               of,
               even,
-              slices: slices.map(({ pm25, sun = DAY }) => ({ pm25, sun })),
-              edges,
+              slices: slices.flatMap((slice) =>
+                valuesOf(slice).map((pm25) => ({ pm25, sun: slice.sun ?? DAY })),
+              ),
+              edges: () =>
+                places().flatMap(({ from, width }, i) =>
+                  slices[i]?.right === undefined ? [from] : [from, from + width / 2],
+                ),
             }
           }
           text={room}
@@ -177,17 +228,15 @@ export default function Slices({
         />
         <div ref={room} className="nx-slices-room" />
         <div ref={row} className="nx-slices-row">
-          {slices.map(({ id, pm25, sun = DAY, name, note }, i) => (
-            <div
-              key={id}
-              data-open={i === at || undefined}
-              style={
-                { '--haze': 1 - lightLeft(pm25, HILLS_KM), '--night': nightOf(sun) } as CSSProperties
-              }
-            >
-              {i === at && (
-                <SliceText name={name} value={write(pm25)} note={note} night={sun <= DUSK} />
-              )}
+          {slices.map(({ id, pm25, right, sun = DAY, name, note }, i) => (
+            <div key={id} data-open={i === at || undefined} style={airOf(pm25, sun)}>
+              {right !== undefined && <i style={airOf(right, sun)} />}
+              {i === at &&
+                (halves && right !== undefined ? (
+                  <HalvesText name={name} halves={halves} values={[pm25, right].map(write)} />
+                ) : (
+                  <SliceText name={name} value={write(pm25)} note={note} night={sun <= DUSK} />
+                ))}
             </div>
           ))}
         </div>
@@ -195,15 +244,17 @@ export default function Slices({
       </div>
       {areMany && (
         <>
-          <div className="nx-slices-row nx-slices-bars" aria-hidden="true">
-            {slices.map(({ id, pm25, level, foot }, i) => (
-              <div key={id} data-open={i === at || undefined} data-level={level}>
-                {foot && <b>{write(pm25)}</b>}
-                <i style={{ '--share': pm25 / most } as CSSProperties} />
-                {foot && <small>{foot}</small>}
-              </div>
-            ))}
-          </div>
+          {chart ?? (
+            <div className="nx-slices-row nx-slices-bars" aria-hidden="true">
+              {slices.map(({ id, pm25, level, foot }, i) => (
+                <div key={id} data-open={i === at || undefined} data-level={level}>
+                  {foot && <b>{write(pm25)}</b>}
+                  <i style={{ '--share': pm25 / most } as CSSProperties} />
+                  {foot && <small>{foot}</small>}
+                </div>
+              ))}
+            </div>
+          )}
           {lines.map(({ pm25, solid, name }, i) => (
             <p
               key={i}

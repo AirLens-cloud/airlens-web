@@ -140,7 +140,7 @@ describe('Scale', () => {
     expect(screen.getByRole('heading', { name: 'Every value on one scale' })).toBeDefined()
     expect(rows()).toEqual([
       ['Model analysis 5 hours ago', '28, Moderate'],
-      ['City forecast made 5 hours ago', '40, Unhealthy for sensitive groups'],
+      ['City forecast fetched 5 hours ago', '40, Unhealthy for sensitive groups'],
       ['Stations 3 within 20 km, 2 hours ago', '22 to 48, Moderate to Unhealthy for sensitive groups'],
       [
         'In 2 hours Forecast range, 10:00',
@@ -164,7 +164,7 @@ describe('Scale', () => {
     await open()
     expect(rows()).toEqual([
       ['모델 분석 5시간 전', '28, 보통'],
-      ['도시 예보 5시간 전에 계산', '40, 민감군 주의'],
+      ['도시 예보 5시간 전에 받음', '40, 민감군 주의'],
       ['관측 지점 20km 안 3곳, 2시간 전', '22~48, 보통~민감군 주의'],
       ['2시간 뒤 예측 범위, 10:00', '29~45, 가장 그럴듯한 값 37, 보통~민감군 주의'],
       ['19시간 뒤 예측 범위, 내일 03:00', '22~44, 가장 그럴듯한 값 33, 보통~민감군 주의'],

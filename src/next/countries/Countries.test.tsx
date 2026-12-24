@@ -66,11 +66,11 @@ async function open({ choice, near }: Reader = { choice: BUSAN }) {
 
 const find = <E extends HTMLElement>(css: string) => document.querySelector<E>(css)
 const title = () => screen.getByRole('heading', { level: 1 }).textContent
-const intro = () => find('.nx-countries-head p')!.textContent
+const intro = () => find('.nx-compare-head p')!.textContent
 /** The button to the page of the one that is open. */
-const way = () => find<HTMLAnchorElement>('.nx-countries-notes .nx-button')!
+const way = () => find<HTMLAnchorElement>('.nx-compare-notes .nx-button')!
 const says = () => [...find('.nx-slices-text')!.children].map((line) => line.textContent)
-const notes = () => [...find('.nx-countries-notes')!.children].map((part) => part.textContent)
+const notes = () => [...find('.nx-compare-notes')!.children].map((part) => part.textContent)
 const bars = () => [...document.querySelectorAll<HTMLElement>('.nx-slices-bars > *')]
 const slider = () => screen.getByRole<HTMLInputElement>('slider')
 const field = () => screen.getByRole<HTMLInputElement>('combobox')
@@ -138,6 +138,8 @@ it('shows them all in the same light, and stays the same view when another one o
   expect(sky.cut!.even).toBe(true)
   expect(sky.cut!.slices.map(({ pm25 }) => pm25)).toEqual([4.57, 4.9, 5.18, 13.2, 25.94, 80.42])
   const { of } = sky.cut!
+  // Each of them has one value, from where it begins.
+  expect(sky.cut!.edges()).toHaveLength(6)
   fireEvent.change(slider(), { target: { value: 0 } })
   expect(sky.pm25).toBe(4.57)
   expect(sky.cut!.of).toBe(of)
@@ -352,7 +354,7 @@ describe('until it knows the place', () => {
     )
     expect(find('.nx-slices-text')).toBeNull()
     // What stands below would have to make room for them.
-    expect(find('.nx-countries-notes')).toBeNull()
+    expect(find('.nx-compare-notes')).toBeNull()
     expect(table).not.toHaveBeenCalled()
     act(() => useLocationChoiceStore.setState({ approx: { status: 'ready', location: inJapan() } }))
     expect(says()[0]).toBe('Japan')

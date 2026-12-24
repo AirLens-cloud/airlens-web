@@ -2,7 +2,7 @@
 import { HF_LIVE_BASE } from '../../lib/config/dataSources'
 
 /** NOAA's GFS 10 m above the ground, every 2 degrees. airlens-data brings it every six hours. */
-const SOURCE = `${HF_LIVE_BASE}/wind-data/wind-surface-2deg.json`
+export const WIND_FILE = `${HF_LIVE_BASE}/wind-data/wind-surface-2deg.json`
 
 export interface Wind {
   ms: number
@@ -19,7 +19,7 @@ interface Part {
 
 export async function loadWind(): Promise<Wind> {
   // After what the map cannot do without.
-  const response = await fetch(SOURCE, { priority: 'low', signal: AbortSignal.timeout(15_000) })
+  const response = await fetch(WIND_FILE, { priority: 'low', signal: AbortSignal.timeout(15_000) })
   if (!response.ok) throw new Error(`status ${response.status}`)
   const [east, north] = (await response.json()) as Part[]
   const { nx, ny, lo1, la1, refTime } = east.header

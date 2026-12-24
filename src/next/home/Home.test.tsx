@@ -144,7 +144,7 @@ describe('First screen', () => {
     expect(screen.getByRole('group', { name: 'PM2.5 in Seoul' })).toBeDefined()
     expect(reads()).toEqual([
       '33 µg/m³Model analysis 5 hours ago',
-      '30 µg/m³City forecast made 5 hours ago',
+      '30 µg/m³City forecast fetched 5 hours ago',
     ])
     expect(meaning()).toBe(
       'ModerateMost people can go about their day outside.' +
@@ -159,7 +159,7 @@ describe('First screen', () => {
     expect(sky()).toBe('A covered sky: there is no value to draw yet.')
     expect(reads()).toEqual([
       '– µg/m³Model analysis Loading…',
-      '20 µg/m³City forecast made 5 hours ago',
+      '20 µg/m³City forecast fetched 5 hours ago',
     ])
     expect(radio(/Model analysis/).disabled).toBe(true)
     // A reader who does not want to wait can pick it.
@@ -219,7 +219,7 @@ describe('First screen', () => {
     open('failed', forecast(20, 'Incheon', 27.4))
     expect(sky()).toContain('of 20.')
     expect(reads()).toEqual([
-      '20 µg/m³Forecast for Incheon 27 km away, made 5 hours ago',
+      '20 µg/m³Forecast for Incheon 27 km away, fetched 5 hours ago',
       '– µg/m³Model analysis Could not be loaded',
     ])
     expect(radio(/Incheon/).checked).toBe(true)
@@ -231,7 +231,7 @@ describe('First screen', () => {
     open(far, forecast(60))
     expect(sky()).toContain('of 60.')
     expect(reads()).toEqual([
-      '60 µg/m³City forecast made 5 hours ago',
+      '60 µg/m³City forecast fetched 5 hours ago',
       '– µg/m³Model analysis None within 100 km',
     ])
     cleanup()
@@ -288,7 +288,7 @@ describe('First screen', () => {
       stale: true,
     } as TodayCamsState)
     expect(meaning()).toMatch(/^GoodThe model analysis is off the top of our scale\./)
-    expect(reads()[0]).toBe('8 µg/m³City forecast made 3 days ago')
+    expect(reads()[0]).toBe('8 µg/m³City forecast fetched 3 days ago')
   })
 
   it('reads the same in Korean', () => {
@@ -297,7 +297,7 @@ describe('First screen', () => {
     expect(question()).toBe('오늘, 서울이 보이나요?')
     expect(sky()).toBe('PM2.5 8만큼 뿌옇게 그린 풍경.')
     expect(panel()).toBe(
-      '서울 초미세먼지(PM2.5)8 µg/m³모델 분석 5시간 전60 µg/m³도시 예보 5시간 전에 계산' +
+      '서울 초미세먼지(PM2.5)8 µg/m³모델 분석 5시간 전60 µg/m³도시 예보 5시간 전에 받음' +
         '좋음밖에 있는 시간을 줄이는 편이 좋습니다.' +
         '도시 예보는 60, ‘나쁨’입니다. 조언은 둘 중 높은 쪽을 따릅니다. ' +
         '이 모델은 값의 범위나 품질 점수를 주지 않습니다.' +
@@ -305,7 +305,7 @@ describe('First screen', () => {
     )
     cleanup()
     open('failed', forecast(20, 'Incheon', 27.4))
-    expect(reads()[0]).toBe('20 µg/m³인천 예보 27km 거리, 5시간 전에 계산')
+    expect(reads()[0]).toBe('20 µg/m³인천 예보 27km 거리, 5시간 전에 받음')
   })
 
   it('says where the scene is from, and that it is no live camera', () => {

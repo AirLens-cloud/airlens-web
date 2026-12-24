@@ -220,7 +220,7 @@ describe('Today', () => {
       expect.stringMatching(
         /^One view cut into 24 hours: .* This is not a live camera\. Jongmyo and Bukhansan, Seoul\. Video from Pexels\.$/,
       ),
-      'City forecast, made 6 hours ago. This model gives no range or quality score. Model analysis: 28, 5 hours ago.',
+      'City forecast, fetched 6 hours ago. This model gives no range or quality score. Model analysis: 28, 5 hours ago.',
     ])
   })
 
@@ -371,7 +371,7 @@ describe('Today', () => {
 
   it('shows an old forecast as the one value, with its age', async () => {
     await open('failed', forecast(30, { stale: true, updatedAt: new Date(NOW - 40 * HOUR).toISOString() }))
-    expect(says()).toEqual(['City forecast, made 40 hours ago', '10 µg/m³', 'Good'])
+    expect(says()).toEqual(['City forecast, fetched 40 hours ago', '10 µg/m³', 'Good'])
     expect(notes()[2]).toBe(
       'This model gives no range or quality score. Model analysis: Could not be loaded.',
     )

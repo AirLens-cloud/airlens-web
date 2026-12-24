@@ -1,4 +1,4 @@
-/* Below the day ahead: where the value comes from, the API and the stories. */
+/* Below the day ahead: where the value comes from, and the stories. */
 
 /* One landscape across three pictures side by side. Everything in them goes by
    the width of the row (cqw), so that the squares stay square. */
@@ -135,60 +135,6 @@
   font-weight: 540;
 }
 
-.nx-service {
-  background: var(--nx-ink);
-  color: var(--nx-paper);
-}
-
-.nx-service .nx-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-items: start;
-  gap: 48px clamp(32px, 6vw, 96px);
-}
-
-.nx-service .nx-lead {
-  color: var(--nx-on-ink-soft);
-}
-
-.nx-service .nx-button {
-  margin-top: 32px;
-  background: var(--nx-gold);
-  color: var(--nx-ink);
-}
-
-.nx-service .nx-button:hover {
-  background: var(--nx-gold-hover);
-}
-
-.nx-service pre {
-  padding: 24px;
-  border-radius: var(--nx-r-card);
-  background: var(--nx-ink-deep);
-  color: var(--nx-on-ink-soft);
-  font-size: var(--nx-fs-small);
-  line-height: 1.75;
-  letter-spacing: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.nx-service figcaption {
-  margin-top: 12px;
-  color: var(--nx-on-ink-soft);
-  font-size: var(--nx-fs-small);
-}
-
-/* Browsers give this element a font of its own. */
-.nx-service code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-.nx-service code b {
-  color: var(--nx-paper);
-  font-weight: 500;
-}
-
 /* The newest story is large, with the others beside it. */
 .nx-stories {
   display: grid;
@@ -301,13 +247,9 @@
     padding-right: 0;
   }
 
-  .nx-service .nx-section,
-  .nx-stories {
-    grid-template-columns: 1fr;
-  }
-
   .nx-stories {
     grid-template-rows: none;
+    grid-template-columns: 1fr;
     margin-top: 40px;
   }
 
