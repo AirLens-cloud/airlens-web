@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import { useT, type Both } from '../lib/lang'
@@ -7,6 +6,7 @@ import { Missing } from '../place/Lost'
 import { href } from '../routes'
 import Credit from '../scene/Credit'
 import Slices from '../scene/Slices'
+import { useOpen } from '../scene/useOpen'
 import FindCountry from './FindCountry'
 import Head from './Head'
 import {
@@ -66,18 +66,7 @@ export default function Countries() {
   const t = useT()
   const said = useRecord()
   const { location, approx } = useResolvedLocation()
-  const [picked, setPicked] = useState<string>()
-  /** The one that the mouse is passing. */
-  const [passed, setPassed] = useState<string>()
-  /** Until the mouse has left the picture. The search may have closed under it, and it has
-      to cross the picture to get to what is said below. */
-  const holds = useRef(false)
-
-  function pick({ code }: Country) {
-    holds.current = true
-    setPicked(code)
-    setPassed(undefined)
-  }
+  const { picked, passed, pick, pass } = useOpen<string>()
 
   // Before the place is known there would be one open that soon gives way to another.
   const record = typeof said === 'string' || !location ? null : said
@@ -107,7 +96,8 @@ export default function Countries() {
           <FindCountry
             countries={countries}
             label={['Find a country', '나라 찾기']}
-            onPick={pick}
+            averages
+            onPick={({ code }) => pick(code)}
           />
         </Head>
         <Slices
@@ -118,11 +108,8 @@ export default function Countries() {
             level: latest(country) <= GUIDELINE ? 'met' : 'over',
           }))}
           at={at}
-          onOpen={(i) => pick(countries[i])}
-          onPass={(i) => {
-            if (i === null) holds.current = false
-            setPassed(i === null || holds.current ? undefined : countries[i].code)
-          }}
+          onOpen={(i) => pick(countries[i].code)}
+          onPass={(i) => pass(i === null ? undefined : countries[i].code)}
           picture="hills"
           word={String((record ?? STAND_IN).to)}
           of="countries"

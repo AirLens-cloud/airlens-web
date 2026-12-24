@@ -85,6 +85,9 @@ it('says what the law and the WHO say, and which of them the air met', () => {
 
 it.each([
   [4.6, 'The 2023 average is within both.', '2023년 평균은 둘 다 넘지 않았습니다.'],
+  // One that is just as high as they are does not exceed them.
+  [5, 'The 2023 average is within both.', '2023년 평균은 둘 다 넘지 않았습니다.'],
+  [15, 'within the standard, but over the guideline.', '기준은 넘지 않았지만 권고는 넘었습니다.'],
   [5.04, 'within the standard, but over the guideline.', '기준은 넘지 않았지만 권고는 넘었습니다.'],
   [15.04, 'The 2023 average is over both.', '2023년 평균은 둘 다 넘었습니다.'],
 ])('says of %d how it compares', (pm25, en, ko) => {
@@ -144,9 +147,9 @@ it('says so where we have not read it', () => {
   open(null, last(13.2))
   expect(title()).toBe('The WHO says 5. The 2023 average was 13.')
   expect(lead()).toContain(
-    'We could not yet confirm the country’s own standard in its law, so it is not here.',
+    'We could not yet confirm a standard for the whole country in its law, so there is none here.',
   )
   expect(source()).toBeUndefined()
   korean()
-  expect(lead()).toContain('이 나라의 기준은 아직 법령 원문에서 확인하지 못해 넣지 않았습니다.')
+  expect(lead()).toContain('나라 전체의 기준은 아직 법령 원문에서 확인하지 못해 넣지 않았습니다.')
 })

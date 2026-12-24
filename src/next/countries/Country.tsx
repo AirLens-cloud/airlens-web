@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { annualPm25Standard } from '../../content/annualPm25Standards'
 import { officialAnnualPm25 } from '../../content/officialAnnualPm25'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
@@ -10,6 +9,7 @@ import { href } from '../routes'
 import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Slices from '../scene/Slices'
+import { useOpen } from '../scene/useOpen'
 import type { ScreenProps } from '../screens'
 import FindCountry from './FindCountry'
 import Head from './Head'
@@ -61,8 +61,7 @@ export default function Country({ params }: ScreenProps) {
   const name = fullCountryName(code)
   const said = useRecord()
   const picture = usePicture(code)
-  /** The year the reader looks at. */
-  const [picked, pick] = useState<number>()
+  const { picked, passed, pick, pass } = useOpen<number>()
   useTitle(t(...name))
 
   const record = typeof said === 'string' ? null : said
@@ -76,7 +75,7 @@ export default function Country({ params }: ScreenProps) {
 
   const shown = country ? years : []
   const last = shown.length - 1
-  const found = shown.findIndex(({ year }) => year === picked)
+  const found = shown.findIndex(({ year }) => year === (passed ?? picked))
   const at = found < 0 ? Math.max(0, last) : found
   const open = shown[at]
   const against = open && t(...writeAgainst(open.pm25))
@@ -115,6 +114,7 @@ export default function Country({ params }: ScreenProps) {
           }))}
           at={at}
           onOpen={(i) => pick(shown[i].year)}
+          onPass={(i) => pass(i === null ? undefined : shown[i].year)}
           picture={picture}
           word={t(...name)}
           of={code}

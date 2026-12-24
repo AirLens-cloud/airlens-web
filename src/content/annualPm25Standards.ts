@@ -6,12 +6,14 @@
  * behind the law for many countries (China's has been 30 since March 2026, not 35). Some are
  * limits, some are targets or guidelines: the page gives the law by its own name. A country
  * is not here, and its page says so, where the text could not be read, a newer one may have
- * taken its place, or the value is for only a part of the country.
+ * taken its place, or the value is for only a part of the country (England has 20, Scotland
+ * an objective of 10).
  */
 export interface AnnualPm25Standard {
   /** µg/m³. `null` where the law has none for a year of PM2.5. */
   pm25: number | null
-  /** A lower one that is already decided, and the first year it counts. */
+  /** A lower one that is already decided, and the first year it counts.
+      ponytail: it does not take over by itself; read the laws again before 2030. */
   next?: { pm25: number; from: number }
   /** It is one for all members of the EU. */
   eu?: boolean
@@ -49,6 +51,7 @@ const BY_COUNTRY: Record<string, Omit<AnnualPm25Standard, 'checkedOn'> & { check
     url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/40000-44999/40167/norma.htm',
   },
   AU: {
+    // Its goal of 7 from 2025 is not one of its standards (sections 6 and 8).
     pm25: 8,
     law: 'National Environment Protection (Ambient Air Quality) Measure',
     url: 'https://www.legislation.gov.au/F2007B01142/latest/text',
@@ -125,11 +128,6 @@ const BY_COUNTRY: Record<string, Omit<AnnualPm25Standard, 'checkedOn'> & { check
     pm25: 15,
     law: 'Acuerdo Ministerial N° 097-A, Anexo 4',
     url: 'https://faolex.fao.org/docs/pdf/ecu155133.pdf',
-  },
-  GB: {
-    pm25: 20,
-    law: 'The Air Quality Standards Regulations 2010',
-    url: 'https://www.legislation.gov.uk/uksi/2010/1001/schedule/2',
   },
   GE: {
     pm25: 25,

@@ -28,7 +28,7 @@ export interface Slice {
 export interface Line {
   pm25: number
   /** Drawn through, to tell it from another one. */
-  solid?: boolean
+  solid?: true
   /** Stands on it, where that is clear of the bars. */
   name?: string
 }
@@ -211,9 +211,9 @@ export default function Slices({
               </div>
             ))}
           </div>
-          {lines.map(({ pm25, solid, name }) => (
+          {lines.map(({ pm25, solid, name }, i) => (
             <p
-              key={pm25}
+              key={i}
               className="nx-slices-line"
               data-solid={solid}
               style={{ '--share': pm25 / most } as CSSProperties}

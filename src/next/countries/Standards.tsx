@@ -53,8 +53,8 @@ function writeLead({ last, standard, marks: [who] }: StandardsProps): Both {
             '저희가 읽은 이 나라의 법령에는 PM2.5의 연평균 기준이 없습니다.',
           ]
         : [
-            'We could not yet confirm the country’s own standard in its law, so it is not here.',
-            '이 나라의 기준은 아직 법령 원문에서 확인하지 못해 넣지 않았습니다.',
+            'We could not yet confirm a standard for the whole country in its law, so there is none here.',
+            '나라 전체의 기준은 아직 법령 원문에서 확인하지 못해 넣지 않았습니다.',
           ],
     )
   }

@@ -9,8 +9,8 @@ export interface Year {
   year: number
   /** Its average (µg/m³). */
   pm25: number
-  /** Where an estimate may lie. */
-  range?: [low: number, high: number]
+  /** Where an estimate may lie, or `null` where it came without that. */
+  range?: [low: number, high: number] | null
   /** What the estimate says of a year that was measured. */
   estimate?: number
 }
@@ -18,7 +18,7 @@ export interface Year {
 /** What a government has measured goes before the estimates. */
 export function yearsOf({ code, years, ranges }: Country, from: number): Year[] {
   const official = officialAnnualPm25(code)
-  if (!official) return years.map((pm25, i) => ({ year: from + i, pm25, range: ranges[i] }))
+  if (!official) return years.map((pm25, i) => ({ year: from + i, pm25, range: ranges[i] ?? null }))
   return official.points.map((point) => ({ ...point, estimate: years[point.year - from] }))
 }
 
@@ -27,7 +27,7 @@ export interface Mark {
   of: Both
   pm25: number
   /** Its line is drawn through, to tell it from that of the WHO. */
-  solid?: boolean
+  solid?: true
 }
 
 export function marksOf(standard: AnnualPm25Standard | null): Mark[] {
@@ -100,6 +100,7 @@ function writeExtreme(years: Year[], write: Write): Both {
 
 /** "likely 21 to 38", or what the estimate says where the average was measured. */
 export function writeNote({ range, estimate }: Year, write: Write): Both | undefined {
+  if (range === null) return ['no range given', '범위 자료 없음']
   if (range) {
     const [low, high] = range.map(write)
     return [`likely ${low} to ${high}`, `${low}~${high} 사이로 추정`]

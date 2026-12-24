@@ -15,6 +15,8 @@ describe('the yearly standards for PM2.5', () => {
     expect(all.length).toBeGreaterThan(80)
     expect(all.filter(({ code }) => names.of(code) === code)).toEqual([])
     expect(annualPm25Standard('KE')).toBeNull()
+    // Its parts have standards of their own.
+    expect(annualPm25Standard('GB')).toBeNull()
     expect(annualPm25Standard('kr')).toEqual(annualPm25Standard('KR'))
   })
 
@@ -49,7 +51,7 @@ describe('the yearly standards for PM2.5', () => {
     const shared = all.filter(({ eu }) => eu)
     expect(shared.length).toBe(27)
     expect(new Set(shared.map(({ pm25, next, url }) => `${pm25} ${next?.pm25} ${url}`)).size).toBe(1)
-    expect(annualPm25Standard('GB')?.eu).toBeUndefined()
+    expect(annualPm25Standard('NO')?.eu).toBeUndefined()
   })
 
   it.each([
@@ -60,6 +62,7 @@ describe('the yearly standards for PM2.5', () => {
     ['CA', 8.8, { pm25: 8, from: 2030 }],
     ['IN', 40, undefined],
     ['TR', null, undefined],
+    ['AU', 8, undefined],
   ])('%s: %s', (code, pm25, next) => {
     expect(annualPm25Standard(code)).toMatchObject(next ? { pm25, next } : { pm25 })
     expect(annualPm25Standard(code)?.next).toEqual(next)

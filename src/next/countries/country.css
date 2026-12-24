@@ -20,6 +20,13 @@
   background: var(--nx-paper);
 }
 
+@container (max-width: 1280px) {
+  /* Twenty-six numbers would run into each other: the years that are named keep theirs. */
+  .nx-country .nx-slices-bars:has(> :nth-child(11)) > :not([data-open]):not(:nth-child(3n + 1)) > b {
+    visibility: hidden;
+  }
+}
+
 .nx-country-marks {
   display: flex;
   flex-wrap: wrap;
@@ -59,6 +66,7 @@
 
 .nx-standards-source {
   margin-top: 16px;
+  overflow-wrap: anywhere; /* a name in Japanese has no spaces */
   color: var(--nx-ink-soft);
   font-size: var(--nx-fs-small);
 }

@@ -146,6 +146,31 @@ it('says of the open year how it compares', async () => {
   expect(notes()[0]).toBe('WHO 권고의 2.5배 지금의 자국 기준(15) 안')
 })
 
+it('opens a year while the mouse passes it, and keeps one that was pressed', async () => {
+  await open('JP')
+  const view = find('.nx-country .nx-slices')!
+  // Side by side, a hundred pixels each.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const place = this.parentElement?.matches('.nx-slices-row') ? [...this.parentElement.children].indexOf(this) : 0
+    return { left: place * 100, width: 300 } as DOMRect
+  })
+  const over = (year: number, more = {}) => ({ clientX: (year - 2021) * 100 + 50, pointerType: 'mouse', ...more })
+  fireEvent.pointerMove(view, over(2021))
+  expect(says()[0]).toBe('2021')
+  expect(notes()[0]).toContain('Over today’s national standard')
+  fireEvent.pointerLeave(view)
+  expect(says()[0]).toBe('2023')
+  expect(notes()[0]).toContain('Within today’s national standard')
+  fireEvent.click(view, over(2022))
+  fireEvent.pointerMove(view, over(2023))
+  expect(says()[0]).toBe('2022')
+  fireEvent.pointerLeave(view)
+  expect(says()[0]).toBe('2022')
+  // Another time it may look at the others.
+  fireEvent.pointerMove(view, over(2021))
+  expect(says()[0]).toBe('2021')
+})
+
 it('has a year that is just as high as the standard within it', async () => {
   vi.mocked(annualPm25Standard).mockReturnValue({ ...STANDARD, pm25: 13.2 })
   await open('JP')
@@ -209,6 +234,16 @@ it('says that these are estimates, and how far they can be trusted', async () =>
   expect(notes()[2]).toContain('위성과 모델로 추정하고 이 나라의 지상 관측에 맞춘 것이며, 측정값이 아닙니다')
 })
 
+it('says so where an estimate came without a range', async () => {
+  const bare = series('JP', [15.3, 12.4, 13.2])
+  bare.points = bare.points.map((point) => ({ ...point, p10: null, p90: null }) as never)
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue([bare])
+  await open('JP')
+  expect(says()).toEqual(['2023', '13 µg/m³', 'no range given'])
+  korean()
+  expect(says()).toEqual(['2023년', '13 µg/m³', '범위 자료 없음'])
+})
+
 it('has what the government measured where there is that, and the estimate under it', async () => {
   await open('KR')
   expect(shown('h1')).toBe('South Korea since 2015')
@@ -239,7 +274,10 @@ it('leads to another country that is looked for', async () => {
   const field = screen.getByRole<HTMLInputElement>('combobox', { name: 'Find another country' })
   fireEvent.click(field)
   fireEvent.change(field, { target: { value: 'korea' } })
-  fireEvent.click(screen.getByRole('option'))
+  const korea = screen.getByRole('option')
+  // Its own page begins with another average, the one that was measured.
+  expect(korea.textContent).toBe('South Korea')
+  fireEvent.click(korea)
   expect(assign).toHaveBeenCalledExactlyOnceWith('/country/KR')
 })
 
