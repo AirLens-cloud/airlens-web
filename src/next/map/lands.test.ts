@@ -65,6 +65,12 @@ it('tells a coast from a border', () => {
   expect(countries.map(({ code }) => code)).toEqual(['AA', 'BB'])
 })
 
+it('has every country once', () => {
+  const codes = lands.countries.flatMap(({ code }) => code ?? [])
+  expect(codes.length).toBeGreaterThan(200)
+  expect(new Set(codes).size).toBe(codes.length)
+})
+
 it('has a line for every coast and border, and says how far each reaches', () => {
   const lines = [...lands.coasts, ...lands.borders, ...lands.countries.flatMap(({ edges }) => edges)]
   expect(lands.coasts.length).toBeGreaterThan(100)

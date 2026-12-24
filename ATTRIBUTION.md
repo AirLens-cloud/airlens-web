@@ -37,7 +37,7 @@ code, not just with this deployment.
 
 | File | Source | License | Required attribution |
 |---|---|---|---|
-| `src/next/map/lands.json` | The file below, with lines simplified to 0.055°, and without Antarctica and the smallest islands | As the file below | Made with Natural Earth. |
+| `src/next/map/lands.json` | The file below, with lines as fine as a pixel of that picture (0.088°), and without Antarctica and the smallest islands | As the file below | Made with Natural Earth. |
 | `public/data/countries-50m.json` | [world-atlas](https://github.com/topojson/world-atlas), derived from [Natural Earth](https://www.naturalearthdata.com) | ISC (world-atlas) over public-domain Natural Earth | Made with Natural Earth. |
 | `public/geo/seoul-districts.json` | KOSTAT (Statistics Korea) 2013 census administrative-division geodata, via [southkorea/seoul-maps](https://github.com/southkorea/seoul-maps) | Apache-2.0 per that repo's README (no separate `LICENSE`/`NOTICE` file exists upstream to reproduce) | Confirmed by matching the 25-feature set, `base_year: "2013"`, and `code`/`name`/`name_eng`/`base_year` property schema against the repo's KOSTAT-2013 municipality layer (simplified via MapShaper, per its README). The file already self-documents this as a GeoJSON foreign member — see its top-level `attribution` key — since it was first committed (`apps/landing-lab` history, 2026-07-15). Statistics Korea's own SGIS portal page for this dataset did not surface separate terms-of-use or 공공누리(KOGL) markings on inspection; nothing found narrows the permissive Apache-2.0 terms carried by the intermediate repo. |
 
