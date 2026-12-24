@@ -17,6 +17,7 @@ vi.mock('./Smoke', () => ({
     return null
   },
 }))
+vi.mock('./Elsewhere', () => ({ default: () => <p>Elsewhere</p> }))
 vi.mock('./Tales', () => ({
   default: ({ stories, writeDay }: ComponentProps<typeof Tales>) => {
     list = stories.map(({ slug, publishedMs }) => `${slug}, ${writeDay(publishedMs)}`)
@@ -70,6 +71,8 @@ async function open(posts: object[] | 'lost' | 'late' = POSTS, search = '') {
 const status = () => screen.getByRole('status').textContent!.replace(/\s+/g, ' ').trim()
 const lead = () => document.querySelector<HTMLElement>('.nx-smoke-foot')
 const waits = () => document.querySelector('.nx-wait') !== null
+/** Whether those of other newsrooms are there. */
+const hasMore = () => screen.queryByText('Elsewhere') !== null
 
 beforeEach(() => {
   clearResourceCache()
@@ -125,6 +128,7 @@ describe('Stories', () => {
     await open([post(SMOKY, 7)])
     expect(status()).toBe('1 AirLens story, written by AI.')
     expect(list).toBeUndefined()
+    expect(hasMore()).toBe(true)
   })
 
   it('says how many of them AI wrote, if not all', async () => {
@@ -150,6 +154,8 @@ describe('Stories', () => {
     expect(waits()).toBe(true)
     expect(smoke).toMatchObject({ word: '', begun: false })
     expect(lead()).toBeNull()
+    // It would be pushed down when they come.
+    expect(hasMore()).toBe(false)
   })
 
   it('offers to try again where they could not be loaded', async () => {
@@ -157,6 +163,7 @@ describe('Stories', () => {
     await open('lost')
     expect(status()).toBe('The stories could not be loaded.')
     expect(waits()).toBe(false)
+    expect(hasMore()).toBe(true)
     expect(smoke.begun).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(reload).toHaveBeenCalledOnce()

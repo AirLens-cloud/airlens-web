@@ -1,0 +1,50 @@
+/* A list that leads away from here: in a row when, what, and where it is from. */
+.nx-rows:not(:empty) {
+  margin-top: 24px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 230px;
+  gap: 0 24px;
+  align-items: baseline;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--nx-paper-line);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.4;
+}
+
+.nx-rows li > :first-child {
+  font-size: var(--nx-fs-body);
+}
+
+.nx-rows a {
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-body);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+/* The whole row leads there. */
+.nx-rows a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.nx-rows li:hover a {
+  text-decoration: underline;
+}
+
+.nx-rows + .nx-button {
+  margin-top: 28px;
+}
+
+@media (max-width: 768px) {
+  .nx-rows li > :last-child {
+    margin-top: 4px;
+  }
+}

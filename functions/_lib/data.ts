@@ -13,7 +13,7 @@
 // `src/api/blog.ts`) rather than re-implementing the parse — one parser, so
 // the crawler and the SPA can never render two different things from the same
 // row. This was only possible for news after fixing
-// `src/components/content/htmlToText.ts`'s `DOMParser` dependency (browser-only;
+// `src/lib/content/htmlToText.ts`'s `DOMParser` dependency (browser-only;
 // absent from the Cloudflare Workers `workerd` runtime this Function executes
 // in) to fall back to a regex strip — see that file's comment.
 //

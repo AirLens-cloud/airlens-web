@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { htmlToPlainText } from './htmlToText'
+import { htmlToPlainText } from '../../lib/content/htmlToText'
 
 export interface MarkdownBodyProps {
   body: string

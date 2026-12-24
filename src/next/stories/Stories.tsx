@@ -3,6 +3,7 @@ import { BLOG_TOPICS, type BlogTopic } from '../../types/blog'
 import { useT, type Both } from '../lib/lang'
 import { useStories } from '../lib/stories'
 import { href } from '../routes'
+import Elsewhere from './Elsewhere'
 import Smoke from './Smoke'
 import Tales from './Tales'
 import '../scene/stage.css'
@@ -63,7 +64,10 @@ export default function Stories() {
               ) : (
                 t(...why)
               )}{' '}
-              {topic && <a href={href('/blog')}>{t('Show all stories', '모든 글 보기')}</a>}
+              {topic && <a href={href('/blog')}>{t('Show all stories', '모든 글 보기')}</a>}{' '}
+              {status !== 'loading' && (
+                <a href="#elsewhere">{t('News from elsewhere', '다른 매체 소식')}</a>
+              )}
             </p>
             <p>
               {t(
@@ -94,7 +98,10 @@ export default function Stories() {
       {status === 'loading' ? (
         <div className="nx-wait" />
       ) : (
-        others.length > 0 && <Tales stories={others} writeDay={writeDay} />
+        <>
+          {others.length > 0 && <Tales stories={others} writeDay={writeDay} />}
+          <Elsewhere />
+        </>
       )}
     </>
   )

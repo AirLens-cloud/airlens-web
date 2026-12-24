@@ -1,5 +1,5 @@
 /* What stands above a list: what to show of it (Picks), and beside that in what order or
-   a field to find something. */
+   a field to find something. Below these, how much there is of it. */
 .nx-tools {
   display: flex;
   flex-wrap: wrap;
@@ -66,4 +66,12 @@
 .nx-tools select {
   padding-right: 40px;
   appearance: none;
+}
+
+.nx-found {
+  color: var(--nx-ink-soft);
+}
+
+.nx-found:not(:empty) {
+  margin-top: 20px;
 }

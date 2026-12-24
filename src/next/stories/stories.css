@@ -233,6 +233,15 @@
   font-weight: 640;
 }
 
+/* Those of other newsrooms. The day stands only in the first row of it. */
+.nx-elsewhere li {
+  grid-template-columns: 72px minmax(0, 1fr) 200px;
+}
+
+.nx-elsewhere li > a {
+  grid-column: 2;
+}
+
 @media (max-width: 768px) {
   .nx-smoke .nx-sky {
     --horizon: 60cqh;
@@ -252,6 +261,14 @@
 
   .nx-tales-now {
     padding: 16px;
+  }
+
+  .nx-elsewhere li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-elsewhere li > a {
+    grid-column: 1;
   }
 }
 

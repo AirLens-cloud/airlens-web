@@ -3,7 +3,7 @@ import EditorialTrustBadge from './EditorialTrustBadge'
 import BoundedImage from './BoundedImage'
 import NewsCrossLinks from './NewsCrossLinks'
 import { formatDate } from './formatDate'
-import { truncateText } from './htmlToText'
+import { truncateText } from '../../lib/content/htmlToText'
 
 export interface ArticleCardProps {
   article: NewsArticle

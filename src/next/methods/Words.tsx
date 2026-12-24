@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { hasWords } from '../../lib/fold'
 import { useT } from '../lib/lang'
 import Field from '../shell/Field'
+import '../shell/tools.css'
 import { WORDS, type Word } from './glossary'
 
 /** In both languages: many readers know a term in only one of them. */

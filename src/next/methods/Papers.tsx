@@ -5,6 +5,7 @@ import { useT, type Both } from '../lib/lang'
 import { useWhole } from '../lib/useWhole'
 import Field from '../shell/Field'
 import Picks from '../shell/Picks'
+import '../shell/rows.css'
 
 /** As many as there are until the reader asks for the others. */
 const FIRST = 12
@@ -79,7 +80,7 @@ export default function Papers() {
             )
           : count < PAPERS.length && t(count === 1 ? '1 paper' : `${count} papers`, `${count}편`)}
       </p>
-      <ul ref={list}>
+      <ul ref={list} className="nx-rows">
         {shown.map((paper) => (
           <li key={paper.refId}>
             <span>{paper.year}</span>

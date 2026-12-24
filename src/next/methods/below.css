@@ -82,14 +82,6 @@
 }
 
 /* How many there are. Without a query it says nothing and takes no room. */
-.nx-found {
-  color: var(--nx-ink-soft);
-}
-
-.nx-found:not(:empty) {
-  margin-top: 20px;
-}
-
 .nx-words > div:last-child {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -130,53 +122,8 @@
   width: min(330px, 34%);
 }
 
-/* A paper in a row: its year, its title over its authors, and what it is about. */
-.nx-papers ul:not(:empty) {
-  margin-top: 24px;
-  border-top: 2px solid var(--nx-ink);
-}
-
-.nx-papers li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 230px;
-  gap: 0 24px;
-  align-items: baseline;
-  padding-block: 16px;
-  border-bottom: 1px solid var(--nx-paper-line);
-  color: var(--nx-ink-soft);
-  font-size: var(--nx-fs-small);
-  line-height: 1.4;
-}
-
-.nx-papers li > :first-child {
-  font-size: var(--nx-fs-body);
-}
-
-.nx-papers a {
-  color: var(--nx-ink);
-  font-size: var(--nx-fs-body);
-  font-weight: 560;
-  text-decoration: none;
-}
-
-/* The whole row leads there. */
-.nx-papers a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.nx-papers li:hover a {
-  text-decoration: underline;
-}
-
 .nx-papers li p {
   margin-top: 4px;
-}
-
-.nx-papers > .nx-button {
-  margin-top: 28px;
 }
 
 @media (max-width: 1024px) {
@@ -242,6 +189,5 @@
 
   .nx-papers li > :last-child {
     grid-column: 2;
-    margin-top: 4px;
   }
 }
