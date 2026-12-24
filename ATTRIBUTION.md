@@ -37,6 +37,7 @@ code, not just with this deployment.
 
 | File | Source | License | Required attribution |
 |---|---|---|---|
+| `src/next/map/lands.json` | The file below, with lines simplified to 0.055°, and without Antarctica and the smallest islands | As the file below | Made with Natural Earth. |
 | `public/data/countries-50m.json` | [world-atlas](https://github.com/topojson/world-atlas), derived from [Natural Earth](https://www.naturalearthdata.com) | ISC (world-atlas) over public-domain Natural Earth | Made with Natural Earth. |
 | `public/geo/seoul-districts.json` | KOSTAT (Statistics Korea) 2013 census administrative-division geodata, via [southkorea/seoul-maps](https://github.com/southkorea/seoul-maps) | Apache-2.0 per that repo's README (no separate `LICENSE`/`NOTICE` file exists upstream to reproduce) | Confirmed by matching the 25-feature set, `base_year: "2013"`, and `code`/`name`/`name_eng`/`base_year` property schema against the repo's KOSTAT-2013 municipality layer (simplified via MapShaper, per its README). The file already self-documents this as a GeoJSON foreign member — see its top-level `attribution` key — since it was first committed (`apps/landing-lab` history, 2026-07-15). Statistics Korea's own SGIS portal page for this dataset did not surface separate terms-of-use or 공공누리(KOGL) markings on inspection; nothing found narrows the permissive Apache-2.0 terms carried by the intermediate repo. |
 
@@ -46,6 +47,7 @@ code, not just with this deployment.
 |---|---|---|---|
 | `public/textures/earth-bump.png` | NASA Earth Observatory, *Blue Marble: Next Generation — Topography* (GEBCO_08 Grid elevation, imagery by Jesse Allen) | Public Domain (U.S. Government work) | Confirmed by pixel-correlating this file (r ≈ 1.0000) against `gebco_08_rev_elev_5400x2700.jpg` in the AirLens pipeline's local texture cache, which matches NASA's published filename and description for this image. NASA imagery credit: Jesse Allen, NASA Earth Observatory, using GEBCO data from the British Oceanographic Data Centre. |
 | `public/textures/earth-land-mask.png` | [Solar System Scope](https://www.solarsystemscope.com/textures/) — inverted from their `8k_earth_specular_map` | CC BY 4.0 | Textures by Solar System Scope (solarsystemscope.com), CC BY 4.0. Source and licence were stated in the commit that introduced the mask (`fix(globe): replace incomplete country-mask with Solar System Scope land mask`); confirmed by near-perfect inverse pixel correlation (r ≈ −0.99999996) against the specular map, and independently by fetching Solar System Scope's own licence page. |
+| `src/next/map/ground.webp` | NASA Earth Observatory, *Blue Marble: Next Generation* (August 2004), with shaded relief and the sea floor, reduced to 4096 × 2048 | Public Domain (U.S. Government work) | NASA Blue Marble. The map screen names it. |
 | `public/textures/earth-night-2k.jpg` | NASA Black Marble 2016 (city lights) | Public Domain (U.S. Government work) | NASA Black Marble 2016. Already credited in code (`src/lib/config/globe-presets.ts:99`) — listed here so the table matches what ships. |
 
 **AI-made scenes**

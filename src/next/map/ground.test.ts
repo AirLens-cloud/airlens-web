@@ -1,0 +1,380 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Frame } from '../lib/analysis'
+import { shortWay, toPlane, TURN } from './camera'
+import { startGround, type Ground } from './ground'
+import type { Lands, Line } from './lands'
+import { covering } from './shader'
+
+const SEOUL = { lat: 37.57, lon: 126.98 }
+const TOKYO = { lat: 35.68, lon: 139.65 }
+
+/** The map is 1000 by 600, and the panel lies over the lowest 150 of it. */
+let height = 600
+const OPEN = { x: 500, y: 225 }
+
+const FRAME: Frame = {
+  ms: 0,
+  south: -60,
+  west: -180,
+  size: 90,
+  columns: 4,
+  tenths: Int16Array.of(0, 50, 380, -1, 10, 20, 30, 40),
+}
+
+const square = (west: number, south: number, size: number): Line => {
+  const corners = [
+    [0, 0],
+    [0, size],
+    [size, size],
+    [size, 0],
+    [0, 0],
+  ].map(([x, y]) => toPlane({ lat: south + y, lon: west + x }))
+  return {
+    points: Float32Array.from(corners.flatMap(({ x, y }) => [x, y])),
+    west: corners[0].x,
+    east: corners[2].x,
+    south: corners[0].y,
+    north: corners[2].y,
+  }
+}
+const KOREA = square(125, 34, 5)
+const JAPAN = square(137, 33, 5)
+const LANDS: Lands = {
+  coasts: [KOREA, JAPAN],
+  borders: [],
+  countries: [
+    { code: 'KR', edges: [KOREA] },
+    { code: 'JP', edges: [JAPAN] },
+  ],
+}
+
+/** What the shader was last told, and the values it was last given. */
+let given: Record<string, number[]>
+let air: Float32Array | null
+/** How often the ground was drawn, and each line with its colour and first point. */
+let drawArrays: ReturnType<typeof vi.fn>
+let texImage2D: ReturnType<typeof vi.fn>
+/** The canvas that the lines are drawn on. */
+let papers: HTMLCanvasElement[]
+let drawn: { colour: string; x: number; y: number }[]
+let loseContext: ReturnType<typeof vi.fn>
+let decode: () => Promise<void>
+let graphics: boolean
+let show: (isIntersecting: boolean) => void
+let resize: () => void
+let observed: Element[]
+
+let host: HTMLElement
+let panel: HTMLElement
+let ground: Ground
+const told = { onEnds: vi.fn(), onPlain: vi.fn() }
+
+const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)
+const ring = () => host.querySelector('i')
+/** Where the ring lies on the map. */
+const ringAt = () => {
+  const [, x, y] = /translate\((.+)px, (.+)px\)/.exec(ring()!.style.transform)!
+  return { x: Number(x), y: Number(y) }
+}
+/** The point of the plane that the shader draws here. */
+const under = ({ x, y }: { x: number; y: number }) => {
+  const [[west, north], [scale], [width]] = [given.uCorner, given.uScale, given.uSize]
+  const sharp = width / 1000
+  return { x: west + x * sharp * scale, y: north - y * sharp * scale }
+}
+/** How many times as wide as the view the world is. */
+const zoomed = () => TURN / (given.uSize[0] * given.uScale[0])
+
+function start() {
+  ground = startGround(host, panel, told)
+  ground.play(true)
+  show(true)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  height = 600
+  given = {}
+  air = null
+  drawn = []
+  drawArrays = vi.fn()
+  loseContext = vi.fn()
+  graphics = true
+  texImage2D = vi.fn((...how: unknown[]) => {
+    if (how[6] === 'red') air = how[8] as Float32Array
+  })
+  papers = []
+  decode = () => Promise.resolve()
+
+  const known: Record<string, unknown> = {
+    drawArrays,
+    RED: 'red',
+    getExtension: () => ({ loseContext }),
+    getUniformLocation: (_: unknown, name: string) => name,
+    uniform1f: (name: string, ...values: number[]) => (given[name] = values),
+    uniform2f: (name: string, ...values: number[]) => (given[name] = values),
+    texImage2D,
+  }
+  const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
+  let first = { x: 0, y: 0 }
+  const pen = {
+    strokeStyle: '',
+    setTransform: () => {},
+    fillRect: () => {},
+    beginPath: () => (first = { x: NaN, y: NaN }),
+    moveTo: (x: number, y: number) => Number.isNaN(first.x) && (first = { x, y }),
+    lineTo: () => {},
+    stroke: () => drawn.push({ colour: pen.strokeStyle, ...first }),
+  }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+    this: HTMLCanvasElement,
+    type: string,
+  ) {
+    if (type === 'webgl2') return graphics ? gl : null
+    papers.push(this)
+    return pen
+  } as never)
+
+  const observer = (listen: (tell: (entries: object[]) => void) => void) =>
+    class {
+      constructor(tell: (entries: object[]) => void) {
+        listen(tell)
+      }
+      observe(element: Element) {
+        observed.push(element)
+      }
+      disconnect() {}
+    }
+  vi.stubGlobal(
+    'IntersectionObserver',
+    observer((tell) => (show = (isIntersecting) => tell([{ isIntersecting }]))),
+  )
+  vi.stubGlobal('ResizeObserver', observer((tell) => (resize = () => tell([]))))
+  vi.stubGlobal('Image', class {
+    decode = () => decode()
+  })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+
+  observed = []
+  host = document.createElement('div')
+  panel = document.createElement('div')
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const top = this === host ? 100 : 100 + height - 150
+    return { top, width: 1000, height } as DOMRect
+  })
+})
+
+afterEach(() => {
+  ground.destroy()
+  vi.clearAllMocks()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+describe('the ground', () => {
+  it('opens over the place, in the middle of what the panel leaves open', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(ringAt()).toEqual(OPEN)
+    const seen = under(OPEN)
+    expect(shortWay(seen.x - toPlane(SEOUL).x)).toBeCloseTo(0)
+    expect(seen.y).toBeCloseTo(toPlane(SEOUL).y)
+    expect(zoomed()).toBeCloseTo(1.6)
+  })
+
+  it('opens closer on a phone, where the world would be too small to read', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(zoomed()).toBeCloseTo(2.3)
+    ground.go(TOKYO)
+    await pass(3)
+    expect(zoomed()).toBeCloseTo(3.4)
+  })
+
+  it('has no ring before it knows the place', async () => {
+    start()
+    await pass(1)
+    expect(ring()).toBeNull()
+  })
+
+  it('flies to the next place, and comes closer', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    ground.go(TOKYO)
+    await pass(0.1)
+    // The ring lies on the new place already, and both are on their way to the middle.
+    expect(ringAt().x).toBeGreaterThan(510)
+    expect(shortWay(under(ringAt()).x - toPlane(TOKYO).x)).toBeCloseTo(0)
+    await pass(3)
+    expect(ringAt().x).toBeCloseTo(OPEN.x)
+    expect(ringAt().y).toBeCloseTo(OPEN.y)
+    expect(zoomed()).toBeCloseTo(2.6)
+  })
+
+  it('is there at once for a reader who does not want things to move', async () => {
+    start()
+    ground.play(false)
+    ground.show(FRAME)
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(given).toMatchObject({ uCover: [0], uRise: [1] })
+    ground.go(TOKYO)
+    await pass(0.02)
+    expect(ringAt()).toEqual(OPEN)
+    expect(zoomed()).toBeCloseTo(2.6)
+  })
+
+  it('stays covered until its picture is in, and then the haze comes down on it', async () => {
+    decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
+    start()
+    ground.show(FRAME)
+    await pass(0.9)
+    expect(given).toMatchObject({ uCover: [1], uRise: [0] })
+    await pass(0.6)
+    expect(given.uCover[0]).toBeLessThan(0.5)
+    expect(given.uRise[0]).toBeGreaterThan(0.2)
+    expect(given.uRise[0]).toBeLessThan(0.8)
+    await pass(8)
+    expect(given).toMatchObject({ uCover: [0], uRise: [1] })
+  })
+
+  it('has as much haze over each cell as its value says, and all of it where there is none', () => {
+    start()
+    ground.show(FRAME)
+    expect(air).toEqual(Float32Array.from([0, 5, 38, null, 1, 2, 3, 4], covering))
+    expect(air![3]).toBe(1)
+    expect(given.uFirst).toEqual([-180, -60])
+  })
+
+  it('draws the country of the place in a colour of its own', async () => {
+    start()
+    ground.outline(LANDS)
+    ground.go(SEOUL)
+    await pass(0.05)
+    const country = () => drawn.findLast(({ colour }) => colour === '#0f0')!
+    // The south-western corner of its square.
+    expect(shortWay(under(country()).x - KOREA.west)).toBeCloseTo(0)
+    ground.go(TOKYO)
+    await pass(3)
+    expect(shortWay(under(country()).x - JAPAN.west)).toBeCloseTo(0)
+  })
+
+  it('draws the lines although they come when all is still', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(10)
+    drawn = []
+    ground.outline(LANDS)
+    await pass(0.05)
+    expect(drawn.map(({ colour }) => colour)).toContain('#0f0')
+  })
+
+  it('zooms around the place, and says when it can come no closer', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(told.onEnds).not.toHaveBeenCalled()
+    ground.zoom(100)
+    await pass(0.05)
+    expect(told.onEnds).toHaveBeenLastCalledWith({ near: true, far: false })
+    await pass(3)
+    expect(zoomed()).toBeCloseTo(9)
+    expect(ringAt().x).toBeCloseTo(OPEN.x)
+    ground.zoom(1 / 100)
+    await pass(3)
+    expect(told.onEnds).toHaveBeenLastCalledWith({ near: false, far: true })
+    expect(told.onEnds).toHaveBeenCalledTimes(2)
+  })
+
+  it('draws only while something changes, and nothing off the screen', async () => {
+    start()
+    ground.show(FRAME)
+    ground.go(SEOUL)
+    await pass(10)
+    drawArrays.mockClear()
+    await pass(5)
+    expect(drawArrays).not.toHaveBeenCalled()
+    show(false)
+    ground.go(TOKYO)
+    await pass(1)
+    expect(drawArrays).not.toHaveBeenCalled()
+    show(true)
+    await pass(3)
+    expect(ringAt().x).toBeCloseTo(OPEN.x)
+  })
+
+  it('keeps the place in the middle when the window or the panel changes its size', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    height = 800
+    expect(observed).toEqual(expect.arrayContaining([host, panel]))
+    resize()
+    await pass(0.05)
+    expect(ringAt().x).toBeCloseTo(500)
+    expect(ringAt().y).toBeCloseTo(325)
+  })
+})
+
+describe('without the ground', () => {
+  const plain = async () => {
+    ground.outline(LANDS)
+    ground.go(SEOUL)
+    await pass(0.05)
+    expect(told.onPlain).toHaveBeenCalledOnce()
+    expect(host.querySelectorAll('canvas')).toHaveLength(1)
+    expect(host.querySelector('canvas')).toBe(papers[0])
+    expect(ringAt()).toEqual(OPEN)
+    // Dark lines, for the eye and not for a shader.
+    expect(drawn.at(-1)!.colour).toBe('#13212b')
+  }
+
+  it('draws the lines where there are no graphics', async () => {
+    graphics = false
+    start()
+    await plain()
+    ground.show(FRAME)
+    expect(air).toBeNull()
+  })
+
+  it('draws the lines where the picture does not come', async () => {
+    decode = () => Promise.reject(new Error('gone'))
+    start()
+    await pass(0)
+    await plain()
+    expect(loseContext).toHaveBeenCalledOnce()
+  })
+
+  it('draws the lines once the browser takes the graphics away', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(1)
+    host.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost'))
+    await plain()
+  })
+})
+
+it('leaves nothing behind', async () => {
+  decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
+  start()
+  ground.go(SEOUL)
+  await pass(0.5)
+  const canvas = host.querySelector('canvas')!
+  ground.destroy()
+  expect(host.childElementCount).toBe(0)
+  expect(loseContext).toHaveBeenCalledOnce()
+  // The browser answers that with an event.
+  canvas.dispatchEvent(new Event('webglcontextlost'))
+  drawArrays.mockClear()
+  texImage2D.mockClear()
+  ground.outline(LANDS)
+  await pass(2)
+  expect(drawArrays).not.toHaveBeenCalled()
+  expect(texImage2D).not.toHaveBeenCalled()
+  expect(told.onPlain).not.toHaveBeenCalled()
+})
