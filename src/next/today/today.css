@@ -18,14 +18,7 @@
 
 .nx-today-head .nx-place {
   flex: none;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0 20px;
   width: 360px;
-}
-
-.nx-today-head .nx-find {
-  grid-column: 1 / -1;
 }
 
 /* Here the field stands near the top. */

@@ -55,7 +55,7 @@ export default function Place({ search, quick = false }: PlaceProps) {
   )
 
   return (
-    <div className="nx-place">
+    <div className="nx-place" data-short={!quick || undefined}>
       <div className="nx-place-where" aria-live="polite">
         <p>{where}</p>
         {denied && (

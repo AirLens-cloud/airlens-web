@@ -135,6 +135,12 @@ export const OFF_SCALE: Both = [
   '모델 분석 값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
 ]
 
+/** Said of a value that is too old to act on. */
+export const OLD: Both = [
+  'This value is old. The air may be different now.',
+  '오래된 값입니다. 지금 공기와 다를 수 있습니다.',
+]
+
 /**
  * What to do about the value shown. A second model can raise the advice but never
  * talk a warning down. An old value gets none of its own: it would be about
@@ -142,12 +148,7 @@ export const OFF_SCALE: Both = [
  */
 export function adviseOn(shown: Estimate, other: Estimate | Silence): Both {
   if (other === 'beyond-scale') return OFF_SCALE
-  if (shown.stale) {
-    return [
-      'This value is old. The air may be different now.',
-      '오래된 값입니다. 지금 공기와 다를 수 있습니다.',
-    ]
-  }
+  if (shown.stale) return OLD
   const second = known(other)
   const higher = second && !second.stale && TIER_RANK[second.tier] > TIER_RANK[shown.tier]
   return ADVICE[higher ? second.tier : shown.tier]

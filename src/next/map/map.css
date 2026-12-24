@@ -1,0 +1,217 @@
+/* The map: the question stands on paper, and the world under it. All that is hazy on the
+   world is PM2.5, so nothing else may look like haze there. */
+.nx-map {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 680px;
+  padding-top: var(--nx-bar-room);
+}
+
+.nx-map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+  padding-bottom: 24px;
+}
+
+.nx-map-head h1 {
+  font-size: var(--nx-fs-question);
+}
+
+.nx-map-head p {
+  flex: none;
+  width: 400px;
+  font-size: var(--nx-fs-small);
+  font-weight: 520;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.nx-map-head span {
+  display: block;
+}
+
+.nx-map-world {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--nx-r-panel) var(--nx-r-panel) 0 0;
+  background: var(--nx-air);
+}
+
+.nx-map-world canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Light and dark, to be seen on any ground. */
+.nx-map-ring {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--nx-card);
+  border-radius: var(--nx-r-pill);
+  box-shadow:
+    0 0 0 2px var(--nx-ink),
+    inset 0 0 0 2px var(--nx-ink);
+}
+
+.nx-map-over {
+  position: absolute;
+  inset: auto 0 24px;
+  display: grid;
+  gap: 12px;
+  width: calc(min(100%, var(--nx-width)) - 48px);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.nx-map-over > * {
+  pointer-events: auto;
+}
+
+.nx-map-zoom {
+  display: flex;
+  justify-self: end;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-card);
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-map-zoom button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: var(--nx-tap);
+  border-radius: var(--nx-r-pill);
+}
+
+.nx-map-zoom svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.nx-map-zoom [aria-disabled='true'] {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.nx-map-panel {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 0.56fr);
+  align-items: center;
+  gap: 16px clamp(28px, 4vw, 64px);
+  padding: 16px 32px 20px;
+  border-radius: var(--nx-r-panel);
+  background: var(--nx-card);
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-map-here {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 28px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.45;
+}
+
+.nx-map-here h2 {
+  grid-column: 1 / -1;
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-small);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+.nx-map-here .nx-value-number {
+  grid-row: 2 / span 3;
+  align-self: center;
+}
+
+/* Words in place of a level have no dot. */
+.nx-map-here .nx-level:not([data-level])::before {
+  content: none;
+}
+
+.nx-map-here a {
+  justify-self: start;
+  align-content: center;
+  min-height: var(--nx-tap);
+  color: var(--nx-ink);
+  font-weight: 560;
+  text-decoration: underline;
+  text-decoration-color: var(--nx-floor-line);
+  text-underline-offset: 0.28em;
+}
+
+.nx-map-here a:hover {
+  text-decoration-color: currentcolor;
+}
+
+@media (max-width: 768px) {
+  /* The panel is tall here: it stands under the world, and lies over its lower end. */
+  .nx-map {
+    height: auto;
+    min-height: 100svh;
+    padding-bottom: 12px;
+  }
+
+  .nx-map-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 16px;
+  }
+
+  .nx-map-head p {
+    width: auto;
+    text-align: left;
+  }
+
+  /* On a small phone it leaves room for the value. */
+  .nx-map-world {
+    flex-basis: clamp(240px, 44svh, 360px);
+    border-radius: var(--nx-r-panel);
+  }
+
+  .nx-map-over {
+    position: relative;
+    inset: auto;
+    width: calc(100% - 24px);
+    margin-top: -88px;
+  }
+
+  .nx-map-panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 20px 20px;
+  }
+
+  .nx-map-here {
+    column-gap: 16px;
+  }
+
+  .nx-map-here .nx-value-number {
+    grid-row: 2;
+  }
+
+  .nx-map-here .nx-level {
+    align-self: center;
+  }
+
+  .nx-map-about,
+  .nx-map-here a {
+    grid-column: 1 / -1;
+  }
+}

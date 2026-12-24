@@ -11,6 +11,7 @@ import {
   type Silence,
 } from '../lib/air'
 import { useT, type Both } from '../lib/lang'
+import { valueIn } from '../lib/place'
 import { useSource } from '../lib/useSource'
 import Lost from '../place/Lost'
 
@@ -71,11 +72,7 @@ export default function Value({ said, lead, model, onPick, city }: ValueProps) {
     <>
       <fieldset className="nx-reads">
         <legend>
-          <h2>
-            {city
-              ? t(`PM2.5 in ${city[0]}`, `${city[1]} 초미세먼지(PM2.5)`)
-              : t('PM2.5 where you are', '지금 있는 곳의 초미세먼지(PM2.5)')}
-          </h2>
+          <h2>{t(...valueIn(city))}</h2>
         </legend>
         {[lead, second].map((each) => (
           <Read

@@ -13,12 +13,13 @@ vi.mock('./today/Today', () => ({
     return <h1>Seoul today</h1>
   },
 }))
+vi.mock('./map/WorldMap', () => ({ default: () => <h1>The world</h1> }))
 
 const open = (name: Screen) => render(<App place={{ kind: 'screen', screen: name, params: {} }} />)
 
 // On a busy computer this takes longer than the second that the tests wait for the screen.
 beforeAll(async () => {
-  await import('./today/Today')
+  await Promise.all([import('./today/Today'), import('./map/WorldMap')])
 })
 
 beforeEach(() => {
@@ -45,6 +46,11 @@ describe('App', () => {
     useLang.setState({ lang: 'ko' })
     render(<App place={{ kind: 'missing' }} />)
     expect(document.title).toBe('없는 페이지 · AirLens')
+  })
+
+  it('brings the map when it is asked for', async () => {
+    open('map')
+    expect(await screen.findByRole('heading', { name: 'The world' })).toBeDefined()
   })
 
   it('brings the hours ahead when they are asked for, and leaves the tab to them', async () => {

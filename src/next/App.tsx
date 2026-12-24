@@ -1,18 +1,22 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import Home from './home/Home'
 import { useT } from './lib/lang'
 import { useTitle } from './lib/useTitle'
-import { currentSiteHref, href, SCREEN_NAMES, type Place } from './routes'
+import { currentSiteHref, href, SCREEN_NAMES, type Place, type Screen } from './routes'
 import Boundary from './shell/Boundary'
 import Shell from './shell/Shell'
 
 /** Not with the first screen, which would have to wait for them. */
-const Today = lazy(() => import('./today/Today'))
+const LATER: Partial<Record<Screen, ComponentType>> = {
+  today: lazy(() => import('./today/Today')),
+  map: lazy(() => import('./map/WorldMap')),
+}
 
 export default function App({ place }: { place: Exclude<Place, { kind: 'moved' }> }) {
   const t = useT()
   const screen = place.kind === 'screen' ? place.screen : null
   const name = screen ? t(...SCREEN_NAMES[screen]) : t('Page not found', '없는 페이지')
+  const Later = screen && LATER[screen]
 
   // This one has the city in its title.
   useTitle(screen === 'today' ? null : name)
@@ -21,10 +25,10 @@ export default function App({ place }: { place: Exclude<Place, { kind: 'moved' }
     <Shell screen={screen}>
       {screen === 'home' ? (
         <Home />
-      ) : screen === 'today' ? (
+      ) : Later ? (
         <Boundary>
           <Suspense fallback={<p className="nx-wrap nx-notice">{t('Loading…', '불러오는 중입니다…')}</p>}>
-            <Today />
+            <Later />
           </Suspense>
         </Boundary>
       ) : (

@@ -5,6 +5,17 @@
   gap: 8px;
 }
 
+/* Without the shortcuts, the button stands next to the line. */
+.nx-place[data-short] {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.nx-place[data-short] .nx-find {
+  grid-column: 1 / -1;
+}
+
 .nx-place-quick {
   display: flex;
   flex-wrap: wrap;
