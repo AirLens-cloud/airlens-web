@@ -89,7 +89,7 @@ export default function Cities({ code, known: isKnown }: CitiesProps) {
   const shown = estimates.flat().filter((one) => one !== null)
   const { top, levels } = scaleFor(Math.max(0, ...shown.map(({ pm25 }) => pm25)), HIGHEST)
   /** A forecast covers two days, and can run out. */
-  const hour = rows.map(({ said }) => known(said.forecast)).find((one) => one !== null)
+  const hour = rows.map(({ said }) => known(said.forecast)).find((one) => one !== null) ?? null
 
   return (
     <section className="nx-wrap nx-section nx-cities">

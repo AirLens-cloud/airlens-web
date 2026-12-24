@@ -58,22 +58,17 @@ export default function Pane({ ref, here }: PaneProps) {
             }
           />
         </WhenNear>
-        <div ref={text} className="nx-tales-now">
+        {/* The list says all of this, too. There are no buttons: on its way to one, the mouse would
+            pass another story and open that. */}
+        <div ref={text} className="nx-tales-now" aria-hidden="true">
           {!here ? (
             <div className="nx-lost">
               <h3>{t('No air value goes with this one', '이 글에는 보여 줄 공기 값이 없습니다')}</h3>
-              <p>
-                {t(
-                  'We have no place for this story, so the sky stays covered.',
-                  '이어 줄 곳이 없는 글이라 하늘을 덮어 두었습니다.',
-                )}
-              </p>
             </div>
           ) : !shown && here.said[lead] !== 'loading' ? (
-            <Lost said={here.said} city={here.place.name} />
+            <Lost said={here.said} city={here.place.name} way={false} />
           ) : (
-            // In the list, every row says this.
-            <div aria-hidden="true">
+            <div className="nx-tales-told">
               <p>
                 <b>{t(`Latest PM2.5 for ${name}`, `${name}의 최근 PM2.5`)}</b> µg/m³
               </p>

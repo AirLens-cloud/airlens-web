@@ -91,17 +91,28 @@ const values = () => [...pane().querySelectorAll('.nx-value-number')].map((one) 
 const levels = () => [...pane().querySelectorAll<HTMLElement>('.nx-level')].map((one) => [one.dataset.level, one.textContent])
 const note = () => document.querySelector<HTMLElement>('.nx-tales-note')!
 const about = () => document.querySelector('.nx-tales > p')?.textContent
+const retry = () => screen.queryByRole('button', { name: 'Try again' })
 
 /** Which row the reader is at. */
 let near: () => void
-/** Opens the row at this place, as the keyboard does. */
-const goTo = (at: number) => act(() => row(at).querySelector('a')!.focus())
+/** Brings the focus to the row at this place: with the keyboard, or by a press. */
+let byKeyboard: boolean
+const goTo = (at: number, way: 'keyboard' | 'press' = 'keyboard') =>
+  act(() => {
+    byKeyboard = way === 'keyboard'
+    row(at).querySelector('a')!.focus()
+  })
 
 let frames: Map<unknown, Partial<DOMRect>>
 
 beforeEach(() => {
   useLang.setState({ lang: 'en' })
   frames = new Map()
+  // jsdom never says so of a link.
+  const find = document.querySelector.bind(document)
+  vi.spyOn(document, 'querySelector').mockImplementation((what: string) =>
+    what === ':focus-visible' ? (byKeyboard ? document.activeElement : null) : find(what),
+  )
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -167,12 +178,15 @@ describe('The list of stories', () => {
 
   it('has no air for a story that is not about a place', () => {
     open()
-    expect(foot(4)).toEqual([['day 17']])
+    expect(foot(4)).toEqual([
+      ['day 17'],
+      ['We have no place for this story, so its sky stays covered.'],
+    ])
   })
 
   it('does without a summary, and without a date that is none', () => {
     open({ stories: [{ ...story(NOWHERE), about: undefined, publishedMs: NaN }] })
-    expect(row(0).textContent).toBe(`On ${NOWHERE}`)
+    expect(row(0).textContent).toMatch(new RegExp(`^On ${NOWHERE}We have no place`))
   })
 
   it('reads the same in Korean', () => {
@@ -189,18 +203,52 @@ describe('The list of stories', () => {
     open()
     expect(about()).toBe(
       'Values are in µg/m³. The model analysis is from 5 hours ago. The city forecast is for this hour, and was fetched 3 hours ago. ' +
-        'Neither model gives a range or a quality score. Each value of the analysis covers a cell of 1°, roughly 100 km across.',
+        'The values come without a range or a quality score. Each value of the analysis covers a cell of 1°, roughly 100 km across.',
     )
-    // The first of them has no forecast.
+    expect(retry()).toBeNull()
+    // The first two of them have no forecast.
     cleanup()
-    open({ stories: [story(ALMORA), story(DELHI)] })
+    open({ said: forecast({ Dhaka: 92 }), stories: [story(ALMORA), story(DELHI), story(DHAKA)] })
     expect(about()).toContain('The city forecast is for this hour, and was fetched 3 hours ago.')
     cleanup()
     open({ said: forecast({ Delhi: 147 }, 60) })
-    expect(about()).toContain('3 days ago. Some of these values are old. The air may be different now. Neither')
+    expect(about()).toContain('3 days ago. Some of these values are old. The air may be different now. The values')
     cleanup()
     open({ values: analysis({ [ALMORA]: 3.3 }, 60), stories: [story(ALMORA)] })
     expect(about()).toContain('Some of these values are old.')
+  })
+
+  it('does not speak of the forecast where no story has one', () => {
+    open({ stories: [story(ALMORA), story(NOWHERE)] })
+    expect(about()).toMatch(/The model analysis is from 5 hours ago\. The values come/)
+    cleanup()
+    open({ said: 'failed', stories: [story(ALMORA)] })
+    expect(about()).not.toContain('forecast')
+    expect(retry()).toBeNull()
+    cleanup()
+    // Nor does it wait for one.
+    open({ said: 'loading', stories: [story(ALMORA)] })
+    expect(about()).toContain('The model analysis is from')
+  })
+
+  it('tells a forecast that could not be loaded from one that has nothing to say of now', () => {
+    open({ said: 'failed' })
+    expect(about()).toContain('The city forecast could not be loaded.')
+    cleanup()
+    open({ said: forecast({}) })
+    expect(about()).toContain('The city forecast has no value for this hour.')
+    expect(retry()).toBeNull()
+  })
+
+  it('offers to try again below, where a mouse gets without passing another story', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
+    for (const given of [{ said: 'failed' }, { values: 'failed' }] as const) {
+      open(given)
+      fireEvent.click(retry()!)
+      cleanup()
+    }
+    expect(reload).toHaveBeenCalledTimes(2)
   })
 
   it('says nothing of the values before both are in, and keeps the footer back until then', () => {
@@ -208,8 +256,10 @@ describe('The list of stories', () => {
     open()
     expect(waits()).toBe(false)
     cleanup()
-    open({ values: 'loading' })
-    expect([about(), waits()]).toEqual([undefined, true])
+    open({ values: 'loading', said: 'failed' })
+    expect([about(), waits(), retry()]).toEqual([undefined, true, null])
+    // A row that waits does not say that there is nothing.
+    expect(foot(0)[0].slice(2)).toEqual(['…loading Model analysis', '–no value City forecast'])
     cleanup()
     open({ said: 'loading' })
     expect([about(), waits()]).toEqual([undefined, true])
@@ -249,7 +299,7 @@ describe('The sky next to it', () => {
     ])
     expect(pane().textContent).toMatch(/^Latest PM2\.5 for Delhi µg\/m³Model analysis69/)
     // The list says it already.
-    expect(pane().firstElementChild!.getAttribute('aria-hidden')).toBe('true')
+    expect(pane().getAttribute('aria-hidden')).toBe('true')
     expect(note().textContent).toBe('The haze follows the model analysis. AI-made scene, not a real place.')
     expect(note().dataset.covered).toBeUndefined()
 
@@ -263,9 +313,7 @@ describe('The sky next to it', () => {
     act(() => near())
     goTo(4)
     expect(sky).toMatchObject({ word: '', pm25: null, label: 'A covered sky.' })
-    expect(pane().textContent).toBe(
-      'No air value goes with this oneWe have no place for this story, so the sky stays covered.',
-    )
+    expect(pane().textContent).toBe('No air value goes with this one')
     // Out of sight, but in its place.
     expect(note().dataset.covered).toBe('true')
     expect(note().textContent).not.toBe('')
@@ -282,8 +330,9 @@ describe('The sky next to it', () => {
     // There is no forecast for this one.
     goTo(2)
     expect(sky.pm25).toBeNull()
-    expect(within(pane()).getByRole('alert').textContent).toContain('We could not load the air in Almora.')
-    expect(within(pane()).getByRole('button', { name: 'Try again' })).toBeDefined()
+    expect(pane().textContent).toContain('We could not load the air in Almora.')
+    // It would be gone before the mouse is there.
+    expect(pane().querySelector('button')).toBeNull()
     expect(note().dataset.covered).toBe('true')
   })
 
@@ -311,16 +360,18 @@ describe('The sky next to it', () => {
     act(() => near())
     expect(sky).toMatchObject({ word: '', pm25: null })
     expect(values()).toEqual(['–', '147'])
-    expect(screen.queryByRole('alert')).toBeNull()
     cleanup()
     // The forecast may still have one.
     open({ values: 'failed', said: 'loading' })
     act(() => near())
     expect(sky.pm25).toBeNull()
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(values()).toEqual(['–', '–'])
+    // There will be none for this one.
+    goTo(2)
+    expect(pane().textContent).toContain('We could not load the air in Almora.')
     cleanup()
     open({ values: 'failed', said: 'failed' })
-    expect(within(pane()).getByRole('alert').textContent).toContain('We could not load the air in Delhi.')
+    expect(pane().textContent).toContain('We could not load the air in Delhi.')
   })
 })
 
@@ -364,6 +415,8 @@ describe('The open story', () => {
     vi.stubGlobal('innerHeight', 900)
     open()
     scrollTo(400)
+    // Safari tells of a mouse that has not moved since the page was opened.
+    mouse(row(1).querySelector('p')!, 9)
     expect(opened()).toBe(2)
     mouse(row(1).querySelector('p')!, 10)
     expect(opened()).toBe(1)
@@ -392,6 +445,9 @@ describe('The open story', () => {
     expect(opened()).toBe(3)
     scrollTo(410)
     expect(opened()).toBe(3)
+    // Next to the sky, not under it.
+    scrollTo(900)
+    expect(opened()).toBe(3)
     // Its row is above the window now.
     scrollTo(1300)
     expect(opened()).toBe(4)
@@ -399,6 +455,35 @@ describe('The open story', () => {
     // And here below it.
     scrollTo(0)
     expect(opened()).toBe(0)
+  })
+
+  it('is not one whose link was only pressed', () => {
+    vi.stubGlobal('innerHeight', 900)
+    open()
+    goTo(3, 'press')
+    expect(document.activeElement).toBe(row(3).querySelector('a'))
+    scrollTo(400)
+    expect(opened()).toBe(2)
+  })
+
+  it('is not one that lies under the sky, where that is above the list', () => {
+    vi.stubGlobal('innerHeight', 900)
+    open()
+    const over = (gone: number) => {
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+        if (this.matches('.nx-tales-pane')) return { left: 0, right: 390, top: 0, bottom: 340 } as DOMRect
+        const at = [...list().children].indexOf(this)
+        const top = 340 - gone + (at < 0 ? 0 : 300 * at)
+        return { left: 20, right: 370, top, bottom: top + (at < 0 ? 1500 : 300) } as DOMRect
+      })
+      fireEvent.scroll(window)
+    }
+    over(0)
+    goTo(0)
+    over(290)
+    expect(opened()).toBe(0)
+    over(310)
+    expect(opened()).toBe(1)
   })
 
   it('is one of those that there are, also in a language that has more or fewer', () => {
@@ -415,7 +500,8 @@ describe('The open story', () => {
     rerender(<Tales stories={FIVE} writeDay={writeDay} />)
     scrollTo(800)
     expect(opened()).toBe(4)
-    act(() => void row(3).dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 9, pointerType: 'mouse' })))
+    mouse(row(3), 8)
+    mouse(row(3), 9)
     expect(sky.word).toBe('London')
   })
 })

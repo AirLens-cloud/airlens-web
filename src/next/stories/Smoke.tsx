@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useId, useRef, type RefObject } from 'react'
 import { useT } from '../lib/lang'
 import { useMotion, usePlaying } from '../lib/motion'
 import smoke from './pictures/smoke.webp'
@@ -50,13 +50,7 @@ export default function Smoke({ word, text, begun }: SmokeProps) {
         '희미한 해 아래 숲이 우거진 언덕 사이로 흐르는 연기. AI로 만든 장면.',
       )}
     >
-      <img
-        ref={still}
-        src={smoke}
-        alt=""
-        fetchPriority="high"
-        style={{ '--shape': 16 / 9, '--ridge': 0.73, '--phone-focus': 0.285 } as CSSProperties}
-      />
+      <img ref={still} src={smoke} alt="" fetchPriority="high" />
     </div>
   )
 }

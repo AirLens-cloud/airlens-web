@@ -36,6 +36,8 @@ export default function Stories() {
   const lead = stories.find(({ slug }) => slug === SMOKY) ?? stories[0]
   const others = stories.filter((story) => story !== lead)
   const under = topic && t(...TOPIC_NAMES[topic])
+  const count = stories.length
+  const byAi = stories.filter((story) => story.byAi).length
 
   return (
     <>
@@ -48,13 +50,16 @@ export default function Stories() {
               {lead ? (
                 <>
                   {t(
-                    `${stories.length} AirLens ${stories.length === 1 ? 'story' : 'stories'}${under ? ` under “${under}”` : ''}${stories.every(({ byAi }) => byAi) ? ', written by AI' : ''}.`,
-                    `${stories.every(({ byAi }) => byAi) ? 'AI가 쓴 ' : ''}AirLens의 ${under ? `‘${under}’ ` : ''}글 ${stories.length}편입니다.`,
+                    `${count} AirLens ${count === 1 ? 'story' : 'stories'}${under ? ` under “${under}”` : ''}${byAi === count ? ', written by AI' : ''}.`,
+                    `${byAi === count ? 'AI가 쓴 ' : ''}AirLens의 ${under ? `‘${under}’ ` : ''}글 ${count}편입니다.`,
                   )}{' '}
+                  {byAi > 0 &&
+                    byAi < count &&
+                    t(`AI wrote ${byAi} of them. `, `그중 ${byAi}편은 AI가 썼습니다. `)}
                   {!topic && others.length > 0 && <a href="#ours">{t('See the list', '목록 보기')}</a>}
                 </>
               ) : all.length > 0 ? (
-                t(`There are none under “${under}” yet.`, `‘${under}’ 글은 아직 없습니다.`)
+                t(`There are none in English under “${under}” yet.`, `‘${under}’ 글은 아직 없습니다.`)
               ) : (
                 t(...why)
               )}{' '}

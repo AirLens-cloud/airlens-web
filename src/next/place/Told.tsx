@@ -15,10 +15,13 @@ export default function Told({ said }: { said: Estimate | Silence }) {
     )
   }
   if (said === 'beyond-scale') return t(...OFF)
+  const waits = said === 'loading'
   return (
     <>
-      <span aria-hidden="true">–</span>
-      <span className="nx-spoken">{t('no value', '값 없음')}</span>
+      <span aria-hidden="true">{waits ? '…' : '–'}</span>
+      <span className="nx-spoken">
+        {waits ? t('loading', '불러오는 중') : t('no value', '값 없음')}
+      </span>
     </>
   )
 }

@@ -99,6 +99,7 @@ export function startSmoke(
   const stir = new Spring(0, 0.6)
   stir.target = 1
   let word = ''
+  let asked = ''
   let wordFrame: Frame = [0, 0, 1, 1]
 
   const moving = startMoving(
@@ -141,7 +142,10 @@ export function startSmoke(
     moving && {
       ...moving,
       write(next) {
+        asked = next
         void loadWordFont(next).then(() => {
+          // The font of a word that came later may have been here first.
+          if (next !== asked) return
           word = next
           // Another one starts from the beginning.
           ink.value = ink.target = 0

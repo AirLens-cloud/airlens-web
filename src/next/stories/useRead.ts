@@ -7,10 +7,14 @@ const BELOW = 90
 
 type Box = Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>
 
+/** How much of the window a view that lies over the list takes at its top. */
+export const coverOf = (list: Box, view: Box): number =>
+  view.right > list.left ? Math.max(0, view.bottom) : 0
+
 /** Where in the list the reader is. Next to a view that stays put, that goes down the list as
     the view does: from the first row to the last while both can be seen. */
 export function lineOf(list: Box, view: Box): number {
-  if (view.right > list.left) return view.bottom + BELOW
+  if (view.right > list.left) return coverOf(list, view) + BELOW
   const height = list.bottom - list.top
   const way = height - (view.bottom - view.top)
   const gone = way > 0 ? (view.top - list.top) / way : 0
@@ -31,26 +35,36 @@ export function useRead() {
     const rows = () => [...list.current!.children]
     const rowWith = (element: Node | null) => rows().findIndex((row) => row.contains(element))
     const look = () => {
-      const line = lineOf(list.current!.getBoundingClientRect(), view.current!.getBoundingClientRect())
+      const box = list.current!.getBoundingClientRect()
+      const cover = view.current!.getBoundingClientRect()
+      const line = lineOf(box, cover)
       const places = rows().map((row) => row.getBoundingClientRect())
-      const reached = rowWith(document.activeElement)
+      // A link that was only pressed keeps the focus, too.
+      const reached = rowWith(document.querySelector(':focus-visible'))
       const isSeen =
-        reached >= 0 && places[reached].bottom > 0 && places[reached].top < window.innerHeight
+        reached >= 0 &&
+        places[reached].bottom > coverOf(box, cover) &&
+        places[reached].top < window.innerHeight
       setPassed(-1)
       setRead(isSeen ? reached : Math.max(0, places.findLastIndex(({ top }) => top < line)))
     }
+    let isKnown = false
     const pass = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && moved(event)) setPassed(rowWith(event.target as Node))
+      if (event.pointerType !== 'mouse') return
+      // The first time, that tells where the mouse is, not that it has moved.
+      if (moved(event) && isKnown) setPassed(rowWith(event.target as Node))
+      isKnown = true
     }
     // Also once at the start, and when another language changes the list.
     const resizing = new ResizeObserver(look)
     resizing.observe(list.current!)
-    list.current!.addEventListener('focusin', look)
-    window.addEventListener('pointermove', pass)
+    const gone = new AbortController()
+    list.current!.addEventListener('focusin', look, { signal: gone.signal })
+    window.addEventListener('pointermove', pass, { signal: gone.signal })
     const stop = onMove(look)
     return () => {
       stop()
-      window.removeEventListener('pointermove', pass)
+      gone.abort()
       resizing.disconnect()
     }
   }, [moved])

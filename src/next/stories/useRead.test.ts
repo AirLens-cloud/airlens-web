@@ -20,3 +20,7 @@ it('stays at the start of a list that is not', () => {
 it('is a little below a view that lies over the list', () => {
   expect(lineOf(box(-500, 1000, 20, 370), box(0, 340, 0, 390))).toBe(430)
 })
+
+it('is near the top of the window once such a view has gone by', () => {
+  expect(lineOf(box(-560, 940, 20, 370), box(-900, -560, 0, 390))).toBe(90)
+})

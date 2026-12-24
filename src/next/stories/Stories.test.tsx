@@ -127,15 +127,21 @@ describe('Stories', () => {
     expect(list).toBeUndefined()
   })
 
-  it('says that AI wrote them only if it wrote them all', async () => {
-    await open([...POSTS, post('ours', 1, { written_by: 'Min' })])
-    expect(status()).toBe('5 AirLens stories. See the list')
-    cleanup()
-    clearResourceCache()
-    __resetBlogFeedCache()
+  it('says how many of them AI wrote, if not all', async () => {
+    const ours = post('ours', 1, { written_by: 'Min' })
+    async function next(posts: object[]) {
+      cleanup()
+      clearResourceCache()
+      __resetBlogFeedCache()
+      await open(posts)
+    }
+    await open([...POSTS, ours])
+    expect(status()).toBe('5 AirLens stories. AI wrote 4 of them. See the list')
+    await next([ours])
+    expect(status()).toBe('1 AirLens story.')
     useLang.setState({ lang: 'ko' })
-    await open([post(SMOKY, 7), post('ours', 1, { written_by: 'Min' })])
-    expect(status()).toBe('AirLens의 글 2편입니다. 목록 보기')
+    await next([post(SMOKY, 7), ours])
+    expect(status()).toBe('AirLens의 글 2편입니다. 그중 1편은 AI가 썼습니다. 목록 보기')
   })
 
   it('keeps the footer out of sight and the scene still while they are on their way', async () => {
@@ -180,9 +186,13 @@ describe('Stories of one topic', () => {
 
   it('may be none', async () => {
     await open(POSTS, '?topic=community')
-    expect(status()).toBe('There are none under “Community” yet. Show all stories')
+    expect(status()).toBe('There are none in English under “Community” yet. Show all stories')
     expect(lead()).toBeNull()
     expect(list).toBeUndefined()
+    cleanup()
+    // There is one, in Korean only.
+    await open(POSTS, '?topic=health')
+    expect(status()).toBe('There are none in English under “Health” yet. Show all stories')
   })
 
   it('may not have been loaded', async () => {

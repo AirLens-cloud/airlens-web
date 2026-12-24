@@ -6,7 +6,7 @@ import './place.css'
 interface MissingProps {
   /** What there is no value of. */
   children: ReactNode
-  /** Where to go from here, if trying again would not help. */
+  /** Where to go from here, if trying again would not help. `false` where another place says it. */
   way?: ReactNode
 }
 
@@ -35,13 +35,15 @@ export function Missing({ children, way }: MissingProps) {
 export default function Lost({
   said,
   city,
+  way,
 }: {
   said: Pick<Estimates, 'analysis'>
   city: Both | null
+  way?: ReactNode
 }) {
   const t = useT()
   return (
-    <Missing>
+    <Missing way={way}>
       {said.analysis === 'beyond-scale'
         ? t(
             'The value here is off our scale, so we do not show it.',

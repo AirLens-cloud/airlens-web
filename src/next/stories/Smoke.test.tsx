@@ -223,6 +223,21 @@ describe('Smoke', () => {
     expect(given.uInk).toBe(1)
   })
 
+  it('has the last word that was asked for, whichever font is here first', async () => {
+    const { pen } = fakeGraphics()
+    const fonts: Record<string, () => void> = {}
+    vi.mocked(document.fonts.load).mockImplementation(
+      (_, word) => new Promise((resolve) => (fonts[word!] = () => resolve([]))),
+    )
+    const { rerender } = render(<Stage word="연기" />)
+    rerender(<Stage word="Smoke" />)
+    fonts['Smoke']()
+    await pass(1)
+    fonts['연기']()
+    await pass(1)
+    expect(new Set(pen.fillText.mock.calls.map(([word]) => word))).toEqual(new Set(['Smoke']))
+  })
+
   it('has no word where the story is about something else', async () => {
     const { given, pen } = fakeGraphics()
     const { rerender } = render(<Stage word="" />)
