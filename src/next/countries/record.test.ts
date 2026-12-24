@@ -1,121 +1,48 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fetchAllCountrySeries } from '../../api/countrySeries'
+import { expect, it } from 'vitest'
 import type { Both } from '../lib/lang'
-import { changeOf, fetchRecord, latest, writeAverage, writeChange } from './record'
+import { changeOf, latest, LIKELY, RECORD, SOURCE, writeAverage, writeChange } from './record'
+import { countriesOf, REGIONS } from './regions'
+import { measuredOf } from './years'
 
-vi.mock('../../api/countrySeries')
+const { from, to, countries } = RECORD
 
-const series = (countryCode: string, values: number[], more = {}) => ({
-  countryCode,
-  points: values.map((pm25, i) => ({ year: 1998 + i, pm25, p10: pm25 - 1, p90: pm25 + 1 })),
-  calibrated: false,
-  ...more,
+it('has every country of the regions, each with all of the years', () => {
+  const all = REGIONS.flatMap(([region]) => countriesOf(region))
+  expect(countries.map(({ code }) => code).sort()).toEqual(all.sort())
+  for (const { code, years } of countries) {
+    expect(years, code).toHaveLength(to - from + 1)
+    // Those of whole years, in µg/m³.
+    expect(Math.min(...years), code).toBeGreaterThan(1)
+    expect(Math.max(...years), code).toBeLessThan(120)
+  }
 })
 
-beforeEach(() => {
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-it('has the countries from the clearest to the haziest in the last year', async () => {
-  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
-    series('KR', [30, 28, 26], { calibrated: true }),
-    series('FI', [9, 8, 4.5]),
-    series('PK', [60, 70, 80]),
-  ])
-  expect(await fetchRecord()).toEqual({
-    from: 1998,
-    to: 2000,
-    countries: [
-      {
-        code: 'FI',
-        name: ['Finland', '핀란드'],
-        years: [9, 8, 4.5],
-        ranges: [[8, 10], [7, 9], [3.5, 5.5]],
-        adjusted: false,
-      },
-      {
-        code: 'KR',
-        name: ['South Korea', '대한민국'],
-        years: [30, 28, 26],
-        ranges: [[29, 31], [27, 29], [25, 27]],
-        adjusted: true,
-      },
-      {
-        code: 'PK',
-        name: ['Pakistan', '파키스탄'],
-        years: [60, 70, 80],
-        ranges: [[59, 61], [69, 71], [79, 81]],
-        adjusted: false,
-      },
-    ],
+it('has them from the clearest to the haziest in the last year, by name where two are the same', () => {
+  countries.slice(1).forEach((country, i) => {
+    const before = countries[i]
+    const by = latest(country) - latest(before) || country.name[0].localeCompare(before.name[0])
+    expect(by, `${before.code} ${country.code}`).toBeGreaterThan(0)
   })
+})
+
+it('is as near to what stations measured in South Korea as it says it mostly is', () => {
+  const measured = measuredOf(countries.find(({ code }) => code === 'KR')!, from)
+  expect(measured.length).toBeGreaterThan(9)
+  for (const { year, pm25, estimate } of measured) {
+    expect(pm25 / estimate!, String(year)).toBeGreaterThan(LIKELY[0])
+    expect(pm25 / estimate!, String(year)).toBeLessThan(LIKELY[1])
+  }
+})
+
+it('leads to the page of the very edition that it is from', () => {
+  const [, edition] = /^WashU SatPM V([\d.GL]+)$/.exec(SOURCE.name)!
+  expect(SOURCE.url).toContain(edition.toLowerCase().replaceAll('.', '-'))
 })
 
 it('takes the last year for now, and the first for how it changed', () => {
-  const finland = {
-    code: 'FI',
-    name: ['Finland', '핀란드'] as Both,
-    years: [9, 12, 4.5],
-    ranges: [],
-    adjusted: false,
-  }
+  const finland = { code: 'FI', name: ['Finland', '핀란드'] as Both, years: [9, 12, 4.5] }
   expect(latest(finland)).toBe(4.5)
   expect(changeOf(finland)).toBe(-4.5)
-})
-
-it('has those with the same value by their names, so that they keep their places', async () => {
-  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
-    series('SE', [5]),
-    series('NO', [5]),
-    series('AU', [5]),
-  ])
-  expect(await fetchRecord()).toMatchObject({
-    countries: [{ code: 'AU' }, { code: 'NO' }, { code: 'SE' }],
-  })
-})
-
-it('leaves out a country that has not all of the years', async () => {
-  const { points } = series('TV', [6, 6, 6])
-  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
-    series('FI', [9, 8, 4.57]),
-    series('TV', [], { points: [points[0], points[2]] }),
-  ])
-  expect(await fetchRecord()).toMatchObject({ countries: [{ code: 'FI' }] })
-})
-
-it('has the years that most of them have, whatever a few of them say', async () => {
-  const from1997 = { ...series('KR', [40, 30, 28, 25.9]) }
-  from1997.points = from1997.points.map((point) => ({ ...point, year: point.year - 1 }))
-  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
-    from1997,
-    series('FI', [9, 8, 4.57]),
-    series('AU', [9, 8, 5.18]),
-    // The first to have the year after.
-    series('PK', [60, 70, 80.42, 99]),
-    series('TV', [6]),
-  ])
-  expect(await fetchRecord()).toMatchObject({
-    from: 1998,
-    to: 2000,
-    countries: [
-      { code: 'FI', years: [9, 8, 4.57] },
-      { code: 'AU', years: [9, 8, 5.18] },
-      { code: 'KR', years: [30, 28, 25.9] },
-      { code: 'PK', years: [60, 70, 80.42] },
-    ],
-  })
-})
-
-it('says so when none has all of the years', async () => {
-  const { points } = series('FI', [9, 8, 4.57])
-  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
-    series('FI', [], { points: [points[0], points[2]] }),
-  ])
-  expect(await fetchRecord()).toBe('failed')
 })
 
 it.each([
@@ -157,9 +84,4 @@ it.each([
   [-0.04, '0'],
 ])('writes a change of %d as %s', (by, written) => {
   expect(writeChange(by)).toBe(written)
-})
-
-it('says so when it could not be read', async () => {
-  vi.mocked(fetchAllCountrySeries).mockRejectedValue(new Error('HTTP 503'))
-  expect(await fetchRecord()).toBe('failed')
 })

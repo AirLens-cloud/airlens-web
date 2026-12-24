@@ -13,15 +13,13 @@ const country = (code: string, years: number[]): Country => ({
   code,
   name: ['Its name', '그 이름'],
   years,
-  ranges: years.map((pm25) => [pm25 - 2, pm25 + 6]),
-  adjusted: true,
 })
 
 describe('the years of a country', () => {
   it('are the estimates, each with where it may lie', () => {
-    expect(yearsOf(country('JP', [12.8, 13.2]), 2022)).toEqual([
-      { year: 2022, pm25: 12.8, range: [10.8, 18.8] },
-      { year: 2023, pm25: 13.2, range: [11.2, 19.2] },
+    expect(yearsOf(country('JP', [20, 10]), 2022)).toEqual([
+      { year: 2022, pm25: 20, range: [17, 32] },
+      { year: 2023, pm25: 10, range: [8.5, 16] },
     ])
   })
 

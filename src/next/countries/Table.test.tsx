@@ -2,22 +2,19 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useLang } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
-import type { CountryRecord } from './record'
+import { writeChange, type CountryRecord } from './record'
 import { countriesOf } from './regions'
 import Table from './Table'
-import { measuredOf } from './years'
 
-vi.mock('./years', async (original) => {
-  const real = await original<{ measuredOf: typeof measuredOf }>()
-  return { ...real, measuredOf: vi.fn(real.measuredOf) }
+vi.mock(import('./record'), async (load) => {
+  const real = await load()
+  return { ...real, writeChange: vi.fn(real.writeChange) }
 })
 
 const country = (code: string, ...years: number[]) => ({
   code,
   name: fullCountryName(code),
   years,
-  ranges: [],
-  adjusted: false,
 })
 const recordOf = (...countries: CountryRecord['countries']): CountryRecord => ({
   from: 1998,
@@ -30,7 +27,7 @@ const FEW = recordOf(
   country('AT', 15.68, 12, 8.98),
   country('PL', 28.93, 25, 14.97),
   country('NE', 40, 60, 40),
-  country('PK', 49.4, 60, 80.42),
+  country('PK', 49.4, 60, 66),
 )
 const MANY = recordOf(...countriesOf('europe').map((code, i) => country(code, 50, 50 - i)))
 
@@ -64,9 +61,9 @@ afterEach(cleanup)
 
 it('stays as it is while the picture above it changes', () => {
   const { rerender } = open()
-  vi.mocked(measuredOf).mockClear()
+  vi.mocked(writeChange).mockClear()
   rerender(<Table record={FEW} />)
-  expect(measuredOf).not.toHaveBeenCalled()
+  expect(writeChange).not.toHaveBeenCalled()
 })
 
 it('counts those that are clearer than they were, and does not call the same air clearer', () => {
@@ -82,8 +79,8 @@ it('has a row for each, with its last average and how it changed, and leads to i
   open()
   expect(names()).toEqual(['Poland', 'Austria', 'Finland', 'Australia', 'Niger', 'Pakistan'])
   // 9.0 stands above 8.8, and 5.04 is not within the guideline.
-  expect(column(0)).toEqual(['15', '9.0', '4.6', '5.1', '40', '80'])
-  expect(column(1)).toEqual(['−14', '−6.7', '−4.4', '−0.6', '0', '+31'])
+  expect(column(0)).toEqual(['15', '9.0', '4.6', '5.1', '40', '66'])
+  expect(column(1)).toEqual(['−14', '−6.7', '−4.4', '−0.6', '0', '+17'])
   expect(screen.getByRole('link', { name: 'Austria' }).getAttribute('href')).toBe('/country/AT')
 })
 
@@ -113,19 +110,19 @@ it('says what is in the columns, to those who only hear them too', () => {
 it('draws the way from the first year to the last on one scale, with the guideline across', () => {
   const { container, rerender } = open()
   const way = (row: number) => rows()[row].querySelector<HTMLElement>('.nx-table-way')!.style
-  expect(way(5).getPropertyValue('--from')).toBe(String(49.4 / 95))
-  expect(way(5).getPropertyValue('--to')).toBe(String(80.42 / 95))
+  expect(way(5).getPropertyValue('--from')).toBe(String(49.4 / 70))
+  expect(way(5).getPropertyValue('--to')).toBe(String(66 / 70))
   const table = container.querySelector<HTMLElement>('.nx-table')!
-  expect(table.style.getPropertyValue('--limit')).toBe(String(5 / 95))
+  expect(table.style.getPropertyValue('--limit')).toBe(String(5 / 70))
   const marks = () =>
     [...table.querySelectorAll<HTMLElement>('.nx-table-way small')].map(
       (mark) => `${mark.textContent} at ${mark.style.getPropertyValue('--at')}`,
     )
-  expect(marks()).toEqual([`WHO 5 at ${5 / 95}`, `25 at ${25 / 95}`, `50 at ${50 / 95}`, `75 at ${75 / 95}`])
+  expect(marks()).toEqual([`WHO 5 at ${5 / 70}`, `20 at ${20 / 70}`, `40 at ${40 / 70}`, `60 at ${60 / 70}`])
 
   // One was above it at the start.
   rerender(<Table record={recordOf(...FEW.countries, country('QA', 120, 70, 64))} />)
-  expect(marks()[1]).toBe(`25 at ${25 / 120}`)
+  expect(marks()[1]).toBe(`20 at ${20 / 120}`)
   expect(way(0).getPropertyValue('--from')).toBe('1')
 })
 
@@ -168,8 +165,8 @@ it('begins with twenty of them, and goes on from there when the others are asked
   expect(rows()).toHaveLength(20)
   sort('Clearest first')
   expect(rows()).toHaveLength(20)
-  press('Show all 40')
-  expect(rows()).toHaveLength(40)
+  press('Show all 42')
+  expect(rows()).toHaveLength(42)
   expect(document.activeElement).toBe(rows()[20].querySelector('a'))
   expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull()
 })
@@ -177,9 +174,9 @@ it('begins with twenty of them, and goes on from there when the others are asked
 it('has all of a region at once', () => {
   open(MANY)
   press('Europe')
-  expect(rows()).toHaveLength(40)
+  expect(rows()).toHaveLength(42)
   expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull()
-  press('All 40')
+  press('All 42')
   expect(rows()).toHaveLength(20)
 })
 
@@ -188,35 +185,4 @@ it('says how to read the scale', () => {
   expect(lead()).toBe(
     'The open dot is 1998, the filled dot is 2000, and the upright line is the WHO guideline.',
   )
-})
-
-/** From 1998 on. What stations measured went from 26 in 2015 to 19 in 2023. */
-const openSouthKorea = (...years: number[]) =>
-  open({
-    ...recordOf(country('FI', ...Array(17 + years.length).fill(5)), country('KR', ...Array(17).fill(24), ...years)),
-    to: 2014 + years.length,
-  })
-
-it('says that estimates can miss a change, by the country where we know what was measured', () => {
-  openSouthKorea(26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 25.9)
-  expect(lead()).toMatch(
-    /guideline\. Estimates can miss a change: stations in South Korea measured 26 in 2015 and 19 in 2023, where these have 27 and 26\.$/,
-  )
-  act(() => useLang.setState({ lang: 'ko' }))
-  expect(lead()).toMatch(
-    /권고입니다\. 추정이라 놓치는 변화도 있습니다\. 대한민국의 관측값은 2015년 26, 2023년 19인데 이 추정은 27, 26입니다\.$/,
-  )
-})
-
-it('says so all the more where they go the other way', () => {
-  openSouthKorea(26.94, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 31)
-  expect(lead()).toMatch(/where these have 27 and 31\.$/)
-})
-
-it.each([
-  ['follow it, if only half of the way', [27, 27.7, 24.1, 23.7, 24.3, 22.7, 23.1, 24.2, 23.5]],
-  ['have one year of it', [26.94]],
-])('says nothing of that where they %s', (_, years) => {
-  openSouthKorea(...years)
-  expect(lead()).toMatch(/guideline\.$/)
 })

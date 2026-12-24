@@ -2,28 +2,21 @@ import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import { useT, type Both } from '../lib/lang'
 import { countryAt } from '../lib/place'
-import { Missing } from '../place/Lost'
 import { href } from '../routes'
 import Credit from '../scene/Credit'
 import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
+import Estimated from './Estimated'
 import FindCountry from './FindCountry'
 import Head from './Head'
-import {
-  latest,
-  useRecord,
-  writeAgainst,
-  writeAverage,
-  type Country,
-  type CountryRecord,
-} from './record'
+import { latest, RECORD, writeAgainst, writeAverage, type CountryRecord } from './record'
 import Table from './Table'
 import { writeSince, yearsOf } from './years'
 import './countries.css'
 import './many.css'
 
 /** Where the scale of the bars ends (µg/m³), unless a country is above it. */
-const FULL_BAR = 85
+const FULL_BAR = 70
 
 const ORDINAL = new Intl.PluralRules('en', { type: 'ordinal' })
 const ENDINGS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 'nd', few: 'rd' }
@@ -43,34 +36,18 @@ function writeIntro({ countries }: CountryRecord): Both {
   const [first, last] = [countries[0], countries[countries.length - 1]]
   const [low, high] = [first, last].map((country) => writeAverage(latest(country)))
   return [
-    `The guideline is a yearly average of ${GUIDELINE} µg/m³ or less. Here one view is hidden by each country’s average, from ${first.name[0]} at ${low} to ${last.name[0]} at ${high}.`,
-    `권고는 연평균 ${GUIDELINE} µg/m³ 이하입니다. 한 풍경을 나라마다 그 연평균만큼 가렸습니다. ${first.name[1]} ${low}에서 ${last.name[1]} ${high}까지입니다.`,
+    `The guideline is a yearly average of ${GUIDELINE} µg/m³ or less. Here one view is hidden by each country’s estimated average, from ${first.name[0]} at ${low} to ${last.name[0]} at ${high}.`,
+    `권고는 연평균 ${GUIDELINE} µg/m³ 이하입니다. 한 풍경을 나라마다 추정한 연평균만큼 가렸습니다. ${first.name[1]} ${low}에서 ${last.name[1]} ${high}까지입니다.`,
   ]
-}
-
-/** Its sentences are about as long as those to come: nothing moves when they do. */
-const STAND_IN: CountryRecord = {
-  from: 1998,
-  to: 2023,
-  countries: Array.from({ length: 163 }, (_, i) => ({
-    code: '',
-    name: i ? ['Pakistan', '파키스탄'] : ['Finland', '핀란드'],
-    years: [i < 2 ? 4.6 : 80],
-    ranges: [],
-    adjusted: false,
-  })),
 }
 
 /** One view for all countries, each with the haze of its yearly average, the clearest first. */
 export default function Countries() {
   const t = useT()
-  const said = useRecord()
   const { location, approx } = useResolvedLocation()
   const { picked, passed, pick, pass } = useOpen<string>()
 
-  // Before the place is known there would be one open that soon gives way to another.
-  const record = typeof said === 'string' || !location ? null : said
-  const countries = record?.countries ?? []
+  const { countries } = RECORD
   /** The one that is open: the first of these that we have. */
   const wanted = [
     passed,
@@ -81,18 +58,14 @@ export default function Countries() {
   ]
   const find = (code?: string | null) => countries.findIndex((country) => country.code === code)
   const at = Math.max(0, wanted.map(find).find((i) => i >= 0) ?? 0)
-  const open: Country | undefined = countries[at]
+  // Before the place is known there would be one open that soon gives way to another.
+  const open = location || picked ? countries[at] : undefined
   const against = open && t(...writeAgainst(latest(open)))
-  const adjusted = countries.filter((country) => country.adjusted).length
 
   return (
     <>
       <section className="nx-countries nx-many">
-        <Head
-          title={t(...writeTitle(record ?? STAND_IN))}
-          intro={t(...writeIntro(record ?? STAND_IN))}
-          meanwhile={record ? undefined : t('Countries', '나라별')}
-        >
+        <Head title={t(...writeTitle(RECORD))} intro={t(...writeIntro(RECORD))}>
           <FindCountry
             countries={countries}
             label={['Find a country', '나라 찾기']}
@@ -101,7 +74,7 @@ export default function Countries() {
           />
         </Head>
         <Slices
-          slices={countries.map((country) => ({
+          slices={(open ? countries : []).map((country) => ({
             id: country.code,
             pm25: latest(country),
             name: t(...country.name),
@@ -111,14 +84,14 @@ export default function Countries() {
           onOpen={(i) => pick(countries[i].code)}
           onPass={(i) => pass(i === null ? undefined : countries[i].code)}
           picture="hills"
-          word={String((record ?? STAND_IN).to)}
+          word={String(RECORD.to)}
           of="countries"
           even
           fullBar={FULL_BAR}
           write={writeAverage}
           lines={[{ pm25: GUIDELINE, name: `WHO ${GUIDELINE}` }]}
           label={
-            record
+            open
               ? t(
                   `One landscape cut into ${countries.length} strips, one per country, from clear to hidden.`,
                   `한 풍경을 나라마다 한 칸씩 ${countries.length}칸으로 잘라 맑은 칸부터 가려진 칸까지 이은 그림.`,
@@ -128,15 +101,9 @@ export default function Countries() {
           step={t('Country, clearest first', '맑은 순서로 본 나라')}
           said={open && `${t(...open.name)}, ${writeAverage(latest(open))} µg/m³, ${against}`}
         >
-          {said === 'failed' ? (
-            <Missing>
-              {t('We could not load the country record.', '나라별 자료를 불러오지 못했습니다.')}
-            </Missing>
-          ) : (
-            <p role="status">{t('Loading the yearly averages…', '연평균을 불러오는 중입니다…')}</p>
-          )}
+          <p role="status">{t('Finding out where you are…', '어디인지 알아보는 중입니다…')}</p>
         </Slices>
-        {record && open && (
+        {open && (
           <div className="nx-countries-notes">
             <p>
               <b>{against}</b>{' '}
@@ -146,19 +113,15 @@ export default function Countries() {
               )}
             </p>
             <a className="nx-button" href={href(`/country/${open.code}`)}>
-              {t(...writeSince(open.name, yearsOf(open, record.from)))}
+              {t(...writeSince(open.name, yearsOf(open, RECORD.from)))}
             </a>
             <p>
-              {t(
-                `Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in ${adjusted} countries, not measurements (WashU ACAG).`,
-                `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 ${adjusted}개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG).`,
-              )}{' '}
-              <Credit picture="hills" />
+              <Estimated /> <Credit picture="hills" />
             </p>
           </div>
         )}
       </section>
-      {record && <Table record={record} />}
+      {open && <Table record={RECORD} />}
     </>
   )
 }

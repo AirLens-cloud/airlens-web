@@ -62,9 +62,12 @@ export default function Courses({ courses, from, label }: CoursesProps) {
     (height) => !limits.includes(height),
   )
   const share = (pm25: number) => 1 - pm25 / most
-  /** Of the last year that each has. */
-  const ends = courses.map(({ years }) => share(years.findLast((pm25) => pm25 !== undefined)!))
-  const places = placeNames(ends)
+  /** The last year that each has. */
+  const ends = courses.map(({ years }) => {
+    const i = years.findLastIndex((pm25) => pm25 !== undefined)
+    return { i, pm25: years[i]! }
+  })
+  const places = placeNames(ends.map(({ pm25 }) => share(pm25)))
 
   return (
     <div className="nx-courses">
@@ -89,8 +92,11 @@ export default function Courses({ courses, from, label }: CoursesProps) {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          {ends.map((end, i) => (
-            <path key={courses[i].id} d={`M0 ${end}C.5 ${end} .5 ${places[i]} 1 ${places[i]}`} />
+          {ends.map(({ pm25 }, i) => (
+            <path
+              key={courses[i].id}
+              d={`M0 ${share(pm25)}C.5 ${share(pm25)} .5 ${places[i]} 1 ${places[i]}`}
+            />
           ))}
         </svg>
         <svg
@@ -102,6 +108,12 @@ export default function Courses({ courses, from, label }: CoursesProps) {
           {/* From here on a value is a height. */}
           <g transform={`matrix(1 0 0 -1 0 ${most})`}>
             <path d={heights.map((height) => `M0 ${height}H${count}`).join('')} />
+            {/* From one that ends before the last year, up to there. */}
+            <path
+              d={ends
+                .flatMap(({ i, pm25 }) => (i < last ? `M${i + 0.5} ${pm25}H${last + 0.5}` : []))
+                .join('')}
+            />
             <g className="nx-courses-lines">
               {courses.toReversed().map(
                 ({ id, years, as }) =>

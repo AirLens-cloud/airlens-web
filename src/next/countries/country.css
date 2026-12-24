@@ -21,7 +21,7 @@
 }
 
 @container (max-width: 1280px) {
-  /* Twenty-six numbers would run into each other: the years that are named keep theirs. */
+  /* Twenty-eight numbers would run into each other: the years that are named keep theirs. */
   .nx-country .nx-slices-bars:has(> :nth-child(20)) > :not([data-open]):not(:nth-child(3n + 1)) > b {
     visibility: hidden;
   }
@@ -72,16 +72,11 @@
 }
 
 @media (max-width: 768px) {
-  /* Room for the longest of its sentences: the view below must not move once they come. */
-  .nx-country .nx-countries-head p {
-    min-height: 2lh;
-  }
-
   .nx-country .nx-slices-room {
     height: calc(42px + 2.5 * var(--nx-fs-body) + 0.9 * var(--number));
   }
 
-  /* Ten years leave room for more of their names than the twenty-six that others have. */
+  /* Ten years leave room for more of their names than the twenty-eight that others have. */
   .nx-country .nx-slices-bars:not(:has(> :nth-child(20))) > :nth-child(3n + 1) > small {
     visibility: visible;
   }
@@ -107,14 +102,13 @@
   }
 }
 
-@media (max-width: 480px) {
-  .nx-country .nx-countries-head p {
-    min-height: 3lh;
-  }
-}
-
 @media (max-width: 360px) {
   .nx-country .nx-slices {
     --open: 0.46;
+  }
+
+  /* Of as many as twenty-eight only the ends have room for their names, and the open one. */
+  .nx-country .nx-slices-bars:has(> :nth-child(20)) > :not([data-open], :first-child, :last-child) > small {
+    visibility: hidden;
   }
 }

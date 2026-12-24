@@ -35,21 +35,6 @@ function writeTitle(country: Country, near: Country[], to: number): Both {
   ]
 }
 
-/** One factor for all years of a country: how its line goes is not what stations say. */
-function writeSource(shown: Country[]): Both {
-  const adjusted = shown.filter((country) => country.adjusted).length
-  const estimated: Both = [
-    'These are yearly averages estimated from satellites and models.',
-    '위성과 모델에서 추정한 연평균입니다.',
-  ]
-  if (adjusted === 0) return estimated
-  const all = adjusted === shown.length
-  return [
-    `${estimated[0]} For ${all ? 'each country' : `${adjusted} of the ${shown.length} countries`}, the whole line was scaled up or down to fit ground stations there.`,
-    `${estimated[1]} ${all ? '나라마다' : `${shown.length}개국 가운데 ${adjusted}개국은`} 선 전체를 한 비율로 키우거나 줄여 그곳의 지상 관측에 맞췄습니다.`,
-  ]
-}
-
 function writeMeasured(measured: Year[]): Both {
   const [first, last] = [measured[0], measured[measured.length - 1]]
   return [
@@ -78,10 +63,12 @@ export default function Neighbors({ country, record }: NeighborsProps) {
   const measured = measuredOf(country, from)
   const policy = airPolicy(code)
   const courses: Course[] = [{ id: code, name: countryName(code), years, as: 'own' }]
-  if (measured.length > 0) {
+  const until = measured.at(-1)?.year
+  if (until) {
     courses.push({
       id: 'measured',
-      name: ['Measured', '관측값'],
+      // A government publishes its averages later than they are estimated.
+      name: until < to ? [`Measured (to ${until})`, `관측값(${until}년까지)`] : ['Measured', '관측값'],
       years: years.map((_, i) => measured.find(({ year }) => year === from + i)?.pm25),
       as: 'measured',
     })
@@ -96,12 +83,11 @@ export default function Neighbors({ country, record }: NeighborsProps) {
       <div className="nx-section-head">
         <h2>{t(...writeTitle(country, near, to))}</h2>
         <p className="nx-lead">
-          {t(...writeSource([country, ...near]))}{' '}
           {t(
-            'Countries near each other share winds and weather: where these lines rise or fall together, the reason may lie beyond the country itself.',
-            '가까운 나라끼리는 바람과 날씨를 함께 겪습니다. 선이 함께 오르내린 때는 까닭이 이 나라 밖에 있을 수도 있습니다.',
+            'These are yearly averages estimated from satellites and models. Countries near each other share winds and weather: where these lines rise or fall together, the reason may lie beyond the country itself.',
+            '위성과 모델에서 추정한 연평균입니다. 가까운 나라끼리는 바람과 날씨를 함께 겪습니다. 선이 함께 오르내린 때는 까닭이 이 나라 밖에 있을 수도 있습니다.',
           )}{' '}
-          {measured.length > 0 && t(...writeMeasured(measured))}
+          {until && t(...writeMeasured(measured))}
         </p>
       </div>
       <Courses
