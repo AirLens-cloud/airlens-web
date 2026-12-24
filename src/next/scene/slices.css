@@ -40,9 +40,11 @@
   padding-inline: 24px;
 }
 
-/* The slices and the bars under them move as one. */
+/* The slices and the bars under them move as one. The mouse is on what lies around them:
+   a part that goes away under it would take along that it has left. */
 .nx-slices-row {
   display: flex;
+  pointer-events: none;
 }
 
 .nx-slices-row > * {

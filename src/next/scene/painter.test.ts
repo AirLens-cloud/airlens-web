@@ -1,5 +1,15 @@
 import { expect, it, vi } from 'vitest'
+import { FRAGMENT as map } from '../map/shader'
 import { createPainter } from './painter'
+import { FRAGMENT as view } from './shader'
+
+it.each([
+  ['uAcross', view],
+  ['uAir', map],
+  ['uWind', map],
+])('has the numbers of %s in full: unless told otherwise a sampler may end at 2', (name, shader) => {
+  expect(shader).toContain(`uniform highp sampler2D ${name};`)
+})
 
 it('reads a smaller size of a picture, and paints on the page after that', () => {
   /** What each sampler of the shader holds, and what comes in smaller sizes too. */

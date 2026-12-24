@@ -1,9 +1,8 @@
 import { filterCities } from '../../lib/cityCatalog'
-import { writeValue } from '../lib/air'
 import { useLang, useT, type Both } from '../lib/lang'
 import { countryNames } from '../lib/place'
 import Find from '../place/Find'
-import { latest, type Country } from './record'
+import { latest, writeAverage, type Country } from './record'
 
 interface FindCountryProps {
   countries: Country[]
@@ -40,7 +39,7 @@ export default function FindCountry({ countries, label, onPick }: FindCountryPro
       label={label}
       list={['Countries', '나라']}
       find={find}
-      write={(country) => [country.code, t(...country.name), writeValue(latest(country))]}
+      write={(country) => [country.code, t(...country.name), writeAverage(latest(country))]}
       onPick={onPick}
     />
   )

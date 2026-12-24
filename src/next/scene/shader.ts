@@ -24,7 +24,7 @@ uniform float uRidge, uSunAt;          // the skyline, 0 to 1 down the picture, 
 uniform float uPm25, uTime, uSway, uInk, uCover;
 uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
 uniform float uCut, uEvened;           // 1 for a view cut into slices, and for one in an even light
-uniform sampler2D uAcross;             // of a cut view: the PM2.5 and the sun of every column of pixels
+uniform highp sampler2D uAcross;       // of a cut view: the PM2.5 and the sun of every column of pixels
 uniform sampler2D uEven;               // half of what brings each part of the picture to an even light
 
 const vec3 INK = vec3(.07, .125, .17);

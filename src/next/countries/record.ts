@@ -1,7 +1,9 @@
 /** The yearly averages of every country, for the screens that compare them. */
 import { fetchAllCountrySeries } from '../../api/countrySeries'
 import { useCachedResource } from '../../hooks/useCachedResource'
+import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import { logger } from '../../lib/logger'
+import { writeValue } from '../lib/air'
 import type { Both } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
 
@@ -24,14 +26,25 @@ export interface CountryRecord {
 /** The average of the last year. */
 export const latest = ({ years }: Country): number => years[years.length - 1]
 
+/** One that is above the guideline never looks as if it met it: 5.04 is written as 5.1. */
+export const writeAverage = (pm25: number): string =>
+  writeValue(pm25 > GUIDELINE ? Math.max(pm25, GUIDELINE + 0.1) : pm25)
+
+/** The one in the middle: a few that are far out do not move it. */
+const middle = (years: number[]) => years.sort((a, b) => a - b)[years.length >> 1]
+
 export async function fetchRecord(): Promise<CountryRecord | 'failed'> {
   try {
     const all = await fetchAllCountrySeries()
-    const [from, to] = [Math.min, Math.max].map((end) =>
-      end(...all.flatMap(({ points }) => points.map(({ year }) => year))),
-    )
+    const from = middle(all.map(({ points }) => points[0].year))
+    const to = middle(all.map(({ points }) => points[points.length - 1].year))
+    const cut = all.map(({ points, ...rest }) => ({
+      ...rest,
+      points: points.filter(({ year }) => year >= from && year <= to),
+    }))
     // One with a year missing cannot be set beside the others.
-    const whole = all.filter(({ points }) => points.length === to - from + 1)
+    const whole = cut.filter(({ points }) => points.length === to - from + 1)
+    if (whole.length === 0) throw new Error('no country has all of the years')
     const countries = whole.map(({ countryCode, points }) => ({
       code: countryCode,
       name: fullCountryName(countryCode),

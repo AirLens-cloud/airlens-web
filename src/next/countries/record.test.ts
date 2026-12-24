@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchAllCountrySeries } from '../../api/countrySeries'
-import { fetchRecord, latest } from './record'
+import { fetchRecord, latest, writeAverage } from './record'
 
 vi.mock('../../api/countrySeries')
 
@@ -59,6 +59,49 @@ it('leaves out a country that has not all of the years, and does not count it', 
     series('TV', [], { points: [points[0], points[2]], calibrated: true }),
   ])
   expect(await fetchRecord()).toMatchObject({ countries: [{ code: 'FI' }], adjusted: 0 })
+})
+
+it('has the years that most of them have, whatever a few of them say', async () => {
+  const from1997 = { ...series('KR', [40, 30, 28, 25.9]) }
+  from1997.points = from1997.points.map((point) => ({ ...point, year: point.year - 1 }))
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
+    from1997,
+    series('FI', [9, 8, 4.57]),
+    series('AU', [9, 8, 5.18]),
+    // The first to have the year after.
+    series('PK', [60, 70, 80.42, 99]),
+    series('TV', [6]),
+  ])
+  expect(await fetchRecord()).toMatchObject({
+    from: 1998,
+    to: 2000,
+    countries: [
+      { code: 'FI', years: [9, 8, 4.57] },
+      { code: 'AU', years: [9, 8, 5.18] },
+      { code: 'KR', years: [30, 28, 25.9] },
+      { code: 'PK', years: [60, 70, 80.42] },
+    ],
+  })
+})
+
+it('says so when none has all of the years', async () => {
+  const { points } = series('FI', [9, 8, 4.57])
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue([
+    series('FI', [], { points: [points[0], points[2]] }),
+  ])
+  expect(await fetchRecord()).toBe('failed')
+})
+
+it.each([
+  [4.57, '4.6'],
+  [4.96, '5'],
+  [5, '5'],
+  [5.01, '5.1'],
+  [5.04, '5.1'],
+  [5.18, '5.2'],
+  [25.94, '26'],
+])('writes %d as %s: none above the guideline as if it met it', (pm25, written) => {
+  expect(writeAverage(pm25)).toBe(written)
 })
 
 it('says so when it could not be read', async () => {

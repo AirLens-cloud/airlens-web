@@ -76,6 +76,10 @@ describe('colours of the redesigned screens', () => {
     },
   )
 
+  it('keeps the bars of the yearly averages apart from the paper they stand on', () => {
+    expect(contrast('--nx-year', '--nx-paper')).toBeGreaterThanOrEqual(3)
+  })
+
   it('keeps the bars of the day ahead apart from what they stand on', () => {
     // A little less than the shade there, which grows from 0.6 to 0.82 on the way down.
     const ground = shaded(0.7)

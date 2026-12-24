@@ -595,6 +595,20 @@ describe('Sky cut into slices', () => {
     expect(starts(graphics)[1]).toEqual([100, 80, -20])
   })
 
+  it('draws no more than it has while the page still has another one', async () => {
+    const graphics = fakeGraphics()
+    edges = [0, 50, 100]
+    const [first, last] = cut().slices
+    const { rerender } = render(<Stage pm25={10} cut={{ ...cut(), slices: [first, last, last] }} />)
+    await pass(10)
+    rerender(<Stage pm25={10} cut={{ ...cut(), slices: [first, last] }} />)
+    await pass(0.1)
+    expect(starts(graphics)).toEqual([
+      [0, 10, 30],
+      [50, 80, -20],
+    ])
+  })
+
   it('draws none that never was on the page', async () => {
     const graphics = fakeGraphics()
     edges = [0]

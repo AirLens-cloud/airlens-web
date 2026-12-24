@@ -20,7 +20,7 @@ export interface Slice {
   note?: string
   /** The colour of its bar. */
   level: string
-  /** What stands under its bar. */
+  /** What stands under its bar. Without it, its value does not stand above it either. */
   foot?: string
 }
 
@@ -29,6 +29,9 @@ interface SlicesProps {
   /** The one that is open. */
   at: number
   onOpen: (at: number) => void
+  /** Where the mouse is passing, and `null` once it has left. Without this, what it passes
+      is opened and stays open. */
+  onPass?: (at: number | null) => void
   picture: PictureName
   /** The big name behind the hills. */
   word: string
@@ -38,6 +41,8 @@ interface SlicesProps {
   even?: boolean
   /** The bars are drawn against at least this much, or clean air would look like a peak. */
   fullBar: number
+  /** How a value is written. */
+  write?: (pm25: number) => string
   /** A line across the bars: what it is, and its value. */
   line?: [name: string, pm25: number]
   /** What someone who cannot see the picture is told. */
@@ -65,11 +70,13 @@ export default function Slices({
   slices,
   at,
   onOpen,
+  onPass,
   picture,
   word,
   of,
   even,
   fullBar,
+  write = writeValue,
   line,
   label,
   step,
@@ -97,13 +104,13 @@ export default function Slices({
   }
   /** All of them from one edge to the other, however wide the open one is. A finger, or a
       mouse on narrow ones, stays on the slice it opens either way. */
-  const openAlong = ({ clientX }: MouseEvent) =>
-    onOpen(partAt(row.current!, clientX, slices.length))
+  const openAlong = ({ clientX }: MouseEvent, go: (at: number) => void = onOpen) =>
+    go(partAt(row.current!, clientX, slices.length))
   /** Opens the slice that is under the mouse, or that was pressed. */
-  const openUnder = (event: MouseEvent) => {
-    if (slices.length > MOST_TO_POINT_AT) return openAlong(event)
+  const openUnder = (event: MouseEvent, go: (at: number) => void = onOpen) => {
+    if (slices.length > MOST_TO_POINT_AT) return openAlong(event, go)
     const x = event.clientX - row.current!.getBoundingClientRect().left
-    onOpen(Math.max(0, edges().filter((edge) => edge <= x).length - 1))
+    go(Math.max(0, edges().filter((edge) => edge <= x).length - 1))
   }
   const drag = useDrag((event) => (event.type === 'click' ? openUnder(event) : openAlong(event)))
   const areMany = last > 0
@@ -111,7 +118,7 @@ export default function Slices({
   return (
     <div
       className="nx-slices"
-      style={{ '--others': last, '--chars': open && writeValue(open.pm25).length } as CSSProperties}
+      style={{ '--others': last, '--chars': open && write(open.pm25).length } as CSSProperties}
       data-still={!playing || undefined}
       role="presentation"
       {...(areMany && {
@@ -120,8 +127,9 @@ export default function Slices({
         onPointerEnter: hasMoved,
         onPointerMove: (event) => {
           if (event.pointerType !== 'mouse') drag.onPointerMove(event)
-          else if (hasMoved(event)) openUnder(event)
+          else if (hasMoved(event)) openUnder(event, event.buttons === 1 ? onOpen : onPass)
         },
+        onPointerLeave: () => onPass?.(null),
       })}
     >
       <div className="nx-slices-view">
@@ -156,7 +164,7 @@ export default function Slices({
                 <div className="nx-slices-text nx-shade" data-day={sun > DUSK || undefined}>
                   <p>{name}</p>
                   <p className="nx-slices-value">
-                    <b>{writeValue(pm25)}</b> µg/m³
+                    <b>{write(pm25)}</b> µg/m³
                   </p>
                   {note && <p>{note}</p>}
                 </div>
@@ -171,7 +179,7 @@ export default function Slices({
           <div className="nx-slices-row nx-slices-bars" aria-hidden="true">
             {slices.map(({ id, pm25, level, foot }, i) => (
               <div key={id} data-open={i === at || undefined} data-level={level}>
-                {foot && <b>{writeValue(pm25)}</b>}
+                {foot && <b>{write(pm25)}</b>}
                 <i style={{ '--share': pm25 / most } as CSSProperties} />
                 {foot && <small>{foot}</small>}
               </div>

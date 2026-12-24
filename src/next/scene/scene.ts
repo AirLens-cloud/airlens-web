@@ -148,8 +148,9 @@ export function startScene(
     if (cut) {
       const across = new Float32Array(canvas.width * 2)
       for (let x = 0, i = 0; x < canvas.width; x++) {
-        // One that never was on the page has no edge, and none begins there.
-        while (edges[i + 1] * scale <= x + 0.5) i++
+        // One that never was on the page has no edge, and none begins there. The page may
+        // also still have more of them.
+        while (i + 1 < cut.slices.length && edges[i + 1] * scale <= x + 0.5) i++
         across[x * 2] = hazes[i].value
         across[x * 2 + 1] = cut.slices[i].sun
       }

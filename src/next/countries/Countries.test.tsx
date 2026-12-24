@@ -38,6 +38,7 @@ const ALL = [
 ]
 
 const BUSAN: LocationChoice = { lat: 35.18, lon: 129.08, label: 'Busan, KR', source: 'search' }
+const HONG_KONG: LocationChoice = { lat: 22.32, lon: 114.17, label: 'Hong Kong, HK', source: 'search' }
 const HERE: LocationChoice = { lat: 1, lon: 2, label: 'My location', source: 'geolocation' }
 const inJapan = (): ApproxLocation => ({ lat: 35.7, lon: 139.7, city: 'Tokyo', country: 'JP' })
 
@@ -129,21 +130,71 @@ it('shows them all in the same light, and stays the same view when another one o
   expect(sky.cut!.of).toBe(of)
 })
 
-it('opens the one that is as far along as the mouse, for they are too narrow to point at', async () => {
+describe('the mouse, with forty of them', () => {
   const codes = ['DE', 'FR', 'IT', 'ES', 'PT', 'NL', 'BE', 'DK', 'SE', 'NO', 'PL', 'CZ', 'AT', 'CH', 'HU', 'RO', 'BG',
     'GR', 'HR', 'SI', 'SK', 'EE', 'LV', 'LT', 'IE', 'GB', 'IS', 'MT', 'CY', 'LU', 'UA', 'US', 'CA', 'MX', 'BR', 'AR',
-    'CL', 'PE', 'CO', 'EC']
-  vi.mocked(fetchAllCountrySeries).mockResolvedValue(codes.map((code, i) => series(code, 10 + i)))
-  await open()
-  const at = { left: 100, width: 800 } as DOMRect
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(at)
-  const pointTo = (clientX: number) =>
-    fireEvent.pointerMove(find('.nx-slices')!, { clientX, pointerType: 'mouse' })
-  // Twenty pixels for each of the forty, wherever the open one is.
-  for (const place of [25, 7, 39]) {
-    pointTo(100 + place * 20 + 3)
-    expect(slider().value).toBe(String(place))
-  }
+    'CL', 'PE', 'CO', 'KR']
+  const view = () => find('.nx-slices')!
+  /** Twenty pixels for each, wherever the open one is. */
+  const over = (place: number, more = {}) => ({ clientX: 103 + place * 20, pointerType: 'mouse', ...more })
+  const leave = () => fireEvent.pointerLeave(view())
+  /** The one that is open, and the one that the button leads to. */
+  const both = () => [Number(slider().value), codes.indexOf(screen.getByRole('link').getAttribute('href')!.slice(-2))]
+
+  beforeEach(async () => {
+    vi.mocked(fetchAllCountrySeries).mockResolvedValue(codes.map((code, i) => series(code, 10 + i)))
+    await open()
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 100, width: 800 } as DOMRect)
+  })
+
+  it('opens the one that is as far along, for they are too narrow to point at', () => {
+    for (const place of [25, 7, 38]) {
+      fireEvent.pointerMove(view(), over(place))
+      expect(both()).toEqual([place, place])
+    }
+  })
+
+  it('has the first one back once it has left', () => {
+    fireEvent.pointerMove(view(), over(7))
+    leave()
+    expect(both()).toEqual([39, 39])
+  })
+
+  it('keeps the one that was pressed, and can cross the others on its way to the button', () => {
+    fireEvent.pointerMove(view(), over(7))
+    fireEvent.click(view(), over(7))
+    fireEvent.pointerMove(view(), over(8))
+    fireEvent.pointerMove(view(), over(30))
+    expect(both()).toEqual([7, 7])
+    leave()
+    expect(both()).toEqual([7, 7])
+    // Another time it may look at the others.
+    fireEvent.pointerMove(view(), over(20))
+    expect(both()).toEqual([20, 20])
+    leave()
+    expect(both()).toEqual([7, 7])
+  })
+
+  it('keeps the one that it was dragged to', () => {
+    fireEvent.pointerDown(view(), over(7, { buttons: 1 }))
+    fireEvent.pointerMove(view(), over(12, { buttons: 1 }))
+    leave()
+    expect(both()).toEqual([12, 12])
+  })
+
+  it('keeps the one that was found, although the list closes under it', () => {
+    type('spain')
+    fireEvent.click(screen.getByRole('option'))
+    fireEvent.pointerEnter(view(), over(30))
+    fireEvent.pointerMove(view(), over(31))
+    expect(both()).toEqual([3, 3])
+  })
+
+  it('gives way to the keys where it rests', () => {
+    fireEvent.pointerMove(view(), over(7))
+    fireEvent.change(slider(), { target: { value: 8 } })
+    expect(both()).toEqual([8, 8])
+  })
 })
 
 it('says of the open one how it compares, and leads on to its own page', async () => {
@@ -182,11 +233,25 @@ it.each([
   expect(notes()[0]).toBe(ko)
 })
 
+it('writes the same number everywhere for one that only just missed the guideline', async () => {
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue([series('AU', 5.04), series('KR', 25.94)])
+  await open()
+  fireEvent.change(slider(), { target: { value: 0 } })
+  expect(shown('.nx-countries-head p')).toContain('from Australia at 5.1 to')
+  expect(says()).toEqual(['Australia', '5.1 µg/m³'])
+  // The number is as large as its length allows.
+  expect(find('.nx-slices')!.style.getPropertyValue('--chars')).toBe('3')
+  expect(slider().getAttribute('aria-valuetext')).toBe('Australia, 5.1 µg/m³, Just above the WHO guideline')
+  type('aus')
+  expect(options()).toEqual(['Australia5.1'])
+})
+
 describe('begins with', () => {
   it.each<[string, Reader, string]>([
     ['the country of the city that the reader has picked', { choice: BUSAN, near: inJapan() }, 'South Korea'],
     ['the country they are in, for a city we found for them', { near: inJapan() }, 'Japan'],
     ['the same for their own location, which has no name', { choice: HERE, near: inJapan() }, 'Japan'],
+    ['the same, where we have nothing on that of the city', { choice: HONG_KONG, near: inJapan() }, 'Japan'],
     ['South Korea, where that is not known', {}, 'South Korea'],
     ['South Korea, where we have nothing on it', { near: { ...inJapan(), country: 'MC' } }, 'South Korea'],
   ])('%s', async (_, reader, name) => {

@@ -9,7 +9,7 @@
 
 .nx-countries-head h1 {
   grid-column: 1 / -1;
-  font-size: var(--nx-fs-question);
+  font-size: var(--nx-fs-finding);
 }
 
 .nx-countries-head p {
@@ -94,7 +94,7 @@
 }
 
 .nx-countries .nx-slices-bars [data-open] > i {
-  background: linear-gradient(var(--nx-ink) 4px, var(--nx-floor-line) 4px);
+  background: linear-gradient(var(--nx-ink) 4px, rgb(var(--nx-mist) / 0.64) 4px) var(--level);
 }
 
 .nx-countries-notes {
@@ -113,6 +113,7 @@
   color: var(--nx-ink);
   font-size: var(--nx-fs-part);
   font-weight: 580;
+  line-height: 1.25;
   letter-spacing: -0.028em;
 }
 
