@@ -381,6 +381,16 @@ describe('a number to try', () => {
     expect(moment()).toMatchObject({ clock: '16', sunk: 0 })
   })
 
+  it('is there as soon as the text of the last step is: the slider comes after the steps', () => {
+    open()
+    goTo(6)
+    expect(cards()).toHaveLength(6)
+    expect(share('tried')).toBe(1)
+    const steps = find('.nx-how-steps')!
+    expect(steps.contains(slider())).toBe(false)
+    expect(steps.compareDocumentPosition(slider())).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('is in the haze, behind the hills and next to the slider', () => {
     open()
     goTo(6)

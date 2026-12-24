@@ -677,6 +677,17 @@ describe('Sky over the day ahead', () => {
     expect(pen.fillText.mock.lastCall![0]).toBe('Seoul')
   })
 
+  it('has a clock behind the hills also where there is no name', async () => {
+    const { given, pen } = fakeGraphics()
+    render(<Stage pm25={0} word="" moment={follow} />)
+    await pass(1)
+    expect(given.uInk).toBe(0)
+    scroll({ clock: '82' })
+    await pass(0.1)
+    expect(given.uInk).toBe(1)
+    expect(pen.fillText.mock.lastCall![0]).toBe('82')
+  })
+
   it('has as much of the light of each slice, and is in squares as wide, as the reader’s place says', async () => {
     vi.stubGlobal('devicePixelRatio', 1.5)
     const { given } = fakeGraphics()

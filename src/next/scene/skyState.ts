@@ -61,6 +61,7 @@ const CLEAR = 2
 export class SkyState {
   view: View | null = null
   picture: PictureName | null = null
+  /** What stands behind the hills now: the clock of the moment, or else the name. */
   word = ''
   moment = NOW
   cut: Cut | undefined

@@ -52,11 +52,9 @@ interface StepProps {
   children: ReactNode
   /** Whose value it is, and how old. */
   source?: string | false | null
-  /** A card of its own below the text. */
-  more?: ReactNode
 }
 
-function Step({ title, children, source, more }: StepProps) {
+function Step({ title, children, source }: StepProps) {
   const t = useT()
   return (
     <section className="nx-how-step">
@@ -65,7 +63,6 @@ function Step({ title, children, source, more }: StepProps) {
         <p>{children}</p>
         {source && <p className="nx-how-source">{source}</p>}
       </div>
-      {more}
     </section>
   )
 }
@@ -342,44 +339,41 @@ export default function How() {
               )
             : t(...NOTHING)}
         </Step>
-        <Step
-          title={['Haze takes the far things first', '안개는 먼 것부터 가립니다']}
-          more={
-            <div className="nx-how-card nx-how-try">
-              <label htmlFor="nx-how-try">
-                {t('Try a number of your own', '숫자를 직접 골라 보세요')}
-              </label>
-              <input
-                id="nx-how-try"
-                type="range"
-                min={0}
-                max={100}
-                value={toPlace(tried ?? 0)}
-                aria-valuetext={
-                  level
-                    ? `${writeValue(tried!)} µg/m³, ${t(...LEVEL_NAMES[level])}`
-                    : t('No value', '값 없음')
-                }
-                onChange={(event) => pick(toNumber(Number(event.target.value)))}
-              />
-              <p aria-hidden="true">
-                <span className="nx-value-number">
-                  <b>{tried === null ? DASH : writeValue(tried)}</b> µg/m³
-                </span>
-                {level && (
-                  <span className="nx-level" data-level={level}>
-                    {t(...LEVEL_NAMES[level])}
-                  </span>
-                )}
-              </p>
-            </div>
-          }
-        >
+        <Step title={['Haze takes the far things first', '안개는 먼 것부터 가립니다']}>
           {t(
             'We have estimated how far away each part of the view is. The higher the number, the more of the light from far away is lost. It is a way to draw a value, not a measurement of how far you can see.',
             '풍경의 부분마다 얼마나 먼지 어림해 두었습니다. 숫자가 클수록 먼 곳에서 오는 빛부터 가려집니다. 값을 그리는 방법일 뿐, 실제로 어디까지 보이는지 잰 것은 아닙니다.',
           )}
         </Step>
+      </div>
+      {/* Not a part of the last step, which has fully come once its text is there. */}
+      <div className="nx-how-last">
+        <div className="nx-how-card nx-how-try">
+          <label htmlFor="nx-how-try">{t('Try a number of your own', '숫자를 직접 골라 보세요')}</label>
+          <input
+            id="nx-how-try"
+            type="range"
+            min={0}
+            max={100}
+            value={toPlace(tried ?? 0)}
+            aria-valuetext={
+              level
+                ? `${writeValue(tried!)} µg/m³, ${t(...LEVEL_NAMES[level])}`
+                : t('No value', '값 없음')
+            }
+            onChange={(event) => pick(toNumber(Number(event.target.value)))}
+          />
+          <p aria-hidden="true">
+            <span className="nx-value-number">
+              <b>{tried === null ? DASH : writeValue(tried)}</b> µg/m³
+            </span>
+            {level && (
+              <span className="nx-level" data-level={level}>
+                {t(...LEVEL_NAMES[level])}
+              </span>
+            )}
+          </p>
+        </div>
       </div>
     </section>
   )

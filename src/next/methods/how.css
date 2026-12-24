@@ -45,7 +45,6 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 12px;
   min-height: 100svh;
   max-width: calc(var(--nx-width) + 48px);
   margin-inline: auto;
@@ -277,6 +276,14 @@
   letter-spacing: -0.055em;
 }
 
+/* Right under the text of the last step. */
+.nx-how-last {
+  position: relative;
+  max-width: calc(var(--nx-width) + 48px);
+  margin: -12px auto 0;
+  padding: 0 24px 24px;
+}
+
 /* The number that is tried, with its level beside it. */
 .nx-how-try {
   padding-block: 20px;
@@ -414,11 +421,12 @@
     margin-inline: 12px;
   }
 
-  /* So far below that the number is seen between the two: it reaches up to 18.5svh. */
-  .nx-how-card + .nx-how-card {
-    --high: 156px; /* its own, above the 12px that the step ends with */
+  /* So far below the text that the number is seen between the two: it reaches up to 18.5svh. */
+  .nx-how-last {
+    --high: 156px; /* of the card, above the 12px that the screen ends with */
 
-    margin-top: calc(82svh - var(--high) - 12px);
+    margin-top: 0;
+    padding: calc(82svh - var(--high) - 12px) 12px 12px;
   }
 
   .nx-how-card > p {
