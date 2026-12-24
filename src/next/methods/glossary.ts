@@ -189,8 +189,8 @@ export const WORDS: [group: Both, words: Word[]][] = [
         id: 'stale',
         name: ['Old value', '오래된 값'],
         means: [
-          'One that should have been replaced by now. We still show it, say that it is old, and give no advice on it.',
-          '벌써 새 값으로 바뀌었어야 하는 값. 지우지 않고 오래되었다고 적으며, 이 값으로는 조언하지 않습니다.',
+          'One that should have been replaced by now. We mostly still show it, but say that it is old and give no advice on it.',
+          '벌써 새 값으로 바뀌었어야 하는 값. 대개 그대로 보여 주되 오래되었다고 적고, 이 값으로는 조언하지 않습니다.',
         ],
       },
       {

@@ -15,11 +15,14 @@ afterEach(cleanup)
 
 const type = (query: string) =>
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: query } })
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-const pressed = () =>
-  screen.getAllByRole('button', { pressed: true }).map((button) => button.textContent)
-const rows = () => screen.queryAllByRole('listitem')
-const titles = () => screen.queryAllByRole('link').map((link) => link.textContent!)
+// By selectors: a search by role takes seconds with all the papers there.
+const all = <One extends Element>(what: string) => [...document.querySelectorAll<One>(what)]
+const press = (name: string) =>
+  fireEvent.click(screen.getByText(name, { selector: 'button' }))
+const pressed = () => all('[aria-pressed="true"]').map((button) => button.textContent)
+const rows = () => all('li')
+const links = () => all<HTMLAnchorElement>('li a')
+const titles = () => links().map((link) => link.textContent!)
 const row = (title: string) => {
   const found = rows().find((one) => one.querySelector('a')!.textContent === title)!
   return [...found.children].map((part) => part.textContent)
@@ -27,7 +30,7 @@ const row = (title: string) => {
 const said = () => screen.getByRole('status').textContent
 
 it('counts them, and starts with the newest', () => {
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(`${ALL} papers we lean on`)
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(`${ALL} papers we looked at`)
   expect(rows()).toHaveLength(12)
   expect(said()).toBe('')
   press(`Show all ${ALL}`)
@@ -43,8 +46,8 @@ it('goes on with the first of those that the button has brought', () => {
   const [last] = titles().slice(-1)
   press(`Show all ${ALL}`)
   expect(titles()[11]).toBe(last)
-  expect(document.activeElement).toBe(screen.getAllByRole('link')[12])
-  expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull()
+  expect(document.activeElement).toBe(links()[12])
+  expect(screen.queryByText(/Show all/)).toBeNull()
 })
 
 it('has the year, the title, the authors and the field of each, and leads to it', () => {
@@ -54,12 +57,10 @@ it('has the year, the title, the authors and the field of each, and leads to it'
     'XGBoost: A Scalable Tree Boosting SystemTianqi Chen, Carlos Guestrin',
     'Satellite to ground',
   ])
-  expect(screen.getByRole('link').getAttribute('href')).toBe(
-    'https://doi.org/10.1145/2939672.2939785',
-  )
+  expect(links().map(({ href }) => href)).toEqual(['https://doi.org/10.1145/2939672.2939785'])
   type('conformalized quantile regression romano')
   expect(row('Conformalized Quantile Regression')[1]).toContain('Yaniv Romano et al.')
-  expect(screen.getAllByRole('link')[0].closest('[lang]')!.getAttribute('lang')).toBe('en')
+  expect(links()[0].closest('[lang]')!.getAttribute('lang')).toBe('en')
   act(() => useLang.setState({ lang: 'ko' }))
   expect(row('Conformalized Quantile Regression')[2]).toBe('위성에서 땅으로, 예보, 불확실성 재기')
 })
@@ -67,9 +68,7 @@ it('has the year, the title, the authors and the field of each, and leads to it'
 it('leads to arXiv where there is no DOI', () => {
   const { title, arxivId } = LITERATURE_REFS.find(({ doi }) => !doi)!
   type(title)
-  expect(screen.getAllByRole('link')[0].getAttribute('href')).toBe(
-    `https://arxiv.org/abs/${arxivId}`,
-  )
+  expect(links()[0].href).toBe(`https://arxiv.org/abs/${arxivId}`)
 })
 
 it('shows one field at a time, and of that what is searched for', () => {
@@ -100,13 +99,16 @@ it('finds an author whose name is typed without its accents, and a year', () => 
   for (const names of authors) expect(names.join()).toContain('Candès')
 })
 
-it('has a name for every field that a paper can be in', () => {
-  const names = screen.getAllByRole('button', { pressed: false }).map((one) => one.textContent)
+it('has a button for every field that a paper can be in, in the order of the source', () => {
+  press(`Show all ${ALL}`)
+  const names = all('[aria-pressed="false"]').map((button) => button.textContent!)
   expect(names).toHaveLength(LITERATURE_DOMAINS.length)
-  for (const name of names) {
-    press(name!)
-    expect(rows().length, name!).toBeGreaterThan(0)
-  }
+  LITERATURE_DOMAINS.forEach(({ id }, i) => {
+    press(names[i])
+    const there = LITERATURE_REFS.filter(({ domains }) => domains.includes(id))
+    expect(there.length, names[i]).toBeGreaterThan(0)
+    expect(new Set(titles()), names[i]).toEqual(new Set(there.map(({ title }) => title)))
+  })
 })
 
 it('has no title with leftovers of the page that it was taken from', () => {

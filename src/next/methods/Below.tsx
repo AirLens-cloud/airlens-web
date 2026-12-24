@@ -36,10 +36,16 @@ export default function Below() {
             <article key={id} id={id}>
               <h3>{t(...name)}</h3>
               <p>{t(...what)}</p>
-              <p>{t(...short)}</p>
+              <p>
+                <span className="nx-spoken">{t('Where it falls short: ', '모자란 점: ')}</span>
+                {t(...short)}
+              </p>
               <p>
                 {seen ? (
-                  <a href={href(seen[0])}>{t(...seen[1])}</a>
+                  <>
+                    <span className="nx-spoken">{t('See it: ', '보러 가기: ')}</span>
+                    <a href={href(seen[0])}>{t(...seen[1])}</a>
+                  </>
                 ) : (
                   t('Not used', '쓰지 않음')
                 )}

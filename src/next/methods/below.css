@@ -131,7 +131,7 @@
 }
 
 /* A paper in a row: its year, its title over its authors, and what it is about. */
-.nx-papers ul {
+.nx-papers ul:not(:empty) {
   margin-top: 24px;
   border-top: 2px solid var(--nx-ink);
 }
@@ -182,6 +182,12 @@
 @media (max-width: 1024px) {
   .nx-kinds > :first-child {
     display: none;
+  }
+
+  /* In place of the names of the columns. */
+  .nx-kinds .nx-spoken {
+    position: static;
+    clip-path: none;
   }
 
   .nx-kinds > * {

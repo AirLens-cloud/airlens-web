@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useLang } from '../lib/lang'
 import { WORDS } from './glossary'
 import Words from './Words'
@@ -9,7 +9,10 @@ beforeEach(() => {
   render(<Words />)
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const type = (query: string) =>
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: query } })
@@ -53,13 +56,29 @@ it('finds it in the language that the page is not in', () => {
   expect(said()).toBe('1개')
 })
 
-it('lets the keyboard of a phone go once the reader has typed', () => {
-  const field = screen.getByRole('searchbox')
-  field.focus()
-  type('ozone')
-  fireEvent.keyDown(field, { key: 'n' })
-  expect(document.activeElement).toBe(field)
-  fireEvent.keyDown(field, { key: 'Enter' })
+it('puts the keyboard of a phone away on Enter, and only that', () => {
+  const field = () => screen.getByRole('searchbox')
+  const press = (key: string, more = {}) => fireEvent.keyDown(field(), { key, ...more })
+  field().focus()
+  press('Enter')
+  // With real keys there is nothing in the way, and the reader may go on typing.
+  expect(document.activeElement).toBe(field())
+  cleanup()
+
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(pointer: coarse)',
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  render(<Words />)
+  field().focus()
+  type('오존')
+  press('n')
+  // These two end a Korean syllable.
+  press('Enter', { isComposing: true })
+  press('Enter', { keyCode: 229 })
+  expect(document.activeElement).toBe(field())
+  press('Enter')
   expect(document.activeElement).toBe(document.body)
   expect(words()).toEqual(['Ozone (O3)'])
 })

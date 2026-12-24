@@ -16,6 +16,7 @@ export function scrollBack(visit: NavigationTimingType | undefined, opensAt = ''
   const key = `airlens-scroll:${window.location.pathname}`
   const again = visit === 'reload' || visit === 'back_forward'
   const { hash } = window.location
+  // A reload goes without the :target, too: its mark is for finding the part on arrival.
   const named = again ? '' : hash.slice(1) || opensAt
   // Where to go; 0 once the reader is there, or goes their own way.
   let top = again ? Number(recall(key, 'sessionStorage')) : 0

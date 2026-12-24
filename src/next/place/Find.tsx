@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { isComposing } from '../lib/keys'
 import { useT, type Both } from '../lib/lang'
 import Field from '../shell/Field'
 import './find.css'
@@ -68,9 +69,7 @@ export default function Find<Item>({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    // Keys that build a Korean syllable belong to the input method. Safari has
-    // left the composition by the last of them, but still reports 229.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (isComposing(event)) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       const next = at + (event.key === 'ArrowDown' ? 1 : -1)

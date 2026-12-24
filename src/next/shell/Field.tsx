@@ -1,4 +1,6 @@
 import type { ComponentProps } from 'react'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { isComposing } from '../lib/keys'
 import './field.css'
 
 interface FieldProps extends ComponentProps<'input'> {
@@ -8,6 +10,7 @@ interface FieldProps extends ComponentProps<'input'> {
 
 /** A field to search with. Its children can open over it. */
 export default function Field({ label, children, ...input }: FieldProps) {
+  const touch = useMediaQuery('(pointer: coarse)')
   return (
     <div className="nx-find">
       <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -19,8 +22,10 @@ export default function Field({ label, children, ...input }: FieldProps) {
         placeholder={label}
         autoComplete="off"
         spellCheck={false}
-        // What is found is there already: on a phone the keyboard gives way to it.
-        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+        // What is found is there already: the keyboard of a phone gives way to it.
+        onKeyDown={(event) => {
+          if (touch && event.key === 'Enter' && !isComposing(event)) event.currentTarget.blur()
+        }}
         {...input}
       />
       {children}

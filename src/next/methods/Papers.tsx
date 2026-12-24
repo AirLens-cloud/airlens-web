@@ -27,7 +27,7 @@ const PAPERS = [...LITERATURE_REFS].sort(
 const writeAuthors = ({ authors }: LiteratureRef) =>
   authors.length > 2 ? `${authors[0]} et al.` : authors.join(', ')
 
-/** The published work behind what we do, and ways to find one of them. */
+/** Published work on the methods we use and on those we only weighed, and ways to find it. */
 export default function Papers() {
   const t = useT()
   const [field, setField] = useState<number>()
@@ -45,11 +45,11 @@ export default function Papers() {
   return (
     <section className="nx-wrap nx-section nx-papers">
       <div className="nx-section-head">
-        <h2>{t(`${PAPERS.length} papers we lean on`, `기대고 있는 논문 ${PAPERS.length}편`)}</h2>
+        <h2>{t(`${PAPERS.length} papers we looked at`, `살펴본 논문 ${PAPERS.length}편`)}</h2>
         <p className="nx-lead">
           {t(
-            'We checked that every entry has a DOI or arXiv number. A paper missing here does not mean the work was never done.',
-            '논문마다 등록 번호를 확인했습니다. 여기 없다고 그런 연구가 없는 것은 아닙니다.',
+            'Some describe methods we use, others ones that we only weighed. We checked that every entry has a DOI or arXiv number. A paper missing here does not mean the work was never done.',
+            '쓰고 있는 방법의 논문도, 살펴보기만 한 방법의 논문도 있습니다. 논문마다 등록 번호를 확인했습니다. 여기 없다고 그런 연구가 없는 것은 아닙니다.',
           )}
         </p>
       </div>

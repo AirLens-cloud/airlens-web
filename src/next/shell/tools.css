@@ -1,4 +1,5 @@
-/* What stands above a list: what to show of it, and how. */
+/* What stands above a list: what to show of it (Picks), and beside that in what order or
+   a field to find something. */
 .nx-tools {
   display: flex;
   flex-wrap: wrap;

@@ -53,8 +53,8 @@ it('says of every kind of value where it falls short, and where to see one', () 
   expect(read('nature-forecast')).toEqual([
     'Forecast',
     'A model’s value for an hour that has not come yet.',
-    'The further ahead it looks, the more often it misses. Not every city has a range that says by how much.',
-    'The next 24 hours',
+    'Where it falls short: The further ahead it looks, the more often it misses. Not every city has a range that says by how much.',
+    'See it: The next 24 hours',
   ])
   expect(read('nature-interpolated')[3]).toBe('Not used')
   const links = [...document.querySelectorAll('.nx-kinds a')].map((link) => link.getAttribute('href')!)
@@ -72,7 +72,7 @@ it('says of every kind of value where it falls short, and where to see one', () 
   expect(read('nature-interpolated')).toEqual([
     '사이 값',
     '관측 지점 사이의 빈자리를 가까운 지점의 값으로 채운 것입니다.',
-    '지점에서 멀수록 어림이 약해집니다. 이 사이트의 화면에는 이렇게 만든 숫자가 없습니다.',
+    '모자란 점: 지점에서 멀수록 어림이 약해집니다. 이 사이트의 화면에는 이렇게 만든 숫자가 없습니다.',
     '쓰지 않음',
   ])
 })
@@ -92,8 +92,9 @@ it('names the levels and guidelines that the screens draw by', () => {
 })
 
 it('gets the papers when the reader comes near them', async () => {
+  await import('./Papers')
   expect(at('papers').textContent).toBe('')
   near()
-  expect(await screen.findByRole('heading', { name: /papers we lean on/ })).toBeDefined()
+  expect(await screen.findByText(/papers we looked at/)).toBeDefined()
   expect(at('papers').textContent).toContain('Show all')
 })
