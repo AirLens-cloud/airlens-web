@@ -1,63 +1,76 @@
-import { expect, it } from 'vitest'
-import type { PolicySummary, PolicySummaryRow } from '../../types/policy'
-import { judge } from './policy'
+/** What the pages may say of the policies of a country. */
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { airPolicy } from '../../content/airPolicies'
+import { useLang } from '../lib/lang'
+import { fullCountryName } from '../lib/place'
+import { neighborsOf } from './borders'
+import Neighbors from './Neighbors'
+import type { CountryRecord } from './record'
+import { countriesOf, REGIONS } from './regions'
+import Table from './Table'
 
-const row = (countryCode: string, more: Partial<PolicySummaryRow> = {}): PolicySummaryRow => ({
-  countryCode,
-  att: -3.4,
-  ci_low: -5,
-  ci_high: -1.8,
-  p_value: 0.01,
-  significant: true,
-  status: 'ok',
-  treatmentYear: 2010,
-  panelSource: 'acag_v6_ground_cal',
-  fitScore: 90,
-  hasCrossCheck: true,
-  ...more,
+const ALL = REGIONS.flatMap(([region]) => countriesOf(region))
+const RECORD: CountryRecord = {
+  from: 1998,
+  to: 2023,
+  countries: ALL.map((code) => ({
+    code,
+    name: fullCountryName(code),
+    years: Array.from({ length: 26 }, (_, i) => 30 - i),
+    ranges: [],
+    adjusted: false,
+  })),
+}
+
+const open = (code: string) =>
+  render(
+    createElement(Neighbors, {
+      country: RECORD.countries.find((country) => country.code === code)!,
+      record: RECORD,
+    }),
+  )
+/** What stands below the picture and leads somewhere. */
+const says = () =>
+  [...document.querySelectorAll('.nx-country-source')].find((note) => note.querySelector('a'))
+    ?.textContent
+
+beforeEach(() => {
+  useLang.setState({ lang: 'en' })
 })
 
-const summary = (...countries: PolicySummaryRow[]): PolicySummary => ({
-  generatedAt: '2026-08-26T12:47:24.859234+00:00',
-  count: countries.length,
-  countries,
-})
+afterEach(cleanup)
 
-it.each(['AT', 'BE', 'CH', 'RS', 'RU'])('says that the estimate of %s passed every check', (code) => {
-  expect(judge(summary(row('KR'), row(code)), code)).toEqual({ is: 'passed', change: -3.4 })
+it('is what one of them is called and when it began, and not what it did', () => {
+  open('KR')
+  expect(says()).toBe(
+    'An air policy of this country: Special Act on the Reduction and Management of Fine Dust, from 2019. How much it did cannot be read from these lines.',
+  )
+  const link = screen.getByRole('link', { name: 'Special Act on the Reduction and Management of Fine Dust' })
+  expect(link.getAttribute('href')).toBe(airPolicy('KR')!.url)
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(says()).toBe(
+    '이 나라의 대기 정책 하나: 미세먼지 저감 및 관리에 관한 특별법, 2019년부터. 그 효과가 얼마인지는 이 선들로 알 수 없습니다.',
+  )
 })
 
 it.each([
-  ['it did not move like similar countries before the policy', ['CZ', 'HU', 'PL']],
-  ['a start date that is made up shows a change as well', ['DE', 'FR', 'JP']],
-  ['other data point the other way', ['CI', 'ES', 'GB', 'UY']],
-  ['there were too few years before the policy to check anything', ['OM']],
-])('does not say so when %s', (_, codes) => {
-  const all = summary(...codes.map((code) => row(code, { att: -6 })))
-  for (const code of codes) expect(judge(all, code)).toEqual({ is: 'unproven', change: -6 })
-})
-
-it('leaves it to the page of the country once the estimates are new ones', () => {
-  for (const generatedAt of ['2027-08-26T00:00:00+00:00', null]) {
-    const all = { ...summary(row('BE'), row('PL')), generatedAt }
-    expect(judge(all, 'BE')).toEqual({ is: 'unread', change: -3.4 })
-    expect(judge(all, 'PL')).toEqual({ is: 'unread', change: -3.4 })
+  ['no such policy could be found', ['AT', 'RO', 'SE', 'LK']],
+  ['it was for some of the regions only', ['BE', 'RU', 'PL', 'BA', 'US']],
+  ['it was not about the air', ['JP', 'AF', 'AZ']],
+])('is nothing where %s', (_, codes) => {
+  for (const code of codes) {
+    expect(neighborsOf(code).length, code).toBeGreaterThan(1)
+    open(code)
+    expect(says(), code).toBeUndefined()
+    cleanup()
   }
 })
 
-it.each([
-  ['it is not significant', { significant: false }],
-  ['it could as well be none', { ci_high: 0.2 }],
-  ['it is too large to be true', { att: -31, ci_low: -40, ci_high: -25 }],
-])('sees no clear effect when %s, whatever it passed', (_, more) => {
-  expect(judge(summary(row('BE', more)), 'BE')).toEqual({ is: 'unclear' })
-})
-
-it.each([
-  ['there is none', summary(row('PL'))],
-  ['no other countries could be set against it', summary(row('BE', { att: null, status: 'insufficient_controls' }))],
-  ['it was made with another record', summary(row('BE', { panelSource: 'cams_eac4' }))],
-  ['it does not say with which record it was made', summary(row('BE', { panelSource: null }))],
-])('has no estimate when %s', (_, all) => {
-  expect(judge(all, 'BE')).toEqual({ is: 'not-estimated' })
+it('is nothing in the table of all countries, whose estimates cannot tell', () => {
+  render(createElement(Table, { record: RECORD }))
+  expect(document.body.textContent).not.toMatch(/policy|policies|unproven/i)
+  act(() => useLang.setState({ lang: 'ko' }))
+  expect(document.body.textContent).not.toMatch(/정책|입증/)
 })

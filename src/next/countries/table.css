@@ -1,5 +1,5 @@
 /* Every country in a row: its name, the way from the first year to the last on one scale,
-   and what there is to say about it. */
+   and the two numbers of it. */
 .nx-table-tools {
   display: flex;
   flex-wrap: wrap;
@@ -77,7 +77,7 @@
 .nx-table > div {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(150px, 210px) minmax(220px, 1fr) 64px 104px 236px;
+  grid-template-columns: minmax(150px, 240px) minmax(220px, 1fr) 64px 104px;
   gap: 0 24px;
   align-items: center;
   min-height: 52px;
@@ -127,19 +127,6 @@
   color: var(--nx-ink);
   font-size: var(--nx-fs-lead);
   font-weight: 600;
-}
-
-.nx-table [role='cell']:nth-child(5) {
-  font-size: var(--nx-fs-small);
-}
-
-.nx-table b {
-  color: var(--nx-ink);
-  font-weight: 620;
-}
-
-.nx-table [role='cell'] small {
-  display: none;
 }
 
 /* From the first year (the open dot) to the last (the filled one), across the guideline. */
@@ -213,12 +200,12 @@
 
 @media (max-width: 1024px) {
   .nx-table > div {
-    grid-template-columns: minmax(130px, 170px) minmax(140px, 1fr) 48px 84px 168px;
+    grid-template-columns: minmax(130px, 200px) minmax(140px, 1fr) 48px 84px;
     column-gap: 16px;
   }
 }
 
-/* The way has a line of its own, and so has what the policies did. */
+/* The way has a line of its own. */
 @media (max-width: 768px) {
   .nx-table > div {
     grid-template-columns: minmax(0, 1fr) 56px 80px;
@@ -237,17 +224,6 @@
     margin-top: 4px;
   }
 
-  .nx-table [role='cell']:nth-child(5) {
-    grid-column: 1 / -1;
-    margin-top: 4px;
-  }
-
-  .nx-table [role='cell'] small {
-    display: inline;
-    margin-right: 8px;
-    font-size: inherit;
-  }
-
   .nx-table :is(:nth-child(3), :nth-child(4)):is([role='cell'], [role='columnheader']) {
     text-align: right;
   }
@@ -256,14 +232,5 @@
   .nx-table-way > small:first-child {
     left: 0;
     transform: none;
-  }
-
-  /* Only for screen readers. */
-  .nx-table [role='columnheader']:nth-child(5) {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
   }
 }
