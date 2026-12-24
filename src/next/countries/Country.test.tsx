@@ -23,6 +23,10 @@ vi.mock('../scene/Sky', async (original) => {
   }
 })
 
+vi.mock(import('./Cities'), () => ({
+  default: ({ code, known }) => <p className="the-cities">{`${code} ${known}`}</p>,
+}))
+
 const REAL = { ...RECORD }
 /** Has these in the record instead, each with its averages from 2021 on. */
 const have = (averages: Record<string, number[]>) =>
@@ -63,6 +67,14 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.mocked(annualPm25Standard).mockReturnValue(STANDARD)
   Element.prototype.scrollIntoView = vi.fn()
+  // Everything is near.
+  vi.stubGlobal('IntersectionObserver', class {
+    observe: () => void
+    constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
+      this.observe = () => tell([{ isIntersecting: true }])
+    }
+    disconnect() {}
+  })
   useLang.setState({ lang: 'en' })
 })
 
@@ -291,7 +303,7 @@ it('leads to another country that is looked for', () => {
   expect(assign).toHaveBeenCalledExactlyOnceWith('/country/KR')
 })
 
-it('goes on with its standard, and with the countries around it', () => {
+it('goes on with its standard, the countries around it, and its cities', () => {
   have({ ...FIVE, CN: [33.1, 32.8, 33.6] })
   open('KR')
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
@@ -299,6 +311,7 @@ it('goes on with its standard, and with the countries around it', () => {
     'In 2023, 1 of these 2 neighbors had clearer air',
   ])
   expect(within(find('.nx-neighbors')!).getByRole('link', { name: 'Japan' })).toBeDefined()
+  expect(find('.nx-neighbors + .the-cities')!.textContent).toBe('KR true')
 })
 
 describe('without years to show', () => {
@@ -316,6 +329,8 @@ describe('without years to show', () => {
     expect(sky.pm25).toBeNull()
     expect(find('.nx-countries-notes')).toBeNull()
     expect(find('.nx-section')).toBeNull()
+    // There can be cities all the same: we have one in Hong Kong.
+    expect(find('.the-cities')!.textContent).toBe('MC false')
     korean()
     expect(alert.getByRole('heading').textContent).toBe('모나코의 연평균 자료가 없습니다.')
     expect(alert.getByRole('link').textContent).toBe('자료가 있는 5개국 보기')

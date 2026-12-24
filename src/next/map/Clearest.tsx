@@ -15,6 +15,7 @@ import {
   writeValue,
 } from '../lib/air'
 import type { Frame } from '../lib/analysis'
+import { dayOf } from '../lib/askedCity'
 import { useLang, useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { href } from '../routes'
@@ -36,9 +37,9 @@ export default memo(function Clearest({ frame, cities, drifts }: ClearestProps) 
   const t = useT()
   const lang = useLang((s) => s.lang)
   const now = useNow()
-  const { location, selectCity } = useResolvedLocation()
+  const { location } = useResolvedLocation()
 
-  if (!cities) return <section className="nx-section nx-clear-wait" />
+  if (!cities) return <section className="nx-section nx-wait" />
 
   const own = ownOf(cities, location)
   /** Where they said that they are is nearer to them than the middle of the city. */
@@ -99,7 +100,7 @@ export default memo(function Clearest({ frame, cities, drifts }: ClearestProps) 
                 <ul>
                   {all.map(({ city, pm25 }) => (
                     <li key={`${city.name} ${city.countryCode}`}>
-                      <a href={href('/today')} onClick={() => (city === own && placed) || selectCity(city)}>
+                      <a href={city === own && placed ? href('/today') : dayOf(city)}>
                         {t(...cityName(city.name))}{' '}
                         <b>{pm25 === Infinity ? t(...OFF) : writeValue(pm25)}</b>
                       </a>

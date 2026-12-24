@@ -4,7 +4,6 @@ import { tierFromPm25 } from '../../lib/reading/tier'
 import {
   gap,
   known,
-  LEVEL_ENDS,
   LEVEL_NAMES,
   writeAge,
   writeFromTo,
@@ -16,18 +15,13 @@ import { clocksIn, type DayAhead } from '../lib/dayAhead'
 import { useLang, useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { REACH_KM, stationsNear, useReadings } from '../lib/readings'
+import { scaleFor } from '../lib/scale'
 import { useSource, WHY_SILENT } from '../lib/useSource'
 import { rangesAhead, useRanges } from './ranges'
 import './scale.css'
 
-/** The scale goes up to here at least (µg/m³), or a small difference would look big. */
-const LEAST = 60
-
 /** How far along the scale the highest value stands. Its number needs the rest. */
 const HIGHEST = 0.7
-
-/** A level that begins further along than this has no room for its line and number. */
-const LAST = 0.94
 
 const at = (value: number) => ({ '--at': value }) as CSSProperties
 
@@ -164,12 +158,7 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
     ...stations,
     ...ranges.map(({ high }) => high),
   )
-  const top = Math.max(LEAST, highest / HIGHEST)
-  const levels = LEVEL_ENDS.map(([level, end], i) => ({
-    level,
-    from: LEVEL_ENDS[i - 1]?.[1] ?? 0,
-    end,
-  })).filter(({ from }) => from < top * LAST)
+  const { top, levels } = scaleFor(highest, HIGHEST)
 
   /** "Forecast range for Seoul, tomorrow 09:00", in the time of the place. */
   const aboutRange = (ms: number) => {
@@ -195,15 +184,10 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
         style={{ '--top': top } as CSSProperties}
       >
         <div className="nx-scale-levels" aria-hidden="true">
-          {levels.map(({ level, from, end }, i) => (
-            <div
-              key={level}
-              style={{ '--from': from, '--to': levels[i + 1]?.from ?? top } as CSSProperties}
-            >
+          {levels.map(({ level, name, from, to, end }, i) => (
+            <div key={level} style={{ '--from': from, '--to': to } as CSSProperties}>
               <p>
-                <span>
-                  {level === 'usg' ? t('Sensitive', '민감군 주의') : t(...LEVEL_NAMES[level])}
-                </span>
+                <span>{t(...name)}</span>
               </p>
               {i < levels.length - 1 && (
                 <p>

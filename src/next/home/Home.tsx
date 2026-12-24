@@ -9,10 +9,10 @@ import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Sky from '../scene/Sky'
 import Boundary from '../shell/Boundary'
+import WhenNear from '../shell/WhenNear'
 import Day from './Day'
 import { momentOf } from './dayScroll'
 import Value from './Value'
-import WhenNear from './WhenNear'
 import './home.css'
 
 /** Not with the first screen: on a slow connection it would hold the value up. */

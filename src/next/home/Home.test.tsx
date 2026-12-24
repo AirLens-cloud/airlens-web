@@ -134,7 +134,7 @@ describe('First screen', () => {
     expect(sky()).toBeUndefined()
     expect(reads()).toEqual(['– µg/m³Model analysis Loading…', '– µg/m³City forecast Loading…'])
     expect(meaning()).toBe('Loading the value…')
-    expect(panel()).toContain('Finding out where you are…')
+    expect(panel()).toContain('Finding the place…')
   })
 
   it('shows both values, and draws the haze from the analysis', () => {

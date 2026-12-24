@@ -1,6 +1,7 @@
 import { StrictMode, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { showAsked } from './lib/askedCity'
 import { startLang } from './lib/lang'
 import { scrollBack } from './lib/scrollBack'
 
@@ -8,6 +9,7 @@ export function start(place: ComponentProps<typeof App>['place']): void {
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
   startLang(visit?.type === 'back_forward')
   scrollBack(visit?.type)
+  if (place.kind === 'screen' && place.screen === 'today') void showAsked()
   // Back can also bring the whole page out of memory, just as it was left.
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) startLang(true)

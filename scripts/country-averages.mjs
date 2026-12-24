@@ -45,7 +45,9 @@ const NAMES = {
 
 const answer = await fetch(TABLE)
 if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
-const [head, ...rows] = (await answer.text()).trim().split(/\r?\n/).map((line) => line.split(','))
+const text = await answer.text()
+if (text.includes('"')) throw new Error('the table has quotes, and maybe commas within them')
+const [head, ...rows] = text.trim().split(/\r?\n/).map((line) => line.split(','))
 const columns = ['Region', 'Year', 'Population-Weighted PM2.5 [ug/m3]'].map((name) => {
   const at = head.indexOf(name)
   if (at < 0) throw new Error(`the table has no column "${name}"`)

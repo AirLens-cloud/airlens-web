@@ -1,0 +1,107 @@
+/* The cities of a country, in rows like those of all countries: both models on one scale. */
+.nx-cities {
+  --number: 112px;
+  --lines: none;
+
+  padding-top: 0;
+}
+
+.nx-cities > .nx-button {
+  margin-top: 28px;
+}
+
+.nx-cities .nx-table {
+  margin-top: clamp(28px, 4vw, 56px);
+}
+
+.nx-cities .nx-table > div {
+  grid-template-columns: minmax(150px, 240px) minmax(220px, 1fr) repeat(2, var(--number));
+}
+
+/* The name of a level begins at its line. What is too wide for it goes to a second line,
+   out of sight. */
+.nx-cities-level {
+  --wide: 0;
+
+  bottom: 0;
+  left: calc(var(--at) * 100%);
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  width: calc(var(--wide) * 100%);
+  height: 1lh;
+  white-space: nowrap;
+}
+
+.nx-cities-level::before {
+  height: 100%;
+  content: '';
+}
+
+.nx-cities-level > span {
+  padding-inline: 8px;
+}
+
+.nx-cities [role='rowheader'] + .nx-table-way {
+  background: var(--lines);
+}
+
+/* The ring is wide enough for the dot, so that both can be seen where the two say the same.
+   They are filled by their borders: backgrounds are gone where a system forces its own colours. */
+.nx-cities i[data-model] {
+  width: 12px;
+  height: 12px;
+  border: 6px solid var(--nx-ink);
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-paper);
+}
+
+.nx-cities i[data-model='forecast'] {
+  width: 24px;
+  height: 24px;
+  border-width: 3px;
+}
+
+.nx-cities .nx-table-way > i[data-model] {
+  left: calc(var(--at) * 100%);
+}
+
+/* Where the two touch, a thin line of paper keeps them apart. */
+.nx-cities .nx-table-way > i[data-model='analysis'] {
+  z-index: 2;
+  outline: 2px solid var(--nx-paper);
+}
+
+/* What each column has, and how it is drawn: the dot as high up as the middle of the ring. */
+.nx-cities [role='columnheader'] > i {
+  display: block;
+  margin-block: calc((24px - 12px) / 2);
+}
+
+.nx-cities [role='columnheader'] > i[data-model='forecast'] {
+  margin-block: 0;
+}
+
+.nx-cities [role='cell'] {
+  font-size: var(--nx-fs-lead);
+}
+
+@media (max-width: 1024px) {
+  .nx-cities {
+    --number: 76px;
+  }
+
+  .nx-cities .nx-table > div {
+    grid-template-columns: minmax(130px, 200px) minmax(140px, 1fr) repeat(2, var(--number));
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-cities .nx-table > div {
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--number));
+  }
+
+  .nx-cities [role='columnheader'] > i {
+    margin-left: auto;
+  }
+}

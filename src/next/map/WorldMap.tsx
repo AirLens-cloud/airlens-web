@@ -19,6 +19,7 @@ import {
   type Silence,
 } from '../lib/air'
 import { useAnalysis, type Frame, type Spot } from '../lib/analysis'
+import { dayOf } from '../lib/askedCity'
 import { useLang, useT, type Both, type Lang } from '../lib/lang'
 import { useMotion, usePlaying } from '../lib/motion'
 import { cityName, cityOf, spotName, valueIn, withCountry, zoneAt } from '../lib/place'
@@ -105,7 +106,7 @@ export default function WorldMap() {
   const lang = useLang((s) => s.lang)
   const now = useNow()
   const playing = usePlaying()
-  const { location, choice, selectCity } = useResolvedLocation()
+  const { location, choice } = useResolvedLocation()
   const city = location && cityOf(location)
 
   const section = useRef<HTMLElement>(null)
@@ -265,8 +266,8 @@ export default function WorldMap() {
 
   const spotted =
     pressed?.city && withCountry(cityName(pressed.city.name), pressed.city.countryCode)
-  const today = (city: Both | null, choose?: () => void) => (
-    <a href={href('/today')} onClick={choose}>
+  const today = (city: Both | null, to = href('/today')) => (
+    <a href={to}>
       {city
         ? t(`Today in ${city[0]}`, `${city[1]}의 오늘`)
         : t('Today where you are', '지금 있는 곳의 오늘')}
@@ -359,8 +360,7 @@ export default function WorldMap() {
                   <div className="nx-map-links">
                     {pressed ? (
                       <>
-                        {pressed.city &&
-                          today(cityName(pressed.city.name), () => selectCity(pressed.city!))}
+                        {pressed.city && today(cityName(pressed.city.name), dayOf(pressed.city))}
                         <button type="button" onClick={back}>
                           {city
                             ? t(`Back to ${city[0]}`, `${city[1]} 다시 보기`)

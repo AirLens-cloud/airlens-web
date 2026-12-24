@@ -19,7 +19,7 @@ const QUICK: WeatherCity[] = [
 /** Whose place this is: a default or a guess is never passed off as the reader's. */
 function useWhere(location: ResolvedLocation | null): string {
   const t = useT()
-  if (!location) return t('Finding out where you are…', '어디인지 알아보는 중입니다…')
+  if (!location) return t('Finding the place…', '장소를 알아보는 중입니다…')
   if (location.source === 'default') {
     return t(
       'Showing Seoul by default, not your location.',
