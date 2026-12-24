@@ -18,7 +18,10 @@ vi.mock('../lib/analysis', async (load) => ({
 vi.mock('./ground', () => ({ startGround: vi.fn() }))
 vi.mock('./lands', () => ({ loadLands: vi.fn() }))
 vi.mock('./wind', () => ({ loadWind: vi.fn() }))
-vi.mock('./cities', () => ({ useCities: vi.fn() }))
+vi.mock('./cities', async (load) => ({
+  ...(await load<typeof import('./cities')>()),
+  useCities: vi.fn(),
+}))
 vi.mock('../../lib/cityCatalog', () => ({
   loadCityCatalog: () => new Promise(() => {}),
   filterCities: () => [],
@@ -247,6 +250,28 @@ it('does without the cities until they are in', async () => {
   await open(analysis())
   expect(names()).toEqual(['Seoul 38 (here)'])
   expect(document.querySelector('.nx-clear')).toBeNull()
+})
+
+it('tells of the wind without them too', async () => {
+  vi.mocked(useCities).mockReturnValue([])
+  vi.mocked(loadWind).mockResolvedValue(windOf(0))
+  await open(analysis())
+  expect(screen.getByText(/The streaks in the haze go with the wind .+, but much faster/)).toBeDefined()
+  expect(screen.queryByRole('heading', { level: 2, name: /cities/ })).toBeNull()
+})
+
+it("has one value for the reader's city, however far the list has it from them", async () => {
+  // The next cell begins at 45°, and has 3.
+  vi.mocked(useCities).mockReturnValue([{ ...SEOUL_CITY, lat: 45.3 }, TOKYO_CITY])
+  const here = { status: 'ready' as const, location: { city: 'Seoul', lat: 44.8, lon: 126.98 } }
+  await open(analysis(), { choice: null, approx: here })
+  expect(names()).toEqual(['Seoul 38 (here)', 'Tokyo 12'])
+  act(() => told().onCity(TOKYO_CITY))
+  expect(names()).toEqual(['Tokyo 12 (here)', 'Seoul 38'])
+  const link = screen.getByRole('link', { name: 'Seoul 38' })
+  // They are there already, and stay where they are.
+  fireEvent.click(link)
+  expect(useLocationChoiceStore.getState().choice).toBeNull()
 })
 
 describe('a city pressed on the map', () => {

@@ -23,8 +23,8 @@ interface Written {
   element: HTMLElement
   width: number
   height: number
-  /** Where it stands on the map with its dot, if there is room for it. */
-  box?: Box
+  /** Where a press is for it, if there is room for it: from its city to its end. */
+  area?: Box
 }
 
 /** How far from the edge of the map a city has to be to have its name there (px). */
@@ -115,7 +115,9 @@ export function startNames(host: HTMLElement, onSize: () => void): Names {
         const inside =
           x > EDGE && x < middle * 2 - EDGE && box.left > 0 && top > 0 && box.bottom < half * 2 - EDGE
         const fits = inside && !there.some((other) => meet(box, other, APART.x, APART.y))
-        each.box = fits ? box : undefined
+        each.area = fits
+          ? { ...box, left: Math.min(box.left, x - DOT), right: Math.max(box.right, x + DOT) }
+          : undefined
         element.style.visibility = fits ? 'visible' : 'hidden'
         if (!fits) continue
         there.push(box)
@@ -128,7 +130,10 @@ export function startNames(host: HTMLElement, onSize: () => void): Names {
     },
     at: (point) => {
       const press = { left: point.x, right: point.x, top: point.y, bottom: point.y }
-      return written.find(({ box }) => box && meet(box, press, REACH, REACH))?.name
+      const within = (reach: number) =>
+        written.find(({ area }) => area && meet(area, press, reach, reach))?.name
+      // Two can stand closer together than a press reaches.
+      return within(0) ?? within(REACH)
     },
     stop: () => sizing.disconnect(),
   }

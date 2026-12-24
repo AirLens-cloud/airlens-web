@@ -11,6 +11,7 @@ let letGo: () => void
 let glides: boolean
 const onMove = vi.fn()
 const onTap = vi.fn()
+const onRead = vi.fn()
 
 /** The map lies 100 down and 20 in from the corner of the page. */
 const at = (x: number, y: number) => ({ clientX: x + 20, clientY: y + 100 })
@@ -49,7 +50,7 @@ beforeEach(() => {
   camera.go(SEOUL, 2)
   arrive()
   glides = true
-  letGo = followHands(host, camera, { onMove, onTap, glides: () => glides })
+  letGo = followHands(host, camera, { onMove, onTap, onRead, glides: () => glides })
 })
 
 afterEach(() => {
@@ -365,7 +366,8 @@ describe('the keyboard', () => {
 
   it('reads the place in the middle with Enter', () => {
     tell('keydown', { key: 'Enter' })
-    expect(onTap).toHaveBeenCalledExactlyOnceWith({ x: 500, y: 250 })
+    expect(onRead).toHaveBeenCalledExactlyOnceWith({ x: 500, y: 250 })
+    expect(onTap).not.toHaveBeenCalled()
   })
 
   it('stops the map for that, and does not read on while the key is held', () => {
@@ -374,7 +376,7 @@ describe('the keyboard', () => {
     tell('keydown', { key: 'Enter' })
     expect(camera.step(0.05)).toBe(false)
     tell('keydown', { key: 'Enter', repeat: true })
-    expect(onTap).toHaveBeenCalledOnce()
+    expect(onRead).toHaveBeenCalledOnce()
   })
 
   it('leaves the other keys alone, and those that the browser zooms with', () => {

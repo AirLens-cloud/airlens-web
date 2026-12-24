@@ -25,9 +25,10 @@ export async function loadWind(): Promise<Wind> {
   const { nx, ny, lo1, la1, refTime } = east.header
   const cells = nx * ny
   const ms = Date.parse(refTime)
-  // The shader counts on the whole world.
-  const whole = lo1 === -180 && la1 === 90 && east.data.length === cells
-  if (!whole || north.data.length !== cells || Number.isNaN(ms)) throw new Error('not a wind')
+  // The shader counts on the whole world, in steps as large to the south as to the east.
+  const whole = lo1 === -180 && la1 === 90 && nx === (ny - 1) * 2
+  const full = east.data.length === cells && north.data.length === cells
+  if (!whole || !full || Number.isNaN(ms)) throw new Error('not a wind')
   const pairs = new Float32Array(cells * 2)
   for (let i = 0; i < cells; i++) pairs.set([east.data[i], north.data[i]], i * 2)
   return { ms, columns: nx, pairs }

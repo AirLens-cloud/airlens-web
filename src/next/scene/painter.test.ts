@@ -15,6 +15,8 @@ it('reads a smaller size of a picture, and paints on the page after that', () =>
     createFramebuffer: () => ({}),
     bindTexture: (_: unknown, next: object) => (texture = next),
     bindFramebuffer: (_: unknown, next: object | null) => (target = next),
+    // One that is bound is let go of first.
+    deleteFramebuffer: (gone: object) => target === gone && (target = null),
     generateMipmap: () => smaller.add(texture),
     getUniformLocation: (_: unknown, name: string) => name,
     uniform1i: (name: string) => (held[name] = texture),

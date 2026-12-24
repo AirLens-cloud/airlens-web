@@ -106,8 +106,8 @@ float between(vec4 v, float f) {
   return clamp(curve, min(v.y, v.z), max(v.y, v.z));
 }
 
-/* Goes through the value of every cell. */
-float coveringAt(vec2 cell) {
+/* Goes through the value of every cell. Second is how much of it is for want of a value. */
+vec2 coveringAt(vec2 cell) {
   ivec2 size = textureSize(uAir, 0), corner = ivec2(floor(cell)) - 1;
   vec2 f = fract(cell);
   vec4 rows;
@@ -123,12 +123,13 @@ float coveringAt(vec2 cell) {
     }
     rows[j] = between(row, f.x);
   }
-  return max(between(rows, f.y), hole);
+  return vec2(max(between(rows, f.y), hole), hole);
 }
 
-/* The spots along the way of the wind, which is much faster here. */
+/* The spots along the way of the wind, which is much faster here. Eight tiles go round the
+   world: whichever turn of it the plane begins on, they are the same. */
 float along(vec2 plane, vec2 wind, float time) {
-  vec2 at = plane * 1.3 - wind * time * .006;
+  vec2 at = plane * 4. / PI - wind * time * .006;
   float sum = 0.;
   for (int i = -4; i <= 4; i++) sum += texture(uSpots, at + wind * float(i) * .001).r;
   return sum / 9.;
@@ -140,7 +141,7 @@ float streakAt(vec2 plane, vec2 wind) {
   vec2 times = vec2(uTime, uTime + .5), at = fract(times), turn = 1. - abs(at * 2. - 1.);
   float sum = 0.;
   for (int i = 0; i < 2; i++) {
-    vec2 other = plane + floor(times[i]) * vec2(.37, .61) + float(i) * vec2(3.7, 1.3);
+    vec2 other = plane + fract(floor(times[i]) * vec2(.37, .61)) + float(i) * vec2(3.7, 1.3);
     sum += turn[i] * (along(other, wind, at[i] - .5) - .5);
   }
   return clamp(sum / length(turn) * 4.6, -1., 1.);
@@ -152,7 +153,8 @@ void main() {
   vec2 onPicture = vec2(place.x / 360. + .5, .5 - place.y / 180.);
   float degrees = 360. / float(textureSize(uAir, 0).x);
 
-  float share = coveringAt((place - uFirst) / degrees);
+  vec2 covered = coveringAt((place - uFirst) / degrees);
+  float share = covered.x;
   vec3 air = AIR * mix(vec3(1), vec3(${WORST}), smoothstep(${BAD}, 1., share));
   // There are no values beyond the first row and the last.
   float north = uFirst.y + degrees * float(textureSize(uAir, 0).y - 1);
@@ -163,10 +165,10 @@ void main() {
   float hazy = share;
   vec3 streaked = air;
   // Not where there is no value: that is flat, and thick smoke is not.
-  if (uBreeze > 0. && share < 1.) {
+  if (uBreeze > 0. && covered.y < 1.) {
     vec2 grid = vec2(textureSize(uWind, 0));
     vec2 wind = texture(uWind, (vec2(place.x + 180., 90. - place.y) * grid.x / 360. + .5) / grid).rg;
-    float streak = streakAt(plane, wind) * uBreeze;
+    float streak = streakAt(plane, wind) * uBreeze * (1. - covered.y);
     hazy = 1. - pow(1. - share, 1. + streak * ${STREAK});
     // Where little of the ground is left to see, its light goes on telling of the wind.
     streaked *= 1. + streak * .05 * smoothstep(.5, .95, share);

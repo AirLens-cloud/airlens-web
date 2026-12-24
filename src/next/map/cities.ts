@@ -2,6 +2,8 @@
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { loadCityCatalog, type WeatherCity } from '../../lib/cityCatalog'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
+import type { ResolvedLocation } from '../../lib/location/resolveLocation'
+import { cityOf } from '../lib/place'
 
 /** Roughly by how many people live there. The map has no room for every name, and the
     catalog goes by the alphabet: Incheon would stand where Seoul belongs. */
@@ -26,3 +28,15 @@ const NONE: WeatherCity[] = []
 /** None until they are in, or if they do not come: the map does without them. */
 export const useCities = () =>
   useCachedResource<WeatherCity[]>('cities', loadCities, FEED_CACHE_TTL_MS, NONE)
+
+/** The one that the reader is in. Its value is read where they are, as on every screen: that
+    can be the next cell. */
+export function ownOf(cities: WeatherCity[], location: ResolvedLocation | null) {
+  const city = location && cityOf(location)
+  if (!city) return
+  // There is a London in Canada too.
+  return cities.find(
+    ({ name, lat, lon }) =>
+      name === city[0] && Math.abs(lat - location.lat) < 1 && Math.abs(lon - location.lon) < 1,
+  )
+}

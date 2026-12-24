@@ -109,11 +109,13 @@ export function createPainter(canvas: HTMLCanvasElement, fragment: string): Pain
     },
     read(name, width, height, level) {
       const texture = textures[units.get(name)!]
-      gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer())
+      const buffer = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, buffer)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, level)
       const colours = new Uint8Array(width * height * 4)
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, colours)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      // Painting goes to the page again.
+      gl.deleteFramebuffer(buffer)
       return colours
     },
     fill(name, columns, values, kind) {

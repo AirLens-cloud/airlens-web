@@ -160,6 +160,26 @@ describe('a press', () => {
     expect(names.at({ x: 580, y: 300 })).toBeUndefined()
   })
 
+  it('finds the one it is on, however close another one stands', () => {
+    names.write([at('First', 0), { ...at('Second', 0), lat: -2.2 }])
+    place()
+    expect(names.at({ x: 530, y: 309 })?.text).toBe('First')
+    expect(names.at({ x: 530, y: 313 })?.text).toBe('Second')
+  })
+
+  it('finds the place that is shown on its ring too', () => {
+    names.write([{ ...at('Here', 0), city: undefined }])
+    place()
+    expect(names.at({ x: 490, y: 300 })?.text).toBe('Here')
+    expect(names.at({ x: 515, y: 300 })?.text).toBe('Here')
+    expect(names.at({ x: 487, y: 300 })).toBeUndefined()
+    // Its name is on the other side here.
+    names.write([{ ...at('Here', 420), city: undefined }])
+    place()
+    expect(names.at({ x: 930, y: 300 })?.text).toBe('Here')
+    expect(names.at({ x: 933, y: 300 })).toBeUndefined()
+  })
+
   it('does not find a name that is not to be seen', () => {
     names.write([at('First', 0), at('Second', 40)])
     expect(names.at({ x: 530, y: 300 })).toBeUndefined()

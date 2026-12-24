@@ -23,7 +23,7 @@ import { cityName, cityOf, spotName, valueIn, withCountry } from '../lib/place'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
 import { href } from '../routes'
-import { useCities } from './cities'
+import { ownOf, useCities } from './cities'
 import Clearest from './Clearest'
 import { startGround, type Ground } from './ground'
 import { loadLands } from './lands'
@@ -80,11 +80,7 @@ export default function WorldMap() {
   const frame = useAnalysis()
 
   const cities = useCities()
-  // There is a London in Canada too.
-  const own = cities.find(
-    ({ name, lat, lon }) =>
-      name === city?.[0] && Math.abs(lat - location!.lat) < 1 && Math.abs(lon - location!.lon) < 1,
-  )
+  const own = ownOf(cities, location)
 
   // A place pressed on the map goes before the reader's own, until they ask for one. A press
   // on the name of their city does that too.
@@ -172,9 +168,11 @@ export default function WorldMap() {
     const inTurn = [...new Set(own ? [own, ...cities] : cities)]
     return [
       ...(marked && spot ? written(marked, spot) : []),
-      ...inTurn.flatMap((city) => (city.name === listed ? [] : written(city.name, city, city))),
+      ...inTurn.flatMap((city) =>
+        city.name === listed ? [] : written(city.name, city === own ? location! : city, city),
+      ),
     ]
-  }, [frame, cities, own, marked, listed, spot, lang])
+  }, [frame, cities, own, location, marked, listed, spot, lang])
   useEffect(() => ground.current?.name(names), [begun, names])
 
   const zoom = (by: number, label: Both, path: string, end: boolean) => (
@@ -305,7 +303,7 @@ export default function WorldMap() {
           </div>
         </div>
       </section>
-      {begun && cities.length > 0 && <Clearest frame={frame} cities={cities} drifts={drifts} />}
+      {begun && <Clearest frame={frame} cities={cities} drifts={drifts} />}
     </>
   )
 }

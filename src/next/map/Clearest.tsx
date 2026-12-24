@@ -17,6 +17,7 @@ import type { Frame } from '../lib/analysis'
 import { useLang, useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { href } from '../routes'
+import { ownOf } from './cities'
 import { Piece } from './Legend'
 import './clearest.css'
 
@@ -32,10 +33,11 @@ export default function Clearest({ frame, cities, drifts }: ClearestProps) {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const now = useNow()
-  const { selectCity } = useResolvedLocation()
+  const { location, selectCity } = useResolvedLocation()
+  const own = ownOf(cities, location)
 
   const read = cities
-    .map((city) => ({ city, said: analysisAt(frame, city, now) }))
+    .map((city) => ({ city, said: analysisAt(frame, city === own ? location! : city, now) }))
     // The model does not reach the poles.
     .filter(({ said }) => said !== 'too-far')
     // Off the scale is above all that is on it.
@@ -57,46 +59,50 @@ export default function Clearest({ frame, cities, drifts }: ClearestProps) {
 
   return (
     <section className="nx-section nx-wrap">
-      <div className="nx-section-head">
-        <h2>
-          {t(
-            `The model rates ${good} of ${read.length} cities good`,
-            `모델은 ${read.length}개 도시 가운데 ${good}곳을 ‘좋음’으로 봅니다`,
-          )}
-        </h2>
-        <p className="nx-lead">
-          {t(
-            'The newest model analysis in µg/m³, clearest first. Each picture shows the same ground at the top of its level. Pick a city to open its day.',
-            '가장 새 모델 분석(µg/m³)을 맑은 순서로 늘어놓았습니다. 왼쪽 그림은 같은 땅을 그 등급의 끝 값으로 덮은 모습입니다. 도시를 누르면 그곳의 오늘이 열립니다.',
-          )}
-        </p>
-      </div>
-      <div className="nx-clear">
-        {levels.map(({ level, end, above, all }) => (
-          <div key={level}>
-            <Piece pm25={end} />
-            <div>
-              <h3 className="nx-level" data-level={level}>
-                {t(...LEVEL_NAMES[level])}
-              </h3>
-              <p>
-                {t(all.length === 1 ? '1 city' : `${all.length} cities`, `${all.length}곳`)},{' '}
-                {t(...range(above, end))}
-              </p>
-            </div>
-            <ul>
-              {all.map(({ city, pm25 }) => (
-                <li key={`${city.name} ${city.countryCode}`}>
-                  <a href={href('/today')} onClick={() => selectCity(city)}>
-                    {t(...cityName(city.name))}{' '}
-                    <b>{pm25 === Infinity ? t(...OFF) : writeValue(pm25)}</b>
-                  </a>
-                </li>
-              ))}
-            </ul>
+      {read.length > 0 && (
+        <>
+          <div className="nx-section-head">
+            <h2>
+              {t(
+                `The model rates ${good} of ${read.length} cities good`,
+                `모델은 ${read.length}개 도시 가운데 ${good}곳을 ‘좋음’으로 봅니다`,
+              )}
+            </h2>
+            <p className="nx-lead">
+              {t(
+                'The newest model analysis in µg/m³, clearest first. Each picture shows the same ground at the top of its level. Pick a city to open its day.',
+                '가장 새 모델 분석(µg/m³)을 맑은 순서로 늘어놓았습니다. 왼쪽 그림은 같은 땅을 그 등급의 끝 값으로 덮은 모습입니다. 도시를 누르면 그곳의 오늘이 열립니다.',
+              )}
+            </p>
           </div>
-        ))}
-      </div>
+          <div className="nx-clear">
+            {levels.map(({ level, end, above, all }) => (
+              <div key={level}>
+                <Piece pm25={end} />
+                <div>
+                  <h3 className="nx-level" data-level={level}>
+                    {t(...LEVEL_NAMES[level])}
+                  </h3>
+                  <p>
+                    {t(all.length === 1 ? '1 city' : `${all.length} cities`, `${all.length}곳`)},{' '}
+                    {t(...range(above, end))}
+                  </p>
+                </div>
+                <ul>
+                  {all.map(({ city, pm25 }) => (
+                    <li key={`${city.name} ${city.countryCode}`}>
+                      <a href={href('/today')} onClick={() => city === own || selectCity(city)}>
+                        {t(...cityName(city.name))}{' '}
+                        <b>{pm25 === Infinity ? t(...OFF) : writeValue(pm25)}</b>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       <p className="nx-clear-about">
         {t(...MODEL_NAMES.analysis)}, {writeAge(age, lang)}. {staleAt(false, age) && `${t(...OLD)} `}
         {t(

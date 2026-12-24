@@ -21,6 +21,8 @@ interface Told {
   onMove: () => void
   /** The map was pressed here. */
   onTap: (point: Point) => void
+  /** A key asks for the value here, whatever is written over it. */
+  onRead: (point: Point) => void
   /** Whether the map may go on when the hand has let go of it. */
   glides: () => boolean
 }
@@ -149,7 +151,7 @@ export function followHands(host: HTMLElement, camera: Camera, told: Told): () =
     else if (event.key === 'Enter' && !event.repeat) {
       // The map stays at what is read.
       camera.stop()
-      told.onTap(camera.middle)
+      told.onRead(camera.middle)
     } else return
     event.preventDefault()
     told.onMove()

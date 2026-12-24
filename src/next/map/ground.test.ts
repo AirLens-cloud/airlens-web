@@ -80,8 +80,9 @@ let observers: Set<unknown>
 let host: HTMLElement
 let panel: HTMLElement
 let ground: Ground
-/** It lies on the map too, over its lower right corner. */
+/** It lies on the map too, over its lower right corner, until it is gone. */
 let button: HTMLElement
+let gone: boolean
 const told = { onEnds: vi.fn(), onPlain: vi.fn(), onPick: vi.fn(), onCity: vi.fn() }
 
 const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)
@@ -214,8 +215,9 @@ beforeEach(() => {
   host.setPointerCapture = vi.fn()
   panel = document.createElement('div')
   button = document.createElement('div')
+  gone = false
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    if (this === button) return new DOMRect(900, 100 + height - 200, 90, 40)
+    if (this === button) return gone ? new DOMRect() : new DOMRect(900, 100 + height - 200, 90, 40)
     return new DOMRect(0, this === host ? 100 : 100 + height - 150, 1000, height)
   })
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60)
@@ -564,6 +566,13 @@ describe('the names', () => {
     expect(isWritten('Manila')).toBe(true)
     await put({ x: 830, y: 420 })
     expect(isWritten('Manila')).toBe(true)
+    // It goes away, as the legend does without the haze.
+    await put({ x: 900, y: 420 })
+    expect(observed).toContain(button)
+    gone = true
+    resize()
+    await pass(0.05)
+    expect(isWritten('Manila')).toBe(true)
   })
 
   it('are dark on what is bright, and light on what is dark', async () => {
@@ -606,6 +615,39 @@ describe('the names', () => {
     expect(told.onPick).not.toHaveBeenCalled()
     press({ x: OPEN.x, y: OPEN.y + 60 })
     expect(told.onPick).toHaveBeenCalledOnce()
+  })
+
+  it('keep their city when it is pressed twice', async () => {
+    start()
+    ground.go(SEOUL)
+    ground.name([HERE, THERE])
+    await pass(0.05)
+    const { x, y } = cornerOf('Manila')
+    const dot = { x: x + 2, y: y + 10 }
+    press(dot)
+    expect(told.onCity).toHaveBeenCalledExactlyOnceWith(MANILA)
+    // Its name goes to the side of the ring.
+    ground.mark(MANILA)
+    ground.name([{ ...THERE, city: undefined }])
+    await pass(0.05)
+    expect(cornerOf('Manila').x).toBeCloseTo(x + 18)
+    press(dot)
+    expect(told.onPick).not.toHaveBeenCalled()
+  })
+
+  it('are not in the way of a key that reads the middle', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(0.05)
+    ground.mark(TOKYO)
+    ground.name([{ ...THERE, ...toSpot(under({ x: OPEN.x - 30, y: OPEN.y })) }])
+    await pass(0.05)
+    expect(isWritten('Manila')).toBe(true)
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(told.onCity).not.toHaveBeenCalled()
+    const [spot] = told.onPick.mock.lastCall!
+    expect(spot.lat).toBeCloseTo(SEOUL.lat)
+    expect(spot.lon).toBeCloseTo(SEOUL.lon)
   })
 })
 
@@ -653,9 +695,14 @@ describe('without the ground', () => {
   it('draws the lines once the browser takes the graphics away', async () => {
     start()
     ground.go(SEOUL)
-    await pass(1)
+    ground.name([HERE])
+    ground.show({ ...FRAME, tenths: new Int16Array(8) })
+    await pass(5)
+    // On dark ground, and then on light paper.
+    expect(nameOf('Seoul').hasAttribute('data-dark')).toBe(false)
     host.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost'))
     await plain()
+    expect(nameOf('Seoul').hasAttribute('data-dark')).toBe(true)
   })
 })
 

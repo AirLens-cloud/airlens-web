@@ -89,7 +89,7 @@ export function startGround(
   /** How long it has been blowing, in times that a streak lasts. */
   let time = 0
   let frame: Frame | null = null
-  /** Until the picture is in, all is as bright as its cover. */
+  /** Without the picture, all is as bright as its cover. */
   let light: Float32Array | null = null
   let taken: Box[] = []
   /** The names stand where they belong. */
@@ -232,8 +232,7 @@ export function startGround(
     fits = false
     loop.kick()
   })
-  resizing.observe(host)
-  resizing.observe(panel)
+  for (const each of [host, panel, ...others]) resizing.observe(each)
 
   /** Lets the names find their places again. */
   function replace() {
@@ -242,15 +241,18 @@ export function startGround(
   }
   const names = startNames(host, replace)
 
+  function read(point: Point) {
+    const at = camera.under(point)
+    told.onPick(toSpot(at), lands ? countryAt(lands.countries, at)?.code : undefined)
+  }
   const letGo = followHands(host, camera, {
     onMove: loop.kick,
     onTap: (point) => {
       const name = names.at(point)
       if (name?.city) told.onCity(name.city)
-      if (name) return
-      const at = camera.under(point)
-      told.onPick(toSpot(at), lands ? countryAt(lands.countries, at)?.code : undefined)
+      else if (!name) read(point)
     },
+    onRead: read,
     glides: () => playing,
   })
 
@@ -261,6 +263,7 @@ export function startGround(
     if (!running || lines.parentNode) return
     painter?.release()
     painter = null
+    light = null
     canvas.replaceWith(lines)
     drawn = null
     told.onPlain()
