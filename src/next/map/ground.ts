@@ -2,8 +2,9 @@ import type { Frame, Spot } from '../lib/analysis'
 import { startLoop, type Pace } from '../scene/loop'
 import { createPainter, isPhone, sharpness } from '../scene/painter'
 import { Spring } from '../scene/spring'
-import { Camera, shortWay, toPlane, TURN, type Point } from './camera'
+import { Camera, shortWay, toPlane, toSpot, TURN, type Point } from './camera'
 import picture from './ground.webp'
+import { followHands } from './hands'
 import { countryAt, type Lands, type Line } from './lands'
 import { covering, FRAGMENT } from './shader'
 
@@ -13,6 +14,8 @@ export interface Ground {
   outline(lands: Lands): void
   /** Goes to a place and marks it. */
   go(spot: Spot): void
+  /** Marks a place without going there. */
+  mark(spot: Spot): void
   zoom(by: number): void
   play(playing: boolean): void
   destroy(): void
@@ -23,6 +26,8 @@ interface Told {
   onEnds: (ends: Camera['ends']) => void
   /** Only the lines can be drawn, without the ground and its haze. */
   onPlain: () => void
+  /** The reader pressed this place, in this country if there is one. */
+  onPick: (spot: Spot, country?: string) => void
 }
 
 /** How near the map is at first, and how near it comes to the next place. */
@@ -35,8 +40,8 @@ const MASK = { back: '#000', coast: '#700', border: '#f00', country: '#0f0' }
 const PLAIN = { back: '#cfd5d7', coast: '#5f6e77', border: '#5f6e77', country: '#13212b' }
 
 /**
- * Draws the world into `host`, as hazy as its air. The place it goes to comes to the
- * middle of the part that `panel` leaves open.
+ * Draws the world into `host`, as hazy as its air, and lets the reader move it. The place
+ * it goes to comes to the middle of the part that `panel` leaves open.
  */
 export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): Ground {
   const canvas = document.createElement('canvas')
@@ -122,6 +127,7 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
     const moves = [camera, cover].map((each) => each.step(step)).includes(true)
     const { near, far } = camera.ends
     if (near !== ends.near || far !== ends.far) told.onEnds((ends = { near, far }))
+    host.style.touchAction = camera.held ? 'none' : 'pan-y'
 
     if (camera.at !== drawn) draw()
     if (painter) {
@@ -149,6 +155,15 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
   })
   resizing.observe(host)
   resizing.observe(panel)
+
+  const letGo = followHands(host, camera, {
+    onMove: loop.kick,
+    onTap: (point) => {
+      const at = camera.under(point)
+      told.onPick(toSpot(at), lands ? countryAt(lands.countries, at)?.code : undefined)
+    },
+    glides: () => playing,
+  })
 
   let running = true
   /** Without the graphics or the picture, the lines still tell where things are. */
@@ -199,6 +214,10 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
       if (first) camera.step(Infinity)
       trackCountry()
     },
+    mark(spot) {
+      place = toPlane(spot)
+      trackCountry()
+    },
     zoom(by) {
       camera.zoom(by)
       loop.kick()
@@ -211,6 +230,7 @@ export function startGround(host: HTMLElement, panel: HTMLElement, told: Told): 
       if (!running) return
       running = false
       loop.stop()
+      letGo()
       resizing.disconnect()
       host.replaceChildren()
       painter?.release()

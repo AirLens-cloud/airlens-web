@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
-import { useAnalysis, type Frame } from '../lib/analysis'
+import { useAnalysis, type Frame, type Spot } from '../lib/analysis'
 import { useLang } from '../lib/lang'
 import { useMotion } from '../lib/motion'
 import { startGround, type Ground } from './ground'
@@ -36,6 +36,7 @@ const ground = {
   show: vi.fn(),
   outline: vi.fn(),
   go: vi.fn(),
+  mark: vi.fn(),
   zoom: vi.fn(),
   play: vi.fn(),
   destroy: vi.fn(),
@@ -62,7 +63,9 @@ async function open(frame: Frame | 'loading' | 'failed', place = {}) {
 
 /** The lines of the panel about the place. */
 const here = () => [...document.querySelector('.nx-map-here')!.children].map((e) => e.textContent)
-const map = () => screen.queryByRole('img')?.getAttribute('aria-label')
+const world = () => screen.queryByRole('application')
+/** What is said of the map, without the keys that move it. */
+const map = () => world()?.getAttribute('aria-label')!.replace(/ (The arrow keys|화살표로) .*/, '')
 const head = () => document.querySelector('.nx-map-head')!.textContent
 const button = (name: string) => screen.getByRole('button', { name })
 
@@ -89,6 +92,8 @@ it("reads the value of the reader's place, and says where it comes from", async 
   ])
   expect(screen.getByRole('link').getAttribute('href')).toBe('/today')
   expect(map()).toBe('A world map, hazier where there is more PM2.5. Seoul is marked.')
+  expect(world()!.getAttribute('aria-label')).toMatch(/The arrow keys move it, plus and minus zoom/)
+  expect(world()!.tabIndex).toBe(0)
   expect(head()).toContain(
     'What looks like cloud is PM2.5. Not live. NOAA GEFS-Aerosols, NASA Blue Marble',
   )
@@ -135,7 +140,7 @@ it('has a line for all of that while it loads, and asks for no picture', async (
   await act(async () => {})
   expect(startGround).toHaveBeenCalledOnce()
   expect(startGround).toHaveBeenCalledWith(
-    screen.getByRole('img'),
+    screen.getByRole('application'),
     document.querySelector('.nx-map-panel'),
     expect.anything(),
   )
@@ -169,6 +174,50 @@ it('goes along to another place, and back to one that is asked for again', async
   await pick({ ...TOKYO })
   expect(ground.go).toHaveBeenCalledTimes(3)
   expect(startGround).toHaveBeenCalledOnce()
+})
+
+describe('a place pressed on the map', () => {
+  const press = (spot: Spot, country?: string) => act(() => told().onPick(spot, country))
+
+  it('is read instead, until the reader wants their own again', async () => {
+    await open(analysis())
+    expect(screen.getByRole('combobox', { name: 'Find a city or press the map' })).toBeDefined()
+    press({ lat: 35.6, lon: 139.7 }, 'JP')
+    expect(here()).toEqual([
+      'PM2.5 at 36°N 140°E, Japan',
+      '12 µg/m³',
+      'Good',
+      'Model analysis, 5 hours ago. This model gives no range or quality score.',
+      'Back to Seoul',
+    ])
+    expect(screen.getByText('Showing the place you pressed on the map.')).toBeDefined()
+    expect(map()).toBe('A world map, hazier where there is more PM2.5. The place you pressed is marked.')
+    expect(ground.mark).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ lat: 35.6, lon: 139.7 }))
+    expect(ground.go).toHaveBeenCalledOnce()
+
+    fireEvent.click(button('Back to Seoul'))
+    expect(here().slice(0, 2)).toEqual(['PM2.5 in Seoul', '38 µg/m³'])
+    expect(ground.go).toHaveBeenCalledTimes(2)
+    // The button is gone.
+    expect(document.activeElement).toBe(world())
+  })
+
+  it('does the same in Korean, and for a reader without a city', async () => {
+    useLang.setState({ lang: 'ko' })
+    await open(analysis(), { choice: { ...SEOUL, label: 'My location', source: 'geolocation' } })
+    press({ lat: -12.2, lon: -45.4 })
+    expect(here()[0]).toBe('남위 12도 서경 45도 초미세먼지(PM2.5)')
+    expect(map()).toBe('PM2.5가 많은 곳일수록 뿌연 세계 지도. 누른 곳에 표시가 있습니다.')
+    expect(button('지금 있는 곳 다시 보기')).toBeDefined()
+  })
+
+  it('gives way to a city that is asked for, also to the same one', async () => {
+    await open(analysis())
+    press({ lat: 35.6, lon: 139.7 })
+    await pick({ ...SEOUL })
+    expect(here()[0]).toBe('PM2.5 in Seoul')
+    expect(ground.go).toHaveBeenCalledTimes(2)
+  })
 })
 
 it('zooms, and says when there is no more of it', async () => {

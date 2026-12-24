@@ -30,6 +30,7 @@
   font: inherit;
   font-weight: 520;
   letter-spacing: inherit;
+  text-overflow: ellipsis;
 }
 
 .nx-find input::placeholder {
