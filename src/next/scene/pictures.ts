@@ -92,8 +92,9 @@ const FILMED: Partial<Record<string, PictureName>> = {
   JP: 'tokyo',
 }
 
-/** Cities with mountains on their skyline, by the name the forecast uses. */
+/** Cities with mountains on their skyline, by the names that the forecast and our stories use. */
 export const HILLY: ReadonlySet<string> = new Set([
+  'Almora',
   'Andong',
   'Andorra la Vella',
   'Auckland',

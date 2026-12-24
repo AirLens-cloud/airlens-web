@@ -2,19 +2,22 @@ import { act, renderHook } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { CITY_ALIASES } from '../../lib/cityAliases'
+import { PLACES } from '../stories/places'
 import { HILLY, loseFootage, media, usePicture } from './pictures'
 
 const pictureOf = (city?: string) => renderHook(() => usePicture(city)).result.current
 
-it('knows its hilly cities by the names the forecast uses', () => {
+it('knows its hilly cities by the names that the forecast and the stories use', () => {
   // Under any other name a city would get the plain without a word.
-  expect([...HILLY].filter((city) => !(city in CITY_ALIASES))).toEqual([])
+  const told = Object.values(PLACES).map((place) => place!.name[0])
+  expect([...HILLY].filter((city) => !(city in CITY_ALIASES || told.includes(city)))).toEqual([])
 })
 
 it.each([
   ['Seoul', 'seoul'],
   ['Tokyo', 'tokyo'],
   ['Busan', 'hills'],
+  ['Almora', 'hills'],
   ['Paris', 'plain'],
   [undefined, 'plain'],
 ])('gives %s the view of %s', (city, picture) => {

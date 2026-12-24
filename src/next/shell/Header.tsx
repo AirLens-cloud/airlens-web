@@ -55,9 +55,9 @@ function useBar(paused: boolean): Bar {
 /** Stops and restarts the landscape; there only while one can move. */
 function PauseButton() {
   const t = useT()
-  const { onScreen, paused, setPaused } = useMotion()
+  const { moving, paused, setPaused } = useMotion()
   const reduced = useReducedMotion()
-  if (!onScreen || reduced) return null
+  if (moving.length === 0 || reduced) return null
   return (
     <button
       type="button"

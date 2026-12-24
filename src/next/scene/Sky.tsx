@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentProps,
@@ -51,6 +52,7 @@ export function Still({ picture, waits, ...more }: StillProps) {
  * own, a film goes on from the still, and the header offers to pause it all.
  */
 export default function Sky({ picture, word, pm25, moment, cut, text, label }: SkyProps) {
+  const id = useId()
   const host = useRef<HTMLDivElement>(null)
   const still = useRef<HTMLImageElement>(null)
   const scene = useRef<Scene | null>(null)
@@ -60,24 +62,25 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
   if (pm25 !== null && !begun) setBegun(true)
   const [loaded, setLoaded] = useState<PictureName | null>(null)
   // Under the canvas too, or the still would show for a moment before it.
-  const hasCanvas = useMotion((s) => s.onScreen)
+  const hasCanvas = useMotion((s) => s.moving.includes(id))
   const covered = pm25 === null || loaded !== picture || hasCanvas
 
   useEffect(() => {
     if (!begun) return
+    const { setMoving } = useMotion.getState()
     const stop = () => {
       scene.current?.destroy()
       scene.current = null
-      useMotion.setState({ onScreen: false })
+      setMoving(id, false)
     }
     scene.current = startScene(
       host.current!,
       { still: still.current!, text: text.current! },
       stop,
     )
-    useMotion.setState({ onScreen: scene.current !== null })
+    setMoving(id, scene.current !== null)
     return stop
-  }, [text, begun])
+  }, [text, begun, id])
 
   // Below the effect that starts the scene, so that they find it.
   useEffect(

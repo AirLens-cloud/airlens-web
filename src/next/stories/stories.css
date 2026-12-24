@@ -1,0 +1,303 @@
+/* What the screen opens with: a story in the smoke that it is about. */
+.nx-smoke {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: max(100svh, 600px);
+  padding-top: clamp(88px, 12.2svh, 128px);
+}
+
+/* The woods in front begin at the horizon, which is lower in a wide window: else too much of
+   the picture is above it, and its sun behind the menu. Below the picture it is as dark as the
+   ground in it. */
+.nx-smoke .nx-sky {
+  --ridge: 0.73;
+  --by-width: calc((100cqw + 56px) * 9 / 16);
+  --horizon: clamp(62cqh, var(--by-width) * var(--ridge) - 10cqh, 68cqh);
+  --high: max(var(--by-width), var(--horizon) / var(--ridge), 90cqh);
+  --end: calc(var(--horizon) + var(--high) * (1 - var(--ridge)));
+
+  z-index: -1;
+  background: var(--nx-smoky);
+}
+
+.nx-smoke .nx-sky img {
+  --ridge: inherit;
+  --high: inherit;
+  --phone-focus: 0.285;
+}
+
+.nx-smoke .nx-sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #0000 calc(var(--end) - var(--high) * 0.18),
+    rgb(var(--nx-soot)) calc(var(--end) - 4px)
+  );
+}
+
+.nx-smoke .nx-ask {
+  position: static;
+}
+
+.nx-smoke .nx-ask-side {
+  position: absolute;
+  right: max(var(--nx-gutter), (100% - var(--nx-width)) / 2 + var(--nx-gutter));
+  bottom: 40px;
+  width: 300px;
+  padding: 0;
+  color: var(--nx-on-shade);
+}
+
+.nx-smoke .nx-ask-side p + p {
+  margin-top: 4px;
+}
+
+.nx-smoke .nx-ask-side a {
+  white-space: nowrap;
+}
+
+.nx-smoke-foot {
+  --tint: var(--nx-soot);
+  --fade: 160px;
+}
+
+.nx-smoke-foot > .nx-wrap {
+  display: block;
+  padding-right: calc(var(--nx-gutter) + 348px);
+  padding-bottom: 40px;
+  text-decoration: none;
+}
+
+.nx-smoke-foot h2 {
+  max-width: 19em;
+  font-size: var(--nx-fs-day);
+}
+
+.nx-smoke-foot p {
+  max-width: 40em;
+  margin-top: 12px;
+  font-size: var(--nx-fs-answer);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.nx-smoke .nx-button {
+  margin-top: 20px;
+  background: var(--nx-gold);
+  color: var(--nx-ink);
+}
+
+.nx-smoke :is(a:hover > .nx-button, .nx-button:hover) {
+  background: var(--nx-gold-hover);
+}
+
+/* The others: a list, and next to it the sky of the one that is open. */
+.nx-tales > .nx-wait {
+  min-height: 0;
+}
+
+.nx-tales > p {
+  margin-top: 24px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+.nx-tales-both {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); /* those of the head above */
+  gap: 0 clamp(32px, 6vw, 96px);
+  align-items: start;
+  margin-top: clamp(36px, 4.4vw, 64px);
+}
+
+.nx-tales-pane {
+  position: sticky;
+  top: 84px; /* clear of the header, which comes back on the way up */
+}
+
+.nx-tales-view {
+  position: relative;
+  overflow: hidden;
+  height: clamp(240px, 100svh - 180px, 680px);
+  border-radius: var(--nx-r-panel);
+  background: var(--nx-air);
+}
+
+.nx-tales-view .nx-sky {
+  --horizon: max(64cqh, 204px); /* below what is written there */
+}
+
+.nx-tales-now {
+  position: relative;
+  padding: 24px 28px;
+  font-weight: 540;
+  line-height: 1.3;
+}
+
+.nx-tales-now > [aria-hidden] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.nx-tales-now > [aria-hidden] > div {
+  flex: 1 0 0;
+  min-width: max-content;
+  max-width: 168px;
+}
+
+.nx-tales-now > [aria-hidden] > p {
+  width: 100%;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-tales-now > [aria-hidden] > p b {
+  margin-right: 4px;
+  font-size: var(--nx-fs-answer);
+  font-weight: 600;
+}
+
+.nx-tales-now .nx-value-number {
+  margin-block: 8px;
+}
+
+.nx-tales-note {
+  margin-top: 12px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.5;
+}
+
+.nx-tales-note[data-covered] {
+  visibility: hidden;
+}
+
+.nx-tales-list {
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-tales-list li {
+  padding-block: 40px;
+  border-bottom: 1px solid var(--nx-paper-line);
+}
+
+.nx-tales-list h3 {
+  line-height: 1.2;
+}
+
+.nx-tales-list h3 a {
+  color: var(--nx-ink-soft);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+.nx-tales-list [data-open] h3 a {
+  color: var(--nx-ink);
+}
+
+.nx-tales-list h3 a:hover {
+  text-decoration: underline;
+}
+
+.nx-tales-list p {
+  margin-top: 12px;
+  color: var(--nx-ink-soft);
+}
+
+/* The values have a line of their own: else the rows would grow as they come in. */
+.nx-tales-foot,
+.nx-tales-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-tales-values {
+  width: 100%;
+}
+
+.nx-tales-foot b {
+  color: var(--nx-ink);
+  font-weight: 640;
+}
+
+@media (max-width: 768px) {
+  .nx-smoke .nx-sky {
+    --horizon: 60cqh;
+    --high: max(var(--by-width), var(--horizon) / var(--ridge), 98cqh);
+  }
+
+  .nx-smoke .nx-ask-side {
+    position: static;
+    width: auto;
+    color: inherit;
+  }
+
+  .nx-smoke-foot > .nx-wrap {
+    padding-right: var(--nx-gutter);
+    padding-bottom: 24px;
+  }
+
+  .nx-tales-now {
+    padding: 16px;
+  }
+}
+
+/* One below the other: the sky stays at the top while the list goes by under it. */
+@media (max-width: 640px), (max-width: 768px) and (orientation: portrait) {
+  .nx-tales-both {
+    display: block;
+  }
+
+  .nx-tales-pane {
+    z-index: 1;
+    top: 0;
+    margin-inline: calc(var(--nx-gutter) * -1);
+    padding: 8px 8px 0;
+    border-bottom: 1px solid var(--nx-paper-line);
+    background: var(--nx-paper);
+    transition: top 0.38s var(--nx-ease); /* with the header */
+  }
+
+  .nx-top[data-bar='shown'] ~ main .nx-tales-pane {
+    top: 60px;
+  }
+
+  .nx-tales-view {
+    height: max(32svh, 216px);
+  }
+
+  .nx-tales-view .nx-sky {
+    --horizon: max(64cqh, 176px);
+  }
+
+  .nx-tales-note {
+    margin-top: 8px;
+    padding: 0 16px 8px;
+  }
+
+  .nx-tales-list {
+    border-top: 0;
+  }
+
+  .nx-tales-list a {
+    scroll-margin-top: calc(max(32svh, 216px) + 80px);
+  }
+
+  .nx-tales-list li {
+    padding-block: 28px;
+  }
+}
+
+/* On a small phone that lies on its side, there is no room for both. */
+@media (max-width: 640px) and (max-height: 480px) {
+  .nx-tales-pane {
+    position: static;
+  }
+}

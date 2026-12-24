@@ -599,6 +599,35 @@ it('drops a question that another one overtakes', async () => {
   expect(field().value).toBe('')
 })
 
+it('leaves them out as well after an answer that was cut short', async () => {
+  render(<Ask />)
+  await (await ask('One')).say(token('Warm air can act as a lid.'), done())
+  await (await ask('Two')).say(refused('blocked'))
+  await sent.at(-1)!.say(token('Yes, bec'), 'end')
+  expect(outcome()).toBe('Yes, becThe answer breaks off here.')
+  const { messages } = await ask('Three')
+  expect(messages.map(({ content }) => content)).toEqual(['Two', 'Yes, bec', 'Three'])
+})
+
+it('goes on waiting while there is nothing to read', async () => {
+  render(<Ask />)
+  const { say } = await ask('Why?')
+  await say(token('**'))
+  expect(outcome()).toMatch(/^Waiting for the answer/)
+  await say(token('Cold** air'))
+  expect(outcome()).toBe('Cold air')
+})
+
+it('keeps no clock for a question that another one has overtaken', async () => {
+  vi.useFakeTimers()
+  render(<Ask />)
+  await ask('One')
+  const clocks = vi.getTimerCount()
+  expect(clocks).toBeGreaterThan(0)
+  await ask('Two')
+  expect(vi.getTimerCount()).toBe(clocks)
+})
+
 it('stops when the reader leaves', async () => {
   const first = render(<Ask />)
   const { signal } = await ask('Why?')

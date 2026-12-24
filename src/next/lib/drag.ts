@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react'
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 
 /** A finger that moves sideways by this much is dragging (px). */
 const DRAG = 6
@@ -13,12 +13,15 @@ export function partAt(element: Element, x: number, parts: number): number {
 /** Tells whether the mouse has moved since the last time that it was asked about. Safari also
     reports one that rests while the page scrolls under it. */
 export function useMoved() {
-  const spot = useRef('')
-  return ({ clientX, clientY }: MouseEvent): boolean => {
-    const last = spot.current
-    spot.current = `${clientX} ${clientY}`
-    return spot.current !== last
-  }
+  const [moved] = useState(() => {
+    let spot = ''
+    return ({ clientX, clientY }: Pick<MouseEvent, 'clientX' | 'clientY'>): boolean => {
+      const last = spot
+      spot = `${clientX} ${clientY}`
+      return spot !== last
+    }
+  })
+  return moved
 }
 
 /** For something that is pressed, or dragged along sideways: `go` is told where. */

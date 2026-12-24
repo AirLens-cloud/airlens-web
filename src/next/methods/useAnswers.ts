@@ -109,7 +109,6 @@ export function useAnswers(lang: Lang, check: RefObject<HTMLDivElement | null>) 
       change({ end, ended: Date.now() })
       // Not to be typed again.
       if (isRefusal(end)) setDraft((now) => now || question)
-      window.clearTimeout(limit)
       controller.abort()
     }
     const lost = () => finish(reply() ? 'cut' : 'unreachable')
@@ -129,20 +128,22 @@ export function useAnswers(lang: Lang, check: RefObject<HTMLDivElement | null>) 
         else if (event.type === 'token') {
           written += event.content
           change({ reply: reply() })
+          // Let through without former answers: they stay out from now on.
+          if (recent.length === 0) first.current = id
         } else return endOf(event, reply())
       }
     }
 
     setAnswers([{ id, question, texts: [], reply: '' }, ...former])
     const limit = window.setTimeout(lost, PATIENCE_MS)
+    signal.addEventListener('abort', () => window.clearTimeout(limit))
     try {
       const recent = former.filter((one) => one.id >= first.current).slice(0, RECENT)
       let end = await follow(recent)
       if (end === 'blocked' && recent.length > 0) {
         // The worker looks for tricks in the former answers, too, and takes warm air that can
-        // "act as a lid" for one. If it was that, they stay out from now on.
+        // "act as a lid" for one.
         end = await follow([])
-        if (!isRefusal(end)) first.current = id
       }
       if (end) return finish(end)
     } catch {

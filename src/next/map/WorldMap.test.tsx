@@ -343,7 +343,7 @@ describe('a city pressed on the map', () => {
 })
 
 describe('the wind', () => {
-  const moves = () => useMotion.getState().onScreen
+  const moves = () => useMotion.getState().moving.length > 0
 
   it('streaks the haze, and gives the header something to pause', async () => {
     const wind = windOf(-6)
@@ -500,7 +500,7 @@ describe('the other hours', () => {
     expect(ground.blow).toHaveBeenLastCalledWith(null)
     expect(head()).toContain('follows the PM2.5 value')
     // They come back with the hour, so the button that pauses them stays.
-    expect(useMotion.getState().onScreen).toBe(true)
+    expect(useMotion.getState().moving).toHaveLength(1)
     expect(screen.getByText(/The streaks in the haze go with the wind/)).toBeDefined()
     await slide(1)
     expect(ground.blow).toHaveBeenLastCalledWith(wind)

@@ -127,24 +127,32 @@ describe('Shell', () => {
 
 describe('Pause button', () => {
   const button = () => screen.queryByRole('button', { name: /background motion/ })
-  afterEach(() => useMotion.setState({ onScreen: false, paused: false }))
+  afterEach(() => useMotion.setState({ moving: [], paused: false }))
 
   it('is there only while a landscape can move', () => {
     render(<Shell screen="home">x</Shell>)
     expect(button()).toBeNull()
-    act(() => useMotion.setState({ onScreen: true }))
+    const { setMoving } = useMotion.getState()
+    act(() => {
+      setMoving('smoke', true)
+      setMoving('sky', true)
+    })
     expect(button()).not.toBeNull()
+    act(() => setMoving('smoke', false))
+    expect(button()).not.toBeNull()
+    act(() => setMoving('sky', false))
+    expect(button()).toBeNull()
   })
 
   it('has nothing to do where the system asks for less motion', () => {
     viewport(false, true)
-    useMotion.setState({ onScreen: true })
+    useMotion.setState({ moving: ['sky'] })
     render(<Shell screen="home">x</Shell>)
     expect(button()).toBeNull()
   })
 
   it('pauses, and then offers to play', () => {
-    useMotion.setState({ onScreen: true })
+    useMotion.setState({ moving: ['sky'] })
     render(<Shell screen="home">x</Shell>)
     fireEvent.click(screen.getByRole('button', { name: 'Pause background motion' }))
     expect(useMotion.getState().paused).toBe(true)
