@@ -3,7 +3,6 @@ import { fetchAllCountrySeries } from '../../api/countrySeries'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { WHO_PM25_ANNUAL_GUIDELINE as GUIDELINE } from '../../lib/config/countryCenters'
 import { logger } from '../../lib/logger'
-import { rangeOf, type Estimate } from '../lib/air'
 import type { Both } from '../lib/lang'
 import { fullCountryName } from '../lib/place'
 
@@ -12,11 +11,6 @@ export interface Country {
   name: Both
   /** Its yearly averages (µg/m³), from the first year of the record to the last. */
   years: number[]
-  /** Where each of them may lie: eight in ten of the gaps between such estimates and
-      stations on the ground were no wider. */
-  ranges: Estimate['range'][]
-  /** They were brought in line with stations in the country. */
-  adjusted: boolean
 }
 
 export interface CountryRecord {
@@ -24,6 +18,8 @@ export interface CountryRecord {
   to: number
   /** From the clearest to the haziest in the last year. */
   countries: Country[]
+  /** How many of them were brought in line with stations on the ground. */
+  adjusted: number
 }
 
 /** The average of the last year. */
@@ -35,20 +31,9 @@ export const changeOf = (country: Country): number => latest(country) - country.
 /** Always with one decimal below ten: "9.0" stands above "8.8" in a column. */
 const write = (size: number) => (size < 9.95 ? size.toFixed(1) : String(Math.round(size)))
 
-/** One that is above a limit never looks as if it met it: 5.04 is written as 5.1. */
-export function writeAverage(pm25: number, limits = [GUIDELINE]): string {
-  const hidden = limits.find((limit) => pm25 > limit && Number(write(pm25)) <= limit)
-  return hidden === undefined ? write(pm25) : Math.max(pm25, hidden + 0.1).toFixed(1)
-}
-
-/** "5.2 times the WHO guideline". */
-export function writeAgainst(pm25: number): Both {
-  if (pm25 <= GUIDELINE) return ['Within the WHO guideline', 'WHO 권고 안']
-  const times = Math.round((pm25 / GUIDELINE) * 10) / 10
-  return times > 1
-    ? [`${times} times the WHO guideline`, `WHO 권고의 ${times}배`]
-    : ['Just above the WHO guideline', 'WHO 권고를 조금 넘음']
-}
+/** One that is above the guideline never looks as if it met it: 5.04 is written as 5.1. */
+export const writeAverage = (pm25: number): string =>
+  write(pm25 > GUIDELINE ? Math.max(pm25, GUIDELINE + 0.1) : pm25)
 
 /** "−14", "+0.4". */
 export function writeChange(by: number): string {
@@ -72,15 +57,13 @@ export async function fetchRecord(): Promise<CountryRecord | 'failed'> {
     // One with a year missing cannot be set beside the others.
     const whole = cut.filter(({ points }) => points.length === to - from + 1)
     if (whole.length === 0) throw new Error('no country has all of the years')
-    const countries = whole.map(({ countryCode, points, calibrated }) => ({
+    const countries = whole.map(({ countryCode, points }) => ({
       code: countryCode,
       name: fullCountryName(countryCode),
       years: points.map(({ pm25 }) => pm25),
-      ranges: points.map(rangeOf),
-      adjusted: calibrated,
     }))
     countries.sort((a, b) => latest(a) - latest(b) || a.name[0].localeCompare(b.name[0]))
-    return { from, to, countries }
+    return { from, to, countries, adjusted: whole.filter(({ calibrated }) => calibrated).length }
   } catch (error) {
     logger.warn('yearly averages unavailable:', error)
     return 'failed'

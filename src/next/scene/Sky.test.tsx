@@ -451,14 +451,6 @@ describe('Sky with graphics', () => {
     expect(offersPause()).toBe(true)
   })
 
-  it('gives up on footage whose still does not come, also without any graphics', () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-    render(<Stage pm25={40} picture="tokyo" />)
-    expect(renderHook(() => usePicture('Tokyo')).result.current).toBe('tokyo')
-    fireEvent.error(still())
-    expect(renderHook(() => usePicture('Tokyo')).result.current).toBe('plain')
-  })
-
   it('goes on when a picture fails that nobody waits for any more', async () => {
     decode = () => new Promise((_, fail) => setTimeout(fail, 1000))
     fakeGraphics()

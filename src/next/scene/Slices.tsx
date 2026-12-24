@@ -24,15 +24,6 @@ export interface Slice {
   foot?: string
 }
 
-/** A value that the bars are set against. */
-export interface Line {
-  pm25: number
-  /** Drawn through, to tell it from another one. */
-  solid?: true
-  /** Stands on it, where that is clear of the bars. */
-  name?: string
-}
-
 interface SlicesProps {
   slices: Slice[]
   /** The one that is open. */
@@ -52,8 +43,8 @@ interface SlicesProps {
   fullBar: number
   /** How a value is written. */
   write?: (pm25: number) => string
-  /** Across the bars, each at its value. */
-  lines?: Line[]
+  /** A line across the bars: what it is, and its value. */
+  line?: [name: string, pm25: number]
   /** What someone who cannot see the picture is told. */
   label: string
   /** What the keys go along, and where they are. */
@@ -74,27 +65,6 @@ const MOST_TO_POINT_AT = 30
 /** How dark the still gets where there is no canvas to light it. */
 const nightOf = (sun: number) => Math.min(0.7, Math.max(0, (4 - sun) / 16))
 
-interface SliceTextProps {
-  name: string
-  value: string
-  note?: string
-  /** It is dark in the slice. */
-  night?: boolean
-}
-
-/** What stands in a slice. */
-export function SliceText({ name, value, note, night }: SliceTextProps) {
-  return (
-    <div className="nx-slices-text nx-shade" data-day={!night || undefined}>
-      <p>{name}</p>
-      <p className="nx-slices-value">
-        <b>{value}</b> µg/m³
-      </p>
-      {note && <p>{note}</p>}
-    </div>
-  )
-}
-
 /** One view cut into slices: point at one, drag along them, or use the arrow keys. */
 export default function Slices({
   slices,
@@ -107,7 +77,7 @@ export default function Slices({
   even,
   fullBar,
   write = writeValue,
-  lines = [],
+  line,
   label,
   step,
   said,
@@ -193,7 +163,13 @@ export default function Slices({
               }
             >
               {i === at && (
-                <SliceText name={name} value={write(pm25)} note={note} night={sun <= DUSK} />
+                <div className="nx-slices-text nx-shade" data-day={sun > DUSK || undefined}>
+                  <p>{name}</p>
+                  <p className="nx-slices-value">
+                    <b>{write(pm25)}</b> µg/m³
+                  </p>
+                  {note && <p>{note}</p>}
+                </div>
               )}
             </div>
           ))}
@@ -211,17 +187,15 @@ export default function Slices({
               </div>
             ))}
           </div>
-          {lines.map(({ pm25, solid, name }, i) => (
+          {line && (
             <p
-              key={i}
               className="nx-slices-line"
-              data-solid={solid}
-              style={{ '--share': pm25 / most } as CSSProperties}
+              style={{ '--share': line[1] / most } as CSSProperties}
               aria-hidden="true"
             >
-              {name}
+              {line.join(' ')}
             </p>
-          ))}
+          )}
           <input
             type="range"
             min={0}

@@ -90,11 +90,11 @@
 
 /* Without a canvas the picture behind the slices is one still: each lays its own haze
    over it, and its own night. */
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > * {
+.nx-slices-view:has(.nx-sky-veil:not([data-covered])) .nx-slices-row > * {
   background: rgb(var(--nx-shade) / var(--night));
 }
 
-.nx-slices-view:not(:has([data-covered])) .nx-slices-row > ::before {
+.nx-slices-view:has(.nx-sky-veil:not([data-covered])) .nx-slices-row > ::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -221,10 +221,6 @@
   font-size: var(--nx-fs-small);
   line-height: 1.2;
   pointer-events: none;
-}
-
-.nx-slices-line[data-solid] {
-  border-bottom-style: solid;
 }
 
 /* For the keyboard and screen readers. A finger or a mouse is on the slices. */

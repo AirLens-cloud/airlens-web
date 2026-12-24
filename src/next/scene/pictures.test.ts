@@ -21,15 +21,6 @@ it.each([
   expect(pictureOf(city)).toBe(picture)
 })
 
-it.each([
-  ['KR', 'seoul'],
-  ['JP', 'tokyo'],
-  ['CH', 'hills'],
-  ['NL', 'plain'],
-])('gives the country %s the view of %s', (code, picture) => {
-  expect(pictureOf(code)).toBe(picture)
-})
-
 it('has another view for a city whose footage did not come, and only for that one', () => {
   const { result } = renderHook(() => usePicture('Seoul'))
   act(() => void loseFootage('seoul'))
@@ -37,7 +28,6 @@ it('has another view for a city whose footage did not come, and only for that on
   expect(pictureOf('Tokyo')).toBe('tokyo')
   expect(loseFootage('tokyo')).toBe(true)
   expect([pictureOf('Tokyo'), pictureOf('Seoul')]).toEqual(['plain', 'hills'])
-  expect([pictureOf('JP'), pictureOf('KR')]).toEqual(['plain', 'hills'])
   // Nothing stands in for a view that is ours.
   expect(loseFootage('hills')).toBe(false)
   expect(pictureOf('Busan')).toBe('hills')

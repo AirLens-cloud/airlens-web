@@ -20,17 +20,12 @@ vi.mock('./policy', async (original) => {
   return { ...real, judge: vi.fn(real.judge) }
 })
 
-const country = (code: string, ...years: number[]) => ({
-  code,
-  name: fullCountryName(code),
-  years,
-  ranges: [],
-  adjusted: false,
-})
+const country = (code: string, ...years: number[]) => ({ code, name: fullCountryName(code), years })
 const recordOf = (...countries: CountryRecord['countries']): CountryRecord => ({
   from: 1998,
   to: 2000,
   countries,
+  adjusted: 0,
 })
 const FEW = recordOf(
   country('FI', 9, 8, 4.57),

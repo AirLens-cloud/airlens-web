@@ -84,13 +84,8 @@ export const PICTURES: Record<PictureName, Picture> = {
   },
 }
 
-/** Cities with footage, by the name the forecast uses, and the countries that it shows. */
-const FILMED: Partial<Record<string, PictureName>> = {
-  Seoul: 'seoul',
-  KR: 'seoul',
-  Tokyo: 'tokyo',
-  JP: 'tokyo',
-}
+/** Cities with footage, by the name the forecast uses. */
+const FILMED: Partial<Record<string, PictureName>> = { Seoul: 'seoul', Tokyo: 'tokyo' }
 
 /** Cities with mountains on their skyline, by the name the forecast uses. */
 export const HILLY: ReadonlySet<string> = new Set([
@@ -130,14 +125,6 @@ export const HILLY: ReadonlySet<string> = new Set([
   'Yerevan',
 ])
 
-/** Countries that are known for their mountains. */
-const HILLY_COUNTRIES: ReadonlySet<string> = new Set(
-  (
-    'AD AF AL AM AT BA BG BI BO BT CH CL CO CR CY DO EC ES ET GE GR GT HN HR HT IR IS IT JM JO KE ' +
-    'KG KR LA LB LI LS MA ME MK NI NO NP NZ PA PE PG RO RS RW SI SK SV SZ TJ TL TR UG YE ZA'
-  ).split(' '),
-)
-
 /** Footage that did not come. */
 const useLost = create<{ lost: PictureName[] }>(() => ({ lost: [] }))
 
@@ -148,10 +135,10 @@ export function loseFootage(name: PictureName): boolean {
   return true
 }
 
-/** The landscape for a city, or for a country by its code. */
-export function usePicture(place = ''): PictureName {
+/** The landscape for a city. */
+export function usePicture(city: string | undefined): PictureName {
   const lost = useLost((s) => s.lost)
-  const filmed = FILMED[place]
+  const filmed = city === undefined ? undefined : FILMED[city]
   if (filmed && !lost.includes(filmed)) return filmed
-  return HILLY.has(place) || HILLY_COUNTRIES.has(place) ? 'hills' : 'plain'
+  return city !== undefined && HILLY.has(city) ? 'hills' : 'plain'
 }

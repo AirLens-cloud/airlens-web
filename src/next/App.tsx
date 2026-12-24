@@ -3,11 +3,11 @@ import Home from './home/Home'
 import { useT } from './lib/lang'
 import { useTitle } from './lib/useTitle'
 import { currentSiteHref, href, SCREEN_NAMES, type Place } from './routes'
-import { LATER, type ScreenProps } from './screens'
+import { LATER } from './screens'
 import Boundary from './shell/Boundary'
 import Shell from './shell/Shell'
 
-const SCREENS: Partial<Record<string, ComponentType<ScreenProps>>> = Object.fromEntries(
+const SCREENS: Partial<Record<string, ComponentType>> = Object.fromEntries(
   Object.entries(LATER).map(([screen, load]) => [screen, lazy(load)]),
 )
 
@@ -17,17 +17,17 @@ export default function App({ place }: { place: Exclude<Place, { kind: 'moved' }
   const name = screen ? t(...SCREEN_NAMES[screen]) : t('Page not found', '없는 페이지')
   const Later = screen && SCREENS[screen]
 
-  // These have a place in their title.
-  useTitle(screen === 'today' || screen === 'country' ? null : name)
+  // This one has the city in its title.
+  useTitle(screen === 'today' ? null : name)
 
   return (
     <Shell screen={screen}>
-      {place.kind === 'screen' && screen === 'home' ? (
+      {screen === 'home' ? (
         <Home />
-      ) : place.kind === 'screen' && Later ? (
+      ) : Later ? (
         <Boundary>
           <Suspense fallback={<p className="nx-wrap nx-notice">{t('Loading…', '불러오는 중입니다…')}</p>}>
-            <Later params={place.params} />
+            <Later />
           </Suspense>
         </Boundary>
       ) : (

@@ -14,9 +14,7 @@ export interface OfficialAnnualPm25 {
   points: { year: number; pm25: number }[]
   /** How the national figure is put together. */
   basis: string
-  basisKo: string
   sourceName: string
-  sourceNameKo: string
   sourceUrl: string
   /** Date the source page was last updated, YYYY-MM-DD. */
   sourceUpdated: string
@@ -39,9 +37,7 @@ const BY_COUNTRY: Record<string, OfficialAnnualPm25> = {
       { year: 2024, pm25: 16 },
     ],
     basis: 'mean of 17 cities and provinces, weighted by population',
-    basisKo: '17개 시도의 값을 인구로 무게를 두어 평균한 것',
     sourceName: 'National Institute of Environmental Research, Annual Report of Air Quality in Korea',
-    sourceNameKo: '국립환경과학원, 대기환경연보',
     sourceUrl: 'https://www.index.go.kr/unity/potal/indicator/IndexInfo.do?cdNo=210&idxCd=8058',
     sourceUpdated: '2026-01-26',
     checkedOn: '2026-12-23',

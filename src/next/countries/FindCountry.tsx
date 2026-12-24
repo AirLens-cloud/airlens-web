@@ -7,13 +7,11 @@ import { latest, writeAverage, type Country } from './record'
 interface FindCountryProps {
   countries: Country[]
   label: Both
-  /** Says their averages too, where the page is about those. */
-  averages?: boolean
   onPick: (country: Country) => void
 }
 
 /** Finds a country by any of its names, in either language. */
-export default function FindCountry({ countries, label, averages, onPick }: FindCountryProps) {
+export default function FindCountry({ countries, label, onPick }: FindCountryProps) {
   const t = useT()
   const lang = useLang((s) => s.lang)
 
@@ -41,11 +39,7 @@ export default function FindCountry({ countries, label, averages, onPick }: Find
       label={label}
       list={['Countries', '나라']}
       find={find}
-      write={(country) => [
-        country.code,
-        t(...country.name),
-        averages ? writeAverage(latest(country)) : '',
-      ]}
+      write={(country) => [country.code, t(...country.name), writeAverage(latest(country))]}
       onPick={onPick}
     />
   )

@@ -3,7 +3,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from './App'
 import { useLang } from './lib/lang'
 import type { Screen } from './routes'
-import type { ScreenProps } from './screens'
 
 let broken = false
 
@@ -16,12 +15,8 @@ vi.mock('./today/Today', () => ({
 }))
 vi.mock('./map/WorldMap', () => ({ default: () => <h1>The world</h1> }))
 vi.mock('./countries/Countries', () => ({ default: () => <h1>All of them</h1> }))
-vi.mock('./countries/Country', () => ({
-  default: ({ params }: ScreenProps) => <h1>One of them: {params.code}</h1>,
-}))
 
-const open = (name: Screen, params = {}) =>
-  render(<App place={{ kind: 'screen', screen: name, params }} />)
+const open = (name: Screen) => render(<App place={{ kind: 'screen', screen: name, params: {} }} />)
 
 // On a busy computer this takes longer than the second that the tests wait for the screen.
 beforeAll(async () => {
@@ -29,7 +24,6 @@ beforeAll(async () => {
     import('./today/Today'),
     import('./map/WorldMap'),
     import('./countries/Countries'),
-    import('./countries/Country'),
   ])
 })
 
@@ -71,12 +65,6 @@ describe('App', () => {
     open('today')
     expect(screen.getByText('Loading…')).toBeDefined()
     expect(await screen.findByRole('heading', { name: 'Seoul today' })).toBeDefined()
-    expect(document.title).toBe('before')
-  })
-
-  it('brings the country of the address, and leaves the tab to it', async () => {
-    open('country', { code: 'KR' })
-    expect(await screen.findByRole('heading', { name: 'One of them: KR' })).toBeDefined()
     expect(document.title).toBe('before')
   })
 
