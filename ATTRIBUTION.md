@@ -58,10 +58,27 @@ one says so next to it (DESIGN.md §9-1).
 
 | File | Made with | License of the tools |
 |---|---|---|
-| `src/next/scene/pictures/{hills,plain}.webp` | FLUX.2 [klein] 4B, then Wan2.2 I2V-A14B with Wan2.2-Lightning, enlarged with Real-ESRGAN general-x4v3 | Apache-2.0; Real-ESRGAN BSD-3-Clause |
+| `src/next/scene/pictures/{hills,plain}.webp`, and the films they are the first frame of (`hills-*.mp4` and `plain-*.mp4` on `media.airlens.cloud`) | FLUX.2 [klein] 4B, then Wan2.2 I2V-A14B with Wan2.2-Lightning, enlarged with Real-ESRGAN general-x4v3 | Apache-2.0; Real-ESRGAN BSD-3-Clause |
 | `src/next/scene/pictures/{hills,plain}-depth.webp` | Distances estimated from the scenes with Depth Anything V2 Small | Apache-2.0 |
 | `src/next/home/pictures/{hills,plain}-cells.webp`, `{hills,plain}-far.webp` | Cut from the scenes above, then averaged into 24 × 9 squares, or blurred more and more from left to right | As the scenes |
 | `src/next/home/pictures/desk.webp` | A room made with the tools of the scenes, with the hills outside its window | Apache-2.0; Real-ESRGAN BSD-3-Clause |
+
+**Footage**
+
+The landscapes of Seoul and Tokyo are footage from [Pexels](https://www.pexels.com/license/).
+Its [terms](https://www.pexels.com/terms-of-service/) let a site show footage and change it,
+but not "distribute the Content … on a Standalone basis", and a copy that is only cropped or
+resized still counts as that. So none of it is in this public repository: the site loads it
+from a storage of our own, `media.airlens.cloud`. `src/next/scene/pictures.ts` and
+`src/next/home/Sources.tsx` name the files. Credit is not asked for. We give it next to the picture and at the foot of the page.
+
+| Files on `media.airlens.cloud` | Shows | Filmed by | Changed by us |
+|---|---|---|---|
+| `seoul-*` | Jongmyo and Bukhansan, Seoul | FREE VIDEO HAPPY, [31758221](https://www.pexels.com/video/31758221/) | Cut to ten seconds that go round, the lower edge cut off, the sky continued upwards |
+| `tokyo-*` | The skyline of Tokyo | yuki kiki, [35462656](https://www.pexels.com/video/35462656/) | Cut to ten seconds that go round |
+
+The distances in both were estimated with Depth Anything V2 Small (Apache-2.0). Their squares
+and blurred pictures are made as those of the scenes above.
 
 ## Fonts bundled and redistributed
 

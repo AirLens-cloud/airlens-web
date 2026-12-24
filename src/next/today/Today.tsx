@@ -9,6 +9,8 @@ import { useSource } from '../lib/useSource'
 import { useTitle } from '../lib/useTitle'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
+import Credit from '../scene/Credit'
+import { usePicture } from '../scene/pictures'
 import { MOST_SLICES } from '../scene/shader'
 import Advice from './Advice'
 import { useRanges } from './ranges'
@@ -42,6 +44,7 @@ export default function Today() {
   const lang = useLang((s) => s.lang)
   const { now, location, said, lead, ahead } = useAir()
   const city = location && cityOf(location)
+  const picture = usePicture(city?.[0])
   const place = location ? `${location.lat},${location.lon}` : ''
   /** The hour the reader looks at. It stays theirs in another city. */
   const [picked, pick] = useState<number>()
@@ -107,6 +110,7 @@ export default function Today() {
           at={at}
           onOpen={(i) => pick(slices[i].ms)}
           city={city}
+          picture={picture}
           place={place}
           label={
             !open
@@ -146,10 +150,7 @@ export default function Today() {
                     'There is not enough fresh city forecast to cut the view into hours. The haze follows this one value, and the light the height of the sun.',
                     '시간별로 나눌 만큼 새 도시 예보가 없습니다. 뿌연 정도는 이 값 하나를, 밝기는 지금 해의 높이를 따릅니다.',
                   )}{' '}
-              {t(
-                'This is not a live camera. AI-made scene, not a real place.',
-                '실시간 카메라가 아닙니다. AI로 만든 장면이며 실제 장소가 아닙니다.',
-              )}
+              {t('This is not a live camera.', '실시간 카메라가 아닙니다.')} <Credit picture={picture} />
             </p>
             <p>
               {ahead && `${name}, ${age}. `}

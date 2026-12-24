@@ -1,6 +1,7 @@
+import { canFilm, openFilm, type Film } from './film'
 import { startLoop, type Pace } from './loop'
 import { createPainter, isPhone, sharpness } from './painter'
-import { PICTURES, type PictureName } from './pictures'
+import { loseFootage, PICTURES, type PictureName } from './pictures'
 import { FRAGMENT } from './shader'
 import { SkyState, type View } from './skyState'
 import { Spring } from './spring'
@@ -14,7 +15,9 @@ export interface Scene {
 
 async function loadPicture(name: PictureName): Promise<HTMLImageElement[]> {
   const { src, depth } = PICTURES[name]
-  const images = [src, depth].map((url) => Object.assign(new Image(), { src: url }))
+  const images = [src, depth].map((url) =>
+    Object.assign(new Image(), { crossOrigin: 'anonymous', src: url }),
+  )
   await Promise.all(images.map((image) => image.decode()))
   return images
 }
@@ -46,7 +49,8 @@ const OUTSIDE = 1e5
  *
  * The page does without it: this returns `null` where there is no WebGL2, and
  * calls `onLost` once if the pictures or the graphics fail later. The canvas is
- * then gone and the still shows again.
+ * then gone and the still shows again. Footage that fails is another matter: the
+ * page then asks for the picture that stands in for it.
  */
 export function startScene(
   host: HTMLElement,
@@ -72,6 +76,12 @@ export function startScene(
   let edges: number[] = []
   let playing = false
   let time = 0
+  /** Of the picture that is shown, once that stands without its cover. */
+  let film: Film | null = null
+  let onScreen = true
+
+  /** Without a word it would go on where nobody sees it. */
+  const playFilm = () => film?.play(playing && onScreen && !document.hidden)
 
   /** Fits the canvas to the sky, and the picture into it. */
   function fit() {
@@ -125,6 +135,7 @@ export function startScene(
     set('uFrame', ...place(frame, 1))
     set('uWordFrame', ...place([left, top + sunk * height, width, height], 0.35))
     set('uRidge', PICTURES[state.picture!].ridge)
+    set('uSunAt', PICTURES[state.picture!].sun)
     set('uPm25', hazes[0].value)
     set('uCover', state.cover.value)
     set('uInk', state.ink.value)
@@ -166,7 +177,15 @@ export function startScene(
       const [picture, depth] = pictures.get(state.picture)!
       painter!.load('uPicture', picture)
       painter!.load('uDepth', depth)
+      film?.close()
+      film = null
+    } else if (playing && !film && state.cover.value === 0 && canFilm()) {
+      // By now the rest of the screen is there, which it would have held up.
+      film = openFilm(PICTURES[state.picture].film, () => loop.kick())
+      playFilm()
     }
+    const next = film?.next()
+    if (next) painter!.load('uPicture', next)
     const refit = !fits || shown.picture !== state.picture
     if (refit) fit()
     if (state.word && (refit || shown.word !== state.word)) write()
@@ -180,7 +199,11 @@ export function startScene(
     return moving ? 'moving' : playing ? 'drifting' : 'still'
   }
 
-  const loop = startLoop(host, onFrame)
+  const loop = startLoop(host, onFrame, (seen) => {
+    onScreen = seen
+    playFilm()
+  })
+  document.addEventListener('visibilitychange', playFilm)
 
   const resizing = new ResizeObserver(() => {
     fits = false
@@ -208,6 +231,8 @@ export function startScene(
     if (!running) return
     running = false
     loop.stop()
+    film?.close()
+    document.removeEventListener('visibilitychange', playFilm)
     resizing.disconnect()
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('scroll', onScroll)
@@ -234,7 +259,7 @@ export function startScene(
           },
           () => {
             // The reader may have moved on to a city with another one.
-            if (state.view!.picture === picture) lose()
+            if (!loseFootage(picture) && state.view!.picture === picture) lose()
             else pictures.delete(picture)
           },
         )
@@ -251,6 +276,7 @@ export function startScene(
     },
     play(next) {
       playing = next
+      playFilm()
       loop.kick()
     },
     destroy,

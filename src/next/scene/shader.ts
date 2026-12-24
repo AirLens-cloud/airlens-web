@@ -23,7 +23,7 @@ out vec4 color;
 uniform sampler2D uPicture, uDepth, uWord;
 uniform vec2 uSize;                    // the canvas, in its own pixels
 uniform vec4 uFrame, uWordFrame;       // left, top, width, height in the same pixels
-uniform float uRidge;                  // the skyline, 0 to 1 down the picture
+uniform float uRidge, uSunAt;          // the skyline, 0 to 1 down the picture, and the sun across it
 uniform float uPm25, uTime, uSway, uInk, uCover;
 uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
 uniform float uSlices;                 // how many there are; none is one view
@@ -114,9 +114,9 @@ void main() {
   float gold = exp(-pow(abs(height - 1.5) / 6.5, 2.)) * uLight;
   float degrees = max(0., uRidge + .02 - at.y) * 37.;
 
-  // The colour of the haze: warm towards the sun on the left, yellow when dense.
+  // The colour of the haze: warm towards the sun, yellow when dense.
   // At night the lights of the city glow in it.
-  vec2 sun = vec2(at.x * 1.9, (at.y - uRidge) * 2.6);
+  vec2 sun = vec2((at.x - uSunAt) * 1.9, (at.y - uRidge) * 2.6);
   float bright = exp(-dot(sun, sun));
   vec3 air = mix(vec3(.825, .862, .88), vec3(.985, .925, .78), .75 * bright);
   air = mix(air, vec3(.97, .8, .6), gold * (.35 + .4 * bright));

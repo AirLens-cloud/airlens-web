@@ -213,9 +213,12 @@ describe('Today', () => {
     expect(says()).toEqual(['08:00, now', '10 µg/m³', 'Good'])
     expect(slider()!.max).toBe('23')
     expect(slider()!.getAttribute('aria-valuetext')).toBe('08:00, now, PM2.5 10, Good')
+    expect(find('.nx-sky img')!.getAttribute('src')).toContain('/seoul-')
     expect(notes()).toEqual([
       '08:00, now −2 °C, wind 3 m/s, 0% chance of rain or snow Open-Meteo',
-      expect.stringMatching(/^One view cut into 24 hours: .* This is not a live camera\. AI-made scene/),
+      expect.stringMatching(
+        /^One view cut into 24 hours: .* This is not a live camera\. Jongmyo and Bukhansan, Seoul\. Video from Pexels\.$/,
+      ),
       'City forecast, made 6 hours ago. This model gives no range or quality score. Model analysis: 28, 5 hours ago.',
     ])
   })
