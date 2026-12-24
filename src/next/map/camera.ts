@@ -85,7 +85,7 @@ export class Camera {
   /** The reader has come closer than that. Until then a finger that goes up or down scrolls
       the page, which would otherwise be stuck on the map. */
   get held(): boolean {
-    return this.zoomed > this.asked * 1.001
+    return this.zoomed > Math.max(this.asked, 1) * 1.001
   }
 
   get middle(): Point {

@@ -33,6 +33,18 @@ main {
   line-height: 1.55;
 }
 
+/* The lead beside the title, and under it on a narrow screen. */
+.nx-section-head {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 20px clamp(32px, 6vw, 96px);
+  align-items: end;
+}
+
+.nx-section-head .nx-lead {
+  margin: 0;
+}
+
 .nx-skip {
   position: fixed;
   z-index: 30;
@@ -325,6 +337,10 @@ main {
 }
 
 @media (max-width: 768px) {
+  .nx-section-head {
+    grid-template-columns: 1fr;
+  }
+
   .nx-foot-grid {
     gap: 28px 24px;
   }

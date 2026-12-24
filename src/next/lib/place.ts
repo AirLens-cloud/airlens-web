@@ -37,16 +37,20 @@ export function countryName(code: string): Both {
 }
 
 /** The city with its country: "Tokyo, Japan", "일본 도쿄". */
-export function fullName(location: ResolvedLocation): Both | null {
-  const city = cityOf(location)
-  const code = COUNTRY.exec(location.label)?.[1]
-  if (!city || !code) return city
+export function withCountry(city: Both, code: string): Both {
   const [en, ko] = countryName(code)
   // Hong Kong is not in Hong Kong.
   return [
     en === city[0] ? en : `${city[0]}, ${en}`,
     ko === city[1] ? ko : `${ko} ${city[1]}`,
   ]
+}
+
+/** The same for the reader's place, as far as its names are known. */
+export function fullName(location: ResolvedLocation): Both | null {
+  const city = cityOf(location)
+  const code = COUNTRY.exec(location.label)?.[1]
+  return city && code ? withCountry(city, code) : city
 }
 
 /** "37°N 128°E, South Korea": a cell of the model, and the country where there is one. */

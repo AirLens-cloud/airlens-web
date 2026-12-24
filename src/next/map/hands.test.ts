@@ -11,6 +11,7 @@ let letGo: () => void
 let glides: boolean
 const onMove = vi.fn()
 const onTap = vi.fn()
+const onRead = vi.fn()
 
 /** The map lies 100 down and 20 in from the corner of the page. */
 const at = (x: number, y: number) => ({ clientX: x + 20, clientY: y + 100 })
@@ -49,7 +50,7 @@ beforeEach(() => {
   camera.go(SEOUL, 2)
   arrive()
   glides = true
-  letGo = followHands(host, camera, { onMove, onTap, glides: () => glides })
+  letGo = followHands(host, camera, { onMove, onTap, onRead, glides: () => glides })
 })
 
 afterEach(() => {
@@ -164,6 +165,20 @@ describe('a hand', () => {
     tell('pointerup', at(302, 201), 32)
     expect(onTap).toHaveBeenCalledExactlyOnceWith({ x: 302, y: 201 })
     expect(seoul().x).toBeCloseTo(500)
+  })
+
+  it('reads a place once when it is pressed twice, to come closer', () => {
+    const press = (x: number, y: number, ms: number) => {
+      tell('pointerdown', at(x, y), ms)
+      tell('pointerup', at(x, y), ms + 50)
+    }
+    press(300, 200, 1000)
+    press(303, 201, 1300)
+    expect(onTap).toHaveBeenCalledOnce()
+    // Another spot, and the first one again a while later.
+    press(330, 200, 1500)
+    press(330, 200, 2500)
+    expect(onTap).toHaveBeenCalledTimes(3)
   })
 
   it('may tremble more as a finger', () => {
@@ -365,7 +380,8 @@ describe('the keyboard', () => {
 
   it('reads the place in the middle with Enter', () => {
     tell('keydown', { key: 'Enter' })
-    expect(onTap).toHaveBeenCalledExactlyOnceWith({ x: 500, y: 250 })
+    expect(onRead).toHaveBeenCalledExactlyOnceWith({ x: 500, y: 250 })
+    expect(onTap).not.toHaveBeenCalled()
   })
 
   it('stops the map for that, and does not read on while the key is held', () => {
@@ -374,7 +390,7 @@ describe('the keyboard', () => {
     tell('keydown', { key: 'Enter' })
     expect(camera.step(0.05)).toBe(false)
     tell('keydown', { key: 'Enter', repeat: true })
-    expect(onTap).toHaveBeenCalledOnce()
+    expect(onRead).toHaveBeenCalledOnce()
   })
 
   it('leaves the other keys alone, and those that the browser zooms with', () => {

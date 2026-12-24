@@ -182,7 +182,7 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
 
   return (
     <section className="nx-wrap nx-section" data-waiting={band === 'loading' || undefined}>
-      <div className="nx-scale-head">
+      <div className="nx-section-head">
         <h2>{t('Every value on one scale', '모든 값을 한 눈금에')}</h2>
         <p className="nx-lead">{t(...aboutModels(said, city))}</p>
       </div>

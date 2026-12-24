@@ -135,6 +135,9 @@ export const OFF_SCALE: Both = [
   '모델 분석 값이 눈금 맨 위를 넘었습니다. 나가기 전에 가까운 곳의 측정값을 확인하세요.',
 ]
 
+/** The same where there is only room for a number. */
+export const OFF: Both = ['off the scale', '눈금 밖']
+
 /** Said of a value that is too old to act on. */
 export const OLD: Both = [
   'This value is old. The air may be different now.',

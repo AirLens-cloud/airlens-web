@@ -1,15 +1,4 @@
 /* Every value on one scale. It ends at --top, and a thing on it stands at --at (µg/m³). */
-.nx-scale-head {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 20px clamp(32px, 6vw, 96px);
-  align-items: end;
-}
-
-.nx-scale-head .nx-lead {
-  margin: 0;
-}
-
 .nx-scale {
   --top: 60;
   --label: 250px;
@@ -210,10 +199,6 @@
 }
 
 @media (max-width: 768px) {
-  .nx-scale-head {
-    grid-template-columns: 1fr;
-  }
-
   .nx-scale {
     --label: 0px;
     --row: 88px;
