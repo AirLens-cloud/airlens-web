@@ -238,6 +238,33 @@ describe('Scale', () => {
     ])
   })
 
+  it('shows no value before all are here, or a late one would move the others', async () => {
+    const unsettled = () => document.querySelector('.nx-scale')!.hasAttribute('data-unsettled')
+    let readings = (_: Response) => {}
+    let ranges = (_: ForecastBandResult) => {}
+    await open({
+      readings: () => new Promise((resolve) => (readings = resolve)),
+      ranges: () => new Promise((resolve) => (ranges = resolve)),
+    })
+    expect(unsettled()).toBe(true)
+    await act(async () => readings(stations(90)))
+    expect(unsettled()).toBe(true)
+    await act(async () => ranges(band()))
+    expect(unsettled()).toBe(false)
+    cleanup()
+
+    await open({ readings: NEVER })
+    expect(unsettled()).toBe(true)
+    cleanup()
+
+    // What could not be loaded is not waited for.
+    await open({
+      readings: () => new Response(null, { status: 500 }),
+      ranges: async () => ({ ok: false }),
+    })
+    expect(unsettled()).toBe(false)
+  })
+
   it('leaves out a line that would stand at the very end', async () => {
     // The scale ends at 76: a line at 75 would have no room for its number.
     await open({ readings: () => stations(53.2) })

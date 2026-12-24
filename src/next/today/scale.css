@@ -9,6 +9,11 @@
   padding-block: 32px;
 }
 
+/* It is not clear yet where anything stands. */
+.nx-scale[data-unsettled] :is(.nx-scale-levels, dd) {
+  visibility: hidden;
+}
+
 /* A line where each level begins, its name above and where it ends below. */
 .nx-scale-levels {
   position: absolute;

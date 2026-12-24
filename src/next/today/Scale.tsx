@@ -154,6 +154,9 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
     writeAge(now - Date.parse(band.generated_at), lang)
   const tested = ranges.every(({ hits }) => hits !== null)
   const hits = Math.min(...ranges.map((range) => range.hits ?? 0))
+  // The highest of them all sets where the scale ends, so one that comes late can move
+  // every other. None is shown before all are here.
+  const unsettled = readings === 'loading' || band === 'loading'
 
   const highest = Math.max(
     0,
@@ -186,7 +189,11 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
         <h2>{t('Every value on one scale', '모든 값을 한 눈금에')}</h2>
         <p className="nx-lead">{t(...aboutModels(said, city))}</p>
       </div>
-      <div className="nx-scale" style={{ '--top': top } as CSSProperties}>
+      <div
+        className="nx-scale"
+        data-unsettled={unsettled || undefined}
+        style={{ '--top': top } as CSSProperties}
+      >
         <div className="nx-scale-levels" aria-hidden="true">
           {levels.map(({ level, from, end }, i) => (
             <div
