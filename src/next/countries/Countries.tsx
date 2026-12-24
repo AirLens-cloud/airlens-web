@@ -165,8 +165,8 @@ export default function Countries() {
           </a>
           <p>
             {t(
-              `Yearly averages are estimates from satellites and models, adjusted to ground stations in ${record.adjusted} countries. They are not measurements (WashU ACAG).`,
-              `연평균은 위성과 모델로 추정하고 ${record.adjusted}개국은 지상 관측에 맞춘 값이며, 측정값이 아닙니다(WashU ACAG).`,
+              `Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in ${record.adjusted} countries, not measurements (WashU ACAG).`,
+              `연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 ${record.adjusted}개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG).`,
             )}{' '}
             <Credit picture="hills" />
           </p>

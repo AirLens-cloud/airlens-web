@@ -33,6 +33,7 @@ export const writeAverage = (pm25: number): string =>
 /** The one in the middle: a few that are far out do not move it. */
 const middle = (years: number[]) => years.sort((a, b) => a - b)[years.length >> 1]
 
+/** That it failed is kept as long as the page: the button under the message loads it again. */
 export async function fetchRecord(): Promise<CountryRecord | 'failed'> {
   try {
     const all = await fetchAllCountrySeries()

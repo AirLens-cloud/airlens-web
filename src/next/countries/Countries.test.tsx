@@ -210,7 +210,7 @@ it('says of the open one how it compares, and leads on to its own page', async (
   expect(notes()).toEqual([
     '5.2 times the WHO guideline 5th of 6, clearest first',
     'South Korea since 2022',
-    'Yearly averages are estimates from satellites and models, adjusted to ground stations in 3 countries. They are not measurements (WashU ACAG). AI-made scene, not a real place.',
+    'Yearly averages are weighted by where people live. They are estimates from satellites and models, adjusted to ground stations in 3 countries, not measurements (WashU ACAG). AI-made scene, not a real place.',
   ])
   expect(screen.getByRole('link', { name: 'South Korea since 2022' }).getAttribute('href')).toBe('/country/KR')
   expect(slider().getAttribute('aria-valuetext')).toBe(
@@ -221,7 +221,7 @@ it('says of the open one how it compares, and leads on to its own page', async (
   expect(notes()).toEqual([
     'WHO 권고의 5.2배 맑은 순서로 6곳 중 5번째',
     '대한민국의 2년',
-    '연평균은 위성과 모델로 추정하고 3개국은 지상 관측에 맞춘 값이며, 측정값이 아닙니다(WashU ACAG). AI로 만든 장면이며 실제 장소가 아닙니다.',
+    '연평균은 사람이 많이 사는 곳에 무게를 둔 값입니다. 위성과 모델로 추정하고 3개국은 지상 관측에 맞췄으며, 측정값이 아닙니다(WashU ACAG). AI로 만든 장면이며 실제 장소가 아닙니다.',
   ])
 })
 
