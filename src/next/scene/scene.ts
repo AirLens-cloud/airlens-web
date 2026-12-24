@@ -64,7 +64,11 @@ export function startScene(
   const pictures = new Map<PictureName, HTMLImageElement[] | null>()
   const words = new Map<string, boolean>()
   const drawn = document.createElement('canvas')
-  const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
+  const shown: { picture: PictureName | null; word: string; clock: boolean } = {
+    picture: null,
+    word: '',
+    clock: false,
+  }
   /** The picture that has its even light. */
   let evened: PictureName | null = null
   const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
@@ -129,7 +133,7 @@ export function startScene(
       ].map((value) => value * scale)
     const { set } = painter!
     const { cut, hazes } = state
-    const { light, sun, sunk } = state.moment
+    const { light, sun, sunk, square = 0 } = state.moment
     const [left, top, width, height] = wordFrame
     set('uSize', canvas.width, canvas.height)
     set('uFrame', ...place(frame, 1))
@@ -138,21 +142,25 @@ export function startScene(
     set('uSunAt', PICTURES[state.picture!].sun)
     set('uPm25', hazes[0].value)
     set('uCover', state.cover.value)
-    set('uInk', state.ink.value)
+    // Without a word there is no picture of one either.
+    set('uInk', state.word ? state.ink.value : 0)
     set('uTime', time)
     set('uSway', Math.sin(time * 0.42))
-    set('uLight', cut ? 1 : light)
+    // The reader's place says how much of the light of each slice there is.
+    set('uLight', cut && !state.view!.moment ? 1 : light)
     set('uSun', sun)
     set('uCut', cut ? 1 : 0)
     set('uEvened', cut?.even ? 1 : 0)
+    set('uSquare', square * scale)
     if (cut) {
+      const { slices } = cut
       const across = new Float32Array(canvas.width * 2)
       for (let x = 0, i = 0; x < canvas.width; x++) {
         // One that never was on the page has no edge, and none begins there. The page may
         // also still have more of them.
-        while (i + 1 < cut.slices.length && edges[i + 1] * scale <= x + 0.5) i++
+        while (i + 1 < slices.length && edges[i + 1] * scale <= x + 0.5) i++
         across[x * 2] = hazes[i].value
-        across[x * 2 + 1] = cut.slices[i].sun
+        across[x * 2 + 1] = slices[i].sun
       }
       painter!.fill('uAcross', canvas.width, across, 'pairs')
     }
@@ -201,7 +209,9 @@ export function startScene(
     if (next) painter!.load('uPicture', next)
     const refit = !fits || shown.picture !== state.picture
     if (refit) fit()
-    if (state.word && (refit || shown.word !== state.word)) write()
+    // The name has less room than the clock, which can be the same number.
+    const clock = state.moment.clock !== null
+    if (state.word && (refit || shown.word !== state.word || shown.clock !== clock)) write()
     paint()
     if (!shown.picture) {
       if (!playing) canvas.style.animation = 'none'
@@ -209,6 +219,7 @@ export function startScene(
     }
     shown.picture = state.picture
     shown.word = state.word
+    shown.clock = clock
     return moving ? 'moving' : playing ? 'drifting' : 'still'
   }
 

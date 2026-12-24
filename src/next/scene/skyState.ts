@@ -18,6 +18,7 @@ export interface View {
 export interface Cut {
   /** What these are slices of: those of something else come in under the cover. */
   of: string
+  /** Read before every frame: they may go by where the reader is. */
   slices: { pm25: number; sun: number }[]
   /** They are to be compared by their haze: the picture gets the same light all across. */
   even?: boolean
@@ -25,7 +26,7 @@ export interface Cut {
   edges: () => number[]
 }
 
-/** An hour of the day ahead, as far as the reader has scrolled to it. */
+/** What the sky shows as far as the reader has scrolled: an hour of the day ahead, a step. */
 export interface Moment {
   /** From 0, the picture as it was taken, to 1, the light and the air of the hour. */
   light: number
@@ -36,6 +37,8 @@ export interface Moment {
   clock: string | null
   /** How far the word has sunk behind the hills, 0 to 1. */
   sunk: number
+  /** The side of the squares of one colour that the picture is seen in (CSS pixels), or 0. */
+  square?: number
 }
 
 const NOW: Moment = { light: 0, sun: 90, pm25: 0, clock: null, sunk: 0 }
@@ -58,6 +61,7 @@ const CLEAR = 2
 export class SkyState {
   view: View | null = null
   picture: PictureName | null = null
+  /** What stands behind the hills now: the clock of the moment, or else the name. */
   word = ''
   moment = NOW
   cut: Cut | undefined
@@ -103,9 +107,13 @@ export class SkyState {
         if (cover.value > COVERED) haze.value = value // nobody sees it move
       })
     }
-    const scrolled = moment.light !== last.light || moment.sunk !== last.sunk || moment.sun !== last.sun
-    // The haze keeps up with a reader who scrolls from hour to hour.
-    const drawn = hazes.map((haze) => haze.step(dt * (1 + moment.light)))
+    const scrolled = (['light', 'sun', 'sunk', 'square'] as const).some(
+      (part) => moment[part] !== last[part],
+    )
+    // The haze keeps up with a reader who scrolls from hour to hour, and with one who tries a
+    // number, which stands there as a clock does.
+    const hurry = moment.clock === null ? moment.light : 1
+    const drawn = hazes.map((haze) => haze.step(dt * (1 + hurry)))
     return [...drawn, cover.step(dt), ink.step(dt), scrolled].includes(true)
   }
 }

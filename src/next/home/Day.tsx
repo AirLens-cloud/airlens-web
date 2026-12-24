@@ -3,6 +3,7 @@ import { HOUR_MS, LEVEL_NAMES, writeDoubt, writeValue } from '../lib/air'
 import type { DayAhead } from '../lib/dayAhead'
 import { partAt, useDrag } from '../lib/drag'
 import { useT } from '../lib/lang'
+import { onMove } from '../lib/onMove'
 import { hourAt, screensFor, scrollToHour } from './dayScroll'
 import './day.css'
 
@@ -12,16 +13,6 @@ const FULL_BAR = 20
 interface DayProps {
   ahead: DayAhead
   section: RefObject<HTMLElement | null>
-}
-
-/** A turned phone or a resized window moves the hours too: they are measured in screens. */
-function onMove(tell: () => void) {
-  window.addEventListener('scroll', tell, { passive: true })
-  window.addEventListener('resize', tell)
-  return () => {
-    window.removeEventListener('scroll', tell)
-    window.removeEventListener('resize', tell)
-  }
 }
 
 /** The day ahead, hour by hour: scroll through it, or drag along its bars. */

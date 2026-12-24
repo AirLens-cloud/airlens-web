@@ -442,9 +442,11 @@ main:has(.nx-wait) + .nx-foot {
    would cut the hills in two, and is dense enough where the text begins. */
 .nx-shade {
   --tint: var(--nx-shade);
+  --way: to bottom;
 
   padding-top: var(--fade);
   background: linear-gradient(
+    var(--way),
     rgb(var(--tint) / 0),
     rgb(var(--tint) / 0.06) calc(var(--fade) * 0.2),
     rgb(var(--tint) / 0.21) calc(var(--fade) * 0.4),

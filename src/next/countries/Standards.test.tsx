@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AnnualPm25Standard } from '../../content/annualPm25Standards'
 import { useLang } from '../lib/lang'
-import { HILLS_KM, lightLeft } from '../scene/haze'
+import { veilOf } from '../scene/haze'
 import { writeAverage } from './record'
 import Standards from './Standards'
 import { marksOf, type Year } from './years'
@@ -60,7 +60,7 @@ it('has the same view under each value, from the clearest to the haziest', () =>
   expect(stills.map((still) => still.getAttribute('loading'))).toEqual(['lazy', 'lazy', 'lazy'])
   const veils = [...document.querySelectorAll<HTMLElement>('.nx-sky-veil')]
   expect(veils.map((veil) => Number(veil.style.opacity))).toEqual(
-    [5, 13.2, 15].map((pm25) => 1 - lightLeft(pm25, HILLS_KM)),
+    [5, 13.2, 15].map(veilOf),
   )
   korean()
   expect(views()).toEqual([

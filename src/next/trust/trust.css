@@ -310,15 +310,17 @@
   font-size: var(--nx-fs-label);
 }
 
+@media (max-width: 1280px) {
+  /* What the values mean has a line of its own, however long the name on the button beside it. */
+  .nx-pairs .nx-compare-notes b {
+    display: block;
+  }
+}
+
 @media (max-width: 1024px) {
   /* A long name takes a second line. */
   .nx-pairs .nx-slices-room {
     height: calc(44px + 1.35 * var(--nx-fs-answer) + var(--nx-fs-small) + 0.9 * var(--number));
-  }
-
-  /* What the values mean has a line of its own, however long the name on the button beside it. */
-  .nx-pairs .nx-compare-notes b {
-    display: block;
   }
 }
 

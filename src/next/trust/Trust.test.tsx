@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
@@ -6,13 +6,14 @@ import type { ForecastPayload } from '../../types/forecast'
 import { useAnalysis, type Frame } from '../lib/analysis'
 import { useForecast } from '../lib/forecast'
 import { useLang } from '../lib/lang'
+import { veilOf } from '../scene/haze'
 import type Sky from '../scene/Sky'
 import Trust from './Trust'
 
 vi.mock(import('../lib/analysis'), async (load) => ({ ...(await load()), useAnalysis: vi.fn() }))
 vi.mock(import('../lib/forecast'), async (load) => ({ ...(await load()), useForecast: vi.fn() }))
-/** The table of what there is to know, which has tests of its own. */
-vi.mock('./Sources', () => ({ default: () => <i id="sources" /> }))
+/** What comes after the values, which has tests of its own. */
+vi.mock('./Below', () => ({ default: () => <i id="below" /> }))
 
 /** What the picture was last told. */
 let sky: ComponentProps<typeof Sky>
@@ -127,6 +128,11 @@ it('cuts the view into the cities, from the closest to the furthest apart, each 
   // They are to be compared by their haze, whatever the sun does there.
   expect(sky.cut!.even).toBe(true)
   expect(new Set(sky.cut!.slices.map(({ sun }) => sun)).size).toBe(1)
+  // So has each half, for a picture without a canvas.
+  const halves = [...document.querySelectorAll<HTMLElement>('.nx-slices-row .nx-part')]
+  expect(halves.map((half) => Number(half.style.getPropertyValue('--haze')))).toEqual(
+    sky.cut!.slices.map(({ pm25 }) => expect.closeTo(veilOf(pm25))),
+  )
   expect(sky.word).toBe('Same air')
   expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
     'One view cut into 4 cities, each split between two models. Toward the right the two halves differ more.',
@@ -261,7 +267,7 @@ describe('the city that is open first', () => {
     expect(says()[0]).toBe('Jeju PM2.5, µg/m³')
   })
 
-  it('is none while it is not known where they are: it would soon change', () => {
+  it('is none while it is not known where they are: it would soon change', async () => {
     open({ place: 'loading' })
     expect(find('.nx-slices-text')).toBeNull()
     expect(sky.pm25).toBeNull()
@@ -271,11 +277,12 @@ describe('the city that is open first', () => {
     expect(title()).toBe('Two models agree in 2 of 4 cities')
     // Nor is there anything below that would be pushed down.
     expect(find('.nx-wait')).not.toBeNull()
-    expect(document.getElementById('sources')).toBeNull()
+    expect(document.getElementById('below')).toBeNull()
     korean()
     expect(screen.getByRole('status').textContent).toBe('지금 계신 곳을 알아보는 중입니다…')
     act(() => useLocationChoiceStore.setState({ choice: BUSAN }))
     expect(says()[0]).toBe('부산 PM2.5, µg/m³')
+    await waitFor(() => expect(document.getElementById('below')).not.toBeNull())
     expect(find('.nx-wait')).toBeNull()
   })
 
@@ -344,7 +351,7 @@ describe('while there are no two values', () => {
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe(cover)
     expect(find('.nx-wait')).not.toBeNull()
     expect(find('.nx-compare-notes')).toBeNull()
-    expect(document.getElementById('sources')).toBeNull()
+    expect(document.getElementById('below')).toBeNull()
     korean()
     expect(title()).toBe('두 모델은 얼마나 맞아떨어질까요?')
     expect(screen.getByRole('status').textContent).toBe('값을 불러오는 중입니다…')
@@ -355,14 +362,13 @@ describe('while there are no two values', () => {
   it.each([
     ['the analysis failed', { values: 'failed', said: 'loading' }],
     ['the forecast failed', { values: 'loading', said: 'failed' }],
-  ] as const)('says so once %s, and has the rest all the same', (_, given) => {
+  ] as const)('says so once %s, and has the rest all the same', async (_, given) => {
     open(given)
     expect(screen.getByRole('alert').textContent).toContain('We could not load the two models.')
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
     expect(title()).toBe('How far do two models agree?')
+    await waitFor(() => expect(document.getElementById('below')).not.toBeNull())
     expect(find('.nx-wait')).toBeNull()
-    expect(document.getElementById('sources')).not.toBeNull()
-    expect(document.getElementById('api')).not.toBeNull()
     korean()
     expect(screen.getByRole('alert').textContent).toContain('두 모델의 값을 불러오지 못했습니다.')
   })
@@ -387,19 +393,4 @@ describe('while there are no two values', () => {
     open({ values: { ...analysis(AIR), ms: ago(47) }, said: { ...forecast(AIR), generated_at: written(47) } })
     expect(title()).toBe('Two models agree in 2 of 4 cities')
   })
-})
-
-it('tells what the API has, and leads on', () => {
-  open()
-  expect([...document.querySelectorAll('#api dt')].map((path) => path.textContent)).toEqual([
-    '/v1/grid/latest',
-    '/v1/predictions/cities',
-    '/v1/stations',
-    '/mcp',
-  ])
-  const to = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
-  expect(to('Open the API spec')).toBe('https://api.airlens.cloud/v1/openapi.json')
-  expect(to('How a number becomes a view')).toBe('/methodology')
-  expect(to('The models we run')).toBe('/legal/model-card')
-  expect(to('Privacy')).toBe('/legal/privacy')
 })

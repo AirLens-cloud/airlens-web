@@ -67,17 +67,18 @@ const veil = () => document.querySelector<HTMLElement>('.nx-sky-veil')!
 interface StageProps {
   pm25: number | null
   picture?: PictureName
+  word?: string
   moment?: () => Moment | null
   cut?: Cut
 }
 
-function Stage({ pm25, picture = 'hills', moment, cut }: StageProps) {
+function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut }: StageProps) {
   const text = useRef<HTMLDivElement>(null)
   return (
     <>
       <Sky
         picture={picture}
-        word="Seoul"
+        word={word}
         pm25={pm25}
         moment={moment}
         cut={cut}
@@ -282,6 +283,22 @@ describe('Sky with graphics', () => {
     expect(canvas()).not.toBeNull()
     expect(veil().dataset.covered).toBe('true')
     expect(veil().style.opacity).toBe('1')
+  })
+
+  it('leaves the haze of the parts of a view to the canvas', async () => {
+    // Where sky.css has each part lay its own over the still.
+    const bare = () => document.querySelector('.nx-sky:not(:has([data-covered]))')
+    const { unmount } = render(<Stage pm25={40} />)
+    fireEvent.load(still())
+    expect(bare()).not.toBeNull()
+    unmount()
+    fakeGraphics()
+    render(<Stage pm25={40} />)
+    fireEvent.load(still())
+    expect(bare()).toBeNull()
+    await pass(10)
+    expect(canvas()).not.toBeNull()
+    expect(bare()).toBeNull()
   })
 
   it('loads picture and letters once, however often the view changes meanwhile', async () => {
@@ -660,6 +677,29 @@ describe('Sky over the day ahead', () => {
     expect(pen.fillText.mock.lastCall![0]).toBe('Seoul')
   })
 
+  it('has a clock behind the hills also where there is no name', async () => {
+    const { given, pen } = fakeGraphics()
+    render(<Stage pm25={0} word="" moment={follow} />)
+    await pass(1)
+    expect(given.uInk).toBe(0)
+    scroll({ clock: '82' })
+    await pass(0.1)
+    expect(given.uInk).toBe(1)
+    expect(pen.fillText.mock.lastCall![0]).toBe('82')
+  })
+
+  it('has as much of the light of each slice, and is in squares as wide, as the reader’s place says', async () => {
+    vi.stubGlobal('devicePixelRatio', 1.5)
+    const { given } = fakeGraphics()
+    const slices = [{ pm25: 10, sun: 30 }]
+    render(<Stage pm25={40} moment={follow} cut={{ of: 'steps', slices, edges: () => [0] }} />)
+    await pass(1)
+    expect(given).toMatchObject({ uCut: 1, uLight: 0, uSquare: 0 })
+    scroll({ light: 0.4, square: 100 })
+    await pass(0.1)
+    expect(given).toMatchObject({ uCut: 1, uLight: 0.4, uSquare: 150 })
+  })
+
   it('does not draw for a reader who scrolls where there is no day ahead', async () => {
     const { drawArrays } = fakeGraphics()
     render(<Stage pm25={40} />)
@@ -680,6 +720,35 @@ describe('Sky over the day ahead', () => {
     scroll({})
     await pass(1)
     expect(document.fonts.load).toHaveBeenCalledOnce()
+  })
+
+  it('has nothing in ink where there is no word', async () => {
+    const { given } = fakeGraphics()
+    render(<Stage word="" pm25={40} moment={follow} />)
+    await pass(1)
+    expect(given).toMatchObject({ uPm25: 40, uInk: 0 })
+  })
+
+  it('gives a number the place of the time when it comes up as that, though it is the same', async () => {
+    const { frames } = fakeGraphics()
+    vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 1600,
+      height: 900,
+    } as DOMRect)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1400)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(505)
+    render(<Stage word="16" pm25={40} moment={follow} />)
+    await pass(1)
+    expect(frames.uWordFrame[2]).toBe(0)
+    scroll({ clock: '16' })
+    await pass(0.1)
+    expect(frames.uWordFrame[2]).toBeGreaterThan(1200)
+    // And back, or it would stand on the question.
+    scroll(null)
+    await pass(0.1)
+    expect(frames.uWordFrame[2]).toBe(0)
   })
 
   it('writes the time as large as the sky allows, however long the question above it', async () => {

@@ -24,6 +24,7 @@ uniform float uRidge, uSunAt;          // the skyline, 0 to 1 down the picture, 
 uniform float uPm25, uTime, uSway, uInk, uCover;
 uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
 uniform float uCut, uEvened;           // 1 for a view cut into slices, and for one in an even light
+uniform float uSquare;                 // the side of the squares of one colour it is seen in, or 0
 uniform highp sampler2D uAcross;       // of a cut view: the PM2.5 and the sun of every column of pixels
 uniform sampler2D uEven;               // half of what brings each part of the picture to an even light
 
@@ -61,6 +62,16 @@ float km(float depth) {
   return (exp(depth * log(101.)) - 1.) * .2;
 }
 
+// The colour of a square around a point: the mean of 16 places in it.
+vec3 meanAround(vec2 at) {
+  vec3 sum = vec3(0);
+  for (int i = 0; i < 16; i++) {
+    vec2 step = (vec2(i % 4, i / 4) - 1.5) * .25;
+    sum += texture(uPicture, at + step * uSquare / uFrame.zw).rgb;
+  }
+  return sum / 16.;
+}
+
 // Lit windows, in three sizes so that no grid shows.
 vec3 windows(vec2 at) {
   vec3 sum = vec3(0);
@@ -80,9 +91,11 @@ vec3 windows(vec2 at) {
 
 void main() {
   vec2 px = uv * uSize;
+  if (uSquare > 0.) px = (floor(px / uSquare) + .5) * uSquare;
   float pm25 = uPm25, height = uSun;
   if (uCut > 0.) {
-    vec2 slice = texelFetch(uAcross, ivec2(px.x, 0), 0).rg;
+    // On the edge of the view a square may just begin: its middle is beyond the last column.
+    vec2 slice = texelFetch(uAcross, ivec2(min(px.x, uSize.x - 1.), 0), 0).rg;
     pm25 = slice.x;
     height = slice.y;
   }
@@ -95,7 +108,7 @@ void main() {
     at.x = straight + uSway * .003 / (km(texture(uDepth, at).r) + .35);
   }
 
-  vec3 seen = texture(uPicture, at).rgb;
+  vec3 seen = uSquare > 0. ? meanAround(at) : texture(uPicture, at).rgb;
   vec4 depth = texture(uDepth, at);
   float sky = depth.g;
   float far = km(depth.r);

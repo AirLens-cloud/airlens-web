@@ -15,4 +15,5 @@ export const LATER: Partial<
   countries: () => import('./countries/Countries'),
   country: () => import('./countries/Country'),
   trust: () => import('./trust/Trust'),
+  methods: () => import('./methods/Methods'),
 }
