@@ -1,0 +1,89 @@
+/** The times that the map can show, and which of them it does. */
+import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { HF_LIVE_BASE } from '../../lib/config/dataSources'
+import { readFrames, type Frame } from '../lib/analysis'
+import { usePlaying } from '../lib/motion'
+
+/** The model from 18 hours before its newest analysis to 30 after it, every three hours. It is
+    made together with the file of `lib/analysis`. */
+const SOURCE = `${HF_LIVE_BASE}/aq-data/timeline/pm25-pack.v1.ndjson`
+
+/** Close to a megabyte, for what the map can do without at first. */
+export const loadHours = () =>
+  readFrames(SOURCE, { priority: 'low', signal: AbortSignal.timeout(60_000) })
+
+/** While they go by, how long each of them stays, and how long the last one (ms). */
+const STAY = 620
+const LAST_STAY = 1700
+
+/**
+ * Starts with the newest analysis, which the other screens show too. They go by only once the
+ * reader asks for it, and no longer than `map` can be seen.
+ */
+export function useHours<None extends string>(
+  loaded: Frame | None,
+  others: Frame[] | string,
+  map: RefObject<Element | null>,
+) {
+  const playing = usePlaying()
+  const [picked, pick] = useState<Frame | null>(null)
+  const [running, run] = useState(false)
+
+  // The header's button stops them too. After that they go by when they are asked to again.
+  const [could, setCould] = useState(playing)
+  if (could !== playing) {
+    setCould(playing)
+    if (!playing) run(false)
+  }
+
+  const { hours, newest } = useMemo(() => {
+    if (typeof loaded === 'string') return { hours: [], newest: loaded }
+    const rest = typeof others === 'string' ? [] : others.filter(({ ms }) => ms !== loaded.ms)
+    const hours = [...rest, loaded].sort((a, b) => a.ms - b.ms)
+    // Where no other could be loaded, it is the copy that came with the site: that can be days
+    // older than all of these.
+    const instead = hours.findLast(({ lead }) => lead === 0)!
+    return hours[0] === loaded && instead !== loaded
+      ? { hours: hours.slice(1), newest: instead }
+      : { hours, newest: loaded }
+  }, [loaded, others])
+  const at = hours.findIndex((hour) => hour === (picked ?? newest))
+  const last = at === hours.length - 1
+  const next = hours[last ? 0 : at + 1]
+
+  useEffect(() => {
+    if (!running) return
+    const timer = setTimeout(() => pick(next), last ? LAST_STAY : STAY)
+    return () => clearTimeout(timer)
+  }, [running, next, last])
+
+  useEffect(() => {
+    if (!running) return
+    const stop = () => run(false)
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries[entries.length - 1].isIntersecting) stop()
+    })
+    observer.observe(map.current!)
+    document.addEventListener('visibilitychange', stop)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', stop)
+    }
+  }, [running, map])
+
+  return {
+    hours,
+    newest,
+    at,
+    running,
+    pick(at: number) {
+      run(false)
+      pick(hours[at])
+    },
+    toggle() {
+      run(!running)
+      // At once, or the press would seem to have done nothing.
+      if (!running) pick(next)
+    },
+  }
+}

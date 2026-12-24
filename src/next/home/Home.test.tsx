@@ -37,6 +37,7 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 /** The same value everywhere. */
 const analysis = (pm25: number, age = 5): Frame => ({
   ms: Date.now() - age * 3_600_000,
+  lead: 0,
   south: -90,
   west: -180,
   size: 90,

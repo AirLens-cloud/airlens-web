@@ -1,0 +1,191 @@
+/* The times of the map: a button that lets them go by, and a bar for the value of each. */
+.nx-hours {
+  container-type: inline-size;
+  display: grid;
+  grid-template: '. when' auto 'play bars' auto / 48px minmax(0, 1fr);
+  gap: 8px 16px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.nx-hours-play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 48px;
+  height: 48px;
+  margin-top: 8px;
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+  transition: background 0.2s;
+}
+
+.nx-hours-play:hover {
+  background: var(--nx-ink-hover);
+}
+
+.nx-hours-play[aria-disabled='true'] {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.nx-hours-play svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--nx-on-shade);
+}
+
+.nx-hours-when {
+  grid-area: when;
+  display: grid;
+  grid-template: 'clock date ahead' / auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+/* A long name of a city stands in full above its value. */
+.nx-hours-date {
+  grid-area: date;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 490px) {
+  .nx-hours-when {
+    grid-template: 'clock ahead' auto 'date date' auto / 1fr auto;
+  }
+}
+
+.nx-hours-when b {
+  color: var(--nx-ink);
+  font-size: var(--nx-fs-body);
+  font-weight: 640;
+}
+
+.nx-hours-ahead {
+  grid-area: ahead;
+}
+
+.nx-hours-ahead::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: var(--nx-r-bar) var(--nx-r-bar) 0 0;
+  background: repeating-linear-gradient(135deg, currentcolor 0 2px, transparent 2px 4px);
+}
+
+.nx-hours-bars {
+  container-type: inline-size;
+  grid-area: bars;
+  position: relative;
+  display: flex;
+  gap: 4px;
+  height: 64px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--nx-ink);
+}
+
+.nx-hours-bars:has(input) {
+  cursor: ew-resize;
+  touch-action: pan-y pinch-zoom; /* sideways it is ours */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nx-hours-bars > p {
+  margin: auto;
+}
+
+.nx-hours-bars > span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.nx-hours-bars i {
+  width: 100%;
+  height: calc(var(--share) * 100%);
+  border-radius: var(--nx-r-bar) var(--nx-r-bar) 0 0;
+  background: var(--level);
+}
+
+.nx-hours-bars [data-ahead] i {
+  background: repeating-linear-gradient(135deg, var(--level) 0 2px, transparent 2px 4px);
+}
+
+/* The handle of the time that is open. */
+.nx-hours-bars [data-open]::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--nx-card);
+  border-radius: var(--nx-r-pill);
+  background: var(--nx-ink);
+}
+
+.nx-hours-bars small {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  font-size: inherit;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.nx-hours-bars [data-open] small {
+  color: var(--nx-ink);
+  font-weight: 640;
+}
+
+/* With their days they would touch each other. The open one has its date above. */
+@container (max-width: 340px) {
+  .nx-hours-bars small > span {
+    display: none;
+  }
+}
+
+/* For the keyboard and screen readers. A finger or a mouse is on the bars. */
+.nx-hours-bars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nx-hours-bars:has(:focus-visible) {
+  outline: 3px solid var(--nx-gold);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--nx-card), 0 0 0 9px var(--nx-ink);
+}
+
+@media (max-width: 768px) {
+  /* All of the width goes to the bars: that is little enough for a finger. */
+  .nx-hours {
+    grid-template: 'play when' auto 'bars bars' auto / 48px minmax(0, 1fr);
+  }
+
+  .nx-hours-play {
+    margin-top: 0;
+  }
+
+  .nx-hours-when {
+    align-self: center;
+  }
+
+  .nx-hours-bars {
+    gap: 2px;
+    height: 56px;
+  }
+}

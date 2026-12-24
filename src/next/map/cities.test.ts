@@ -19,9 +19,10 @@ it('puts the largest cities first, and the others by the alphabet', async () => 
     })),
   )
   const { result } = renderHook(useCities)
-  expect(result.current).toEqual([])
+  // Not none: that would be known.
+  expect(result.current).toBeNull()
   await waitFor(() =>
-    expect(result.current.map(({ name }) => name)).toEqual([
+    expect(result.current?.map(({ name }) => name)).toEqual([
       'Tokyo',
       'Seoul',
       'Andorra la Vella',
@@ -51,6 +52,5 @@ it('knows the one that the reader is in', () => {
 it('has none where they do not come', async () => {
   vi.mocked(loadCityCatalog).mockRejectedValue(new Error('gone'))
   const { result } = renderHook(useCities)
-  await Promise.resolve()
-  expect(result.current).toEqual([])
+  await waitFor(() => expect(result.current).toEqual([]))
 })

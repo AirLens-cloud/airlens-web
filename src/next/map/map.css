@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   height: 100svh;
-  min-height: 680px;
+  min-height: 780px; /* the panel takes 330 of it */
   padding-top: var(--nx-bar-room);
 }
 
@@ -43,16 +43,17 @@
   display: block;
 }
 
-.nx-map-head .nx-map-said {
+/* Keeps the room for the longest that it can say: nothing around it moves. */
+.nx-map .nx-map-steady {
   display: grid;
 }
 
-.nx-map-said > span,
-.nx-map-said::after {
+.nx-map-steady > span,
+.nx-map-steady::after {
   grid-area: 1 / 1;
 }
 
-.nx-map-said::after {
+.nx-map-steady::after {
   content: attr(data-longest);
   visibility: hidden;
 }
@@ -199,12 +200,23 @@
   pointer-events: auto;
 }
 
-.nx-map-zoom {
+.nx-map-tools {
+  position: relative;
   display: flex;
   justify-self: end;
-  border-radius: var(--nx-r-pill);
+  gap: 12px;
+}
+
+.nx-map-zoom,
+.nx-map-fires,
+.nx-map-note:not(:empty) {
   background: var(--nx-card);
   box-shadow: var(--nx-shadow);
+}
+
+.nx-map-zoom {
+  display: flex;
+  border-radius: var(--nx-r-pill);
 }
 
 .nx-map-zoom button {
@@ -228,43 +240,154 @@
   cursor: default;
 }
 
+/* Its dot is what a fire looks like on the map. */
+.nx-map-fires {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--nx-tap);
+  padding-inline: 16px 20px;
+  border-radius: var(--nx-r-pill);
+  font-size: var(--nx-fs-small);
+  font-weight: 560;
+}
+
+.nx-map-fires::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--nx-mark);
+  border-radius: var(--nx-r-pill);
+}
+
+.nx-map-fires[aria-pressed='true']::before {
+  background: var(--nx-mark);
+}
+
+.nx-map-fires[aria-disabled='true'] {
+  color: var(--nx-ink-soft);
+  cursor: default;
+}
+
+.nx-map-note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: min(360px, 100vw - 24px);
+  border-radius: var(--nx-r-item);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.45;
+}
+
+.nx-map-note:not(:empty) {
+  padding: 12px 16px;
+}
+
+/* The value, the hours, and below them the way to another place and what the haze is. */
 .nx-map-panel {
   display: grid;
-  grid-template-columns: 1fr minmax(320px, 0.56fr);
+  grid-template-columns: 1fr 1.2fr;
   align-items: center;
-  gap: 16px clamp(28px, 4vw, 64px);
-  padding: 16px 32px 20px;
+  gap: 12px 28px;
+  padding: 16px 24px 20px;
   border-radius: var(--nx-r-panel);
   background: var(--nx-card);
   box-shadow: var(--nx-shadow);
 }
 
-/* The way to another place, and what the haze stands for. */
+/* Without values there are no hours. */
+.nx-map-panel > .nx-lost {
+  grid-column: span 2;
+}
+
 .nx-map-side {
+  grid-column: 1 / -1;
   display: grid;
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 12px 28px;
+}
+
+/* Or all three side by side: the map needs the height. The first has room for the longest
+   name of a level in one line. */
+@media (min-width: 1024px) {
+  .nx-map {
+    min-height: 680px;
+  }
+
+  .nx-map-panel {
+    grid-template-columns: minmax(270px, 0.86fr) minmax(300px, 1.1fr) minmax(310px, 1fr);
+    column-gap: 20px;
+  }
+
+  .nx-map-side {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .nx-map-panel {
+    grid-template-columns: minmax(290px, 0.86fr) minmax(360px, 1.34fr) minmax(320px, 1fr);
+    column-gap: clamp(28px, 4vw, 64px);
+    padding-inline: 32px;
+  }
 }
 
 .nx-map-here {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0 28px;
+  gap: 0 16px;
   color: var(--nx-ink-soft);
   font-size: var(--nx-fs-small);
   line-height: 1.45;
 }
 
 .nx-map-here h2 {
-  grid-column: 1 / -1;
   color: var(--nx-ink);
   font-size: var(--nx-fs-small);
   line-height: 1.6;
   letter-spacing: -0.01em;
 }
 
-.nx-map-here .nx-value-number {
-  grid-row: 2 / span 3;
+.nx-map-here h2,
+.nx-map-about,
+.nx-map-links {
+  grid-column: 1 / -1;
+}
+
+/* It is as wide as its widest value of all the hours. */
+.nx-map-here .nx-value-number > span {
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+
+/* At most three lines, which are no higher than the number. */
+.nx-map-here .nx-level {
   align-self: center;
+  line-height: 1.2;
+}
+
+.nx-map-about {
+  margin-top: 4px;
+}
+
+/* Here it would take four lines beside the number at some hours. */
+@media (min-width: 1024px) {
+  .nx-map-here .nx-level {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .nx-map-here .nx-level {
+    grid-column: auto;
+    margin-top: 0;
+  }
 }
 
 /* Words in place of a level have no dot. */
@@ -325,25 +448,16 @@
     margin-top: -88px;
   }
 
-  .nx-map-panel {
+  .nx-map-panel,
+  .nx-map-side {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-map-panel {
     padding: 16px 20px 20px;
   }
 
-  .nx-map-here {
-    column-gap: 16px;
-  }
-
-  .nx-map-here .nx-value-number {
-    grid-row: 2;
-  }
-
-  .nx-map-here .nx-level {
-    align-self: center;
-  }
-
-  .nx-map-about,
-  .nx-map-links {
-    grid-column: 1 / -1;
+  .nx-map-panel > .nx-lost {
+    grid-column: auto;
   }
 }

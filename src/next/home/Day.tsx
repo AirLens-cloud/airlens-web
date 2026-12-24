@@ -1,7 +1,7 @@
-import { useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
+import { useSyncExternalStore, type RefObject } from 'react'
 import { HOUR_MS, LEVEL_NAMES, writeDoubt, writeValue } from '../lib/air'
 import type { DayAhead } from '../lib/dayAhead'
-import { useDrag } from '../lib/drag'
+import { partAt, useDrag } from '../lib/drag'
 import { useT } from '../lib/lang'
 import { hourAt, screensFor, scrollToHour } from './dayScroll'
 import './day.css'
@@ -39,12 +39,9 @@ export default function Day({ ahead: { city, hours, timeZone }, section }: DayPr
   const most = Math.max(FULL_BAR, ...hours.map((hour) => hour.pm25))
 
   const go = (hour: number) => scrollToHour(section.current!, last, hour)
-  const goTo = ({ clientX, currentTarget }: MouseEvent) => {
-    const { left, width } = currentTarget.getBoundingClientRect()
-    const hour = Math.floor(((clientX - left) / width) * hours.length)
-    go(Math.min(last, Math.max(0, hour)))
-  }
-  const drag = useDrag(goTo)
+  const drag = useDrag(({ clientX, currentTarget }) =>
+    go(partAt(currentTarget, clientX, hours.length)),
+  )
 
   return (
     <section

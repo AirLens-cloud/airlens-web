@@ -5,9 +5,11 @@ import { useAnalysis, type Frame, type Spot } from '../lib/analysis'
 import { useLang } from '../lib/lang'
 import { useMotion } from '../lib/motion'
 import { useCities } from './cities'
+import { loadFires } from './fires'
 import { startGround, type Ground } from './ground'
 import { loadLands, type Lands } from './lands'
 import type { Name } from './names'
+import { loadHours } from './useHours'
 import { loadWind, type Wind } from './wind'
 import WorldMap from './WorldMap'
 
@@ -18,6 +20,11 @@ vi.mock('../lib/analysis', async (load) => ({
 vi.mock('./ground', () => ({ startGround: vi.fn() }))
 vi.mock('./lands', () => ({ loadLands: vi.fn() }))
 vi.mock('./wind', () => ({ loadWind: vi.fn() }))
+vi.mock('./fires', () => ({ loadFires: vi.fn() }))
+vi.mock('./useHours', async (load) => ({
+  ...(await load<typeof import('./useHours')>()),
+  loadHours: vi.fn(),
+}))
 vi.mock('./cities', async (load) => ({
   ...(await load<typeof import('./cities')>()),
   useCities: vi.fn(),
@@ -45,16 +52,18 @@ const windOf = (hours: number): Wind => ({
 })
 
 /** 38 in Seoul, 12 in Tokyo, 3 everywhere else. */
-function analysis(seoul = 380, hours = 5): Frame {
+function analysis(seoul = 380, hours = 5, lead = 0): Frame {
   const tenths = new Int16Array(12).fill(30)
   tenths[7] = seoul
   tenths[4] = 120
-  return { ms: Date.now() - hours * 3_600_000, south: -90, west: -180, size: 90, columns: 4, tenths }
+  const ms = Date.now() - hours * 3_600_000
+  return { ms, lead, south: -90, west: -180, size: 90, columns: 4, tenths }
 }
 
 const ground = {
   show: vi.fn(),
   blow: vi.fn(),
+  burn: vi.fn(),
   name: vi.fn(),
   outline: vi.fn(),
   go: vi.fn(),
@@ -88,8 +97,12 @@ async function open(frame: Frame | 'loading' | 'failed', place = {}) {
   return view
 }
 
-/** The lines of the panel about the place. */
-const here = () => [...document.querySelector('.nx-map-here')!.children].map((e) => e.textContent)
+/** The lines of the panel about the place, without what only holds the room for others. */
+const here = () => {
+  const panel = document.querySelector('.nx-map-here')!.cloneNode(true) as Element
+  for (const hidden of panel.querySelectorAll('[aria-hidden]')) hidden.remove()
+  return [...panel.children].map((e) => e.textContent)
+}
 const world = () => screen.queryByRole('application')
 /** What is said of the map, without the keys that move it. */
 const map = () => world()?.getAttribute('aria-label')!.replace(/ (The arrow keys|화살표로) .*/, '')
@@ -101,6 +114,7 @@ beforeEach(() => {
   vi.mocked(startGround).mockReturnValue(ground)
   vi.mocked(loadLands).mockResolvedValue(LANDS)
   vi.mocked(loadWind).mockImplementation(NEVER)
+  vi.mocked(loadHours).mockImplementation(NEVER)
   vi.mocked(useCities).mockReturnValue(CITIES)
   useLang.setState({ lang: 'en' })
   useMotion.setState({ paused: false })
@@ -174,7 +188,8 @@ it('has a line for all of that while it loads, and asks for no picture', async (
   expect(panel).toBe(document.querySelector('.nx-map-panel'))
   // No name is written on the buttons, or on what tells of the haze.
   expect(others).toEqual([
-    document.querySelector('.nx-map-zoom'),
+    document.querySelector('.nx-map-tools'),
+    document.querySelector('.nx-map-note'),
     document.querySelector('.nx-map-frame .nx-legend'),
   ])
   expect(ground.show).toHaveBeenCalledWith(frame)
@@ -246,7 +261,7 @@ describe('the names on the map', () => {
 })
 
 it('does without the cities until they are in', async () => {
-  vi.mocked(useCities).mockReturnValue([])
+  vi.mocked(useCities).mockReturnValue(null)
   await open(analysis())
   expect(names()).toEqual(['Seoul 38 (here)'])
   expect(document.querySelector('.nx-clear')).toBeNull()
@@ -336,7 +351,7 @@ describe('the wind', () => {
     const wind = windOf(-6)
     vi.mocked(loadWind).mockResolvedValue(wind)
     const { unmount } = await open(analysis())
-    expect(ground.blow).toHaveBeenCalledExactlyOnceWith(wind)
+    expect(ground.blow).toHaveBeenLastCalledWith(wind)
     expect(head()).toContain('streaked by the wind')
     expect(moves()).toBe(true)
     expect(screen.getByText(/The streaks in the haze go with the wind/)).toBeDefined()
@@ -358,7 +373,7 @@ describe('the wind', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     prepare()
     await open(analysis())
-    expect(ground.blow).not.toHaveBeenCalled()
+    expect(ground.blow).not.toHaveBeenCalledWith(expect.anything())
     expect(head()).toContain('follows the PM2.5 value')
     expect(moves()).toBe(false)
     expect(screen.queryByText(/The streaks in the haze/)).toBeNull()
@@ -370,6 +385,171 @@ describe('the wind', () => {
     act(() => told().onPlain())
     expect(moves()).toBe(false)
   })
+})
+
+describe('the other hours', () => {
+  /** 21 in Seoul 27 hours after the analysis, and 5.4 a day before it. */
+  const LATER = () => analysis(210, 5 - 27, 27)
+  const BEFORE = () => analysis(54, 29)
+  const slider = () => screen.getByRole('slider', { name: 'Time on the map' })
+  const slide = (to: number) => act(async () => void fireEvent.change(slider(), { target: { value: to } }))
+  /** Whether a screen reader speaks of what changes in the panel. */
+  const speaks = () => document.querySelector('.nx-map-here')!.getAttribute('aria-live')
+  const lines = () => document.querySelector('.nx-hours')!.textContent
+
+  async function openAll() {
+    const [later, before, newest] = [LATER(), BEFORE(), analysis()]
+    vi.mocked(loadHours).mockResolvedValue([later, before])
+    const view = await open(newest)
+    await act(async () => told().onOpen())
+    return { ...view, later, before, newest }
+  }
+
+  it('are asked for once the ground is there', async () => {
+    await open(analysis())
+    expect(loadHours).not.toHaveBeenCalled()
+    expect(lines()).toContain('Loading the other hours…')
+    await act(async () => told().onOpen())
+    expect(loadHours).toHaveBeenCalledOnce()
+  })
+
+  it('change the map, its names and the panel, but not the list of the clearest', async () => {
+    const { later, before } = await openAll()
+    expect(ground.show).toHaveBeenCalledOnce()
+    await slide(2)
+    expect(ground.show).toHaveBeenLastCalledWith(later)
+    expect(names()[0]).toBe('Seoul 21 (here)')
+    expect(here()).toEqual([
+      'PM2.5 in Seoul',
+      '21 µg/m³',
+      'Moderate',
+      'Model forecast, from the analysis 5 hours ago. This model gives no range or quality score.',
+      'Today in Seoul',
+    ])
+    expect(screen.getByRole('link', { name: 'Seoul 38' })).toBeDefined()
+    await slide(0)
+    expect(ground.show).toHaveBeenLastCalledWith(before)
+    expect(here()[1]).toBe('5.4 µg/m³')
+    expect(here()[3]).toMatch(/^Model analysis, 29 hours ago\. This model/)
+    act(() => useLang.setState({ lang: 'ko' }))
+    await act(async () => void fireEvent.change(screen.getByRole('slider'), { target: { value: 2 } }))
+    expect(here()[3]).toBe(
+      '모델 예보, 5시간 전 분석에서 계산. 이 모델은 값의 범위나 품질 점수를 주지 않습니다.',
+    )
+  })
+
+  it('have the room for all that they say, and that from the beginning', async () => {
+    const longest = () => document.querySelector<HTMLElement>('.nx-map-about')!.dataset.longest
+    const words = /^Model forecast, from the analysis 12 hours ago\. This model/
+    await open('loading')
+    expect(longest()).toMatch(words)
+    cleanup()
+    await openAll()
+    expect(longest()).toMatch(words)
+    // The widest number of the three.
+    expect(document.querySelector('.nx-map-here [aria-hidden]')!.textContent).toBe('5.4 µg/m³')
+  })
+
+  it('are told by the slider, and not by the value as well', async () => {
+    const { rerender } = await open('loading')
+    vi.mocked(useAnalysis).mockReturnValue(analysis())
+    vi.mocked(loadHours).mockResolvedValue([LATER(), BEFORE()])
+    rerender(<WorldMap />)
+    // The value has come.
+    expect(speaks()).toBe('polite')
+    await act(async () => told().onOpen())
+    expect(speaks()).toBe('polite')
+    await slide(2)
+    expect(speaks()).toBe('off')
+    await pick(TOKYO)
+    expect(speaks()).toBe('polite')
+  })
+
+  it('go by at a press, and stop at another', async () => {
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      disconnect() {}
+    })
+    const { later } = await openAll()
+    fireEvent.click(button('Play the hours'))
+    expect(ground.show).toHaveBeenLastCalledWith(later)
+    fireEvent.click(button('Stop'))
+    expect(button('Play the hours')).toBeDefined()
+    vi.unstubAllGlobals()
+  })
+
+  it('have no streaks from a wind that blew at another time', async () => {
+    const wind = windOf(0)
+    vi.mocked(loadWind).mockResolvedValue(wind)
+    await openAll()
+    expect(ground.blow).toHaveBeenLastCalledWith(wind)
+    await slide(2)
+    expect(ground.blow).toHaveBeenLastCalledWith(null)
+    expect(head()).toContain('follows the PM2.5 value')
+    // They come back with the hour, so the button that pauses them stays.
+    expect(useMotion.getState().onScreen).toBe(true)
+    expect(screen.getByText(/The streaks in the haze go with the wind/)).toBeDefined()
+    await slide(1)
+    expect(ground.blow).toHaveBeenLastCalledWith(wind)
+    expect(head()).toContain('streaked by the wind')
+  })
+
+  it('are those of the place that is pressed, by its clock', async () => {
+    await openAll()
+    expect(lines()).toContain('in Seoul')
+    act(() => told().onCity(TOKYO_CITY))
+    expect(lines()).toContain('in Tokyo')
+    expect(slider().getAttribute('aria-valuetext')).toMatch(/ in Tokyo, analysis, PM2\.5 12, Good$/)
+    const hour = () => Number(slider().getAttribute('aria-valuetext')!.slice(0, 2))
+    const inTokyo = hour()
+    act(() => told().onCity({ name: 'Dubai', countryCode: 'AE', lat: 25.2, lon: 55.27 }))
+    expect((inTokyo - hour() + 24) % 24).toBe(5)
+    act(() => told().onPick({ lat: 0, lon: 0 }))
+    expect(lines()).toContain('your time')
+    expect(slider().getAttribute('aria-valuetext')).toMatch(/, your time, analysis, PM2\.5 3, Good$/)
+  })
+
+  it('say that the newest analysis is old, also of the hours that it foretold', async () => {
+    vi.mocked(loadHours).mockResolvedValue([analysis(210, 60 - 27, 27)])
+    await open(analysis(380, 60))
+    await act(async () => told().onOpen())
+    await slide(1)
+    expect(here()[3]).toContain('from the analysis 3 days ago. This value is old.')
+  })
+
+  it('take over from an analysis that is days older than all of them, and say so', async () => {
+    const fresh = analysis()
+    vi.mocked(loadHours).mockResolvedValue([fresh, LATER(), BEFORE()])
+    await open(analysis(900, 99))
+    expect(here()[1]).toBe('90 µg/m³')
+    expect(here()[3]).toContain('This value is old.')
+    await act(async () => told().onOpen())
+    expect(ground.show).toHaveBeenLastCalledWith(fresh)
+    expect(here()[1]).toBe('38 µg/m³')
+    expect(here()[3]).toMatch(/^Model analysis, 5 hours ago\. This model/)
+    // Nobody has moved the slider.
+    expect(speaks()).toBe('polite')
+    expect(screen.getByRole('link', { name: 'Seoul 38' })).toBeDefined()
+  })
+
+  it('are done without if they do not come', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(loadHours).mockRejectedValue(new TypeError('offline'))
+    await open(analysis())
+    await act(async () => told().onOpen())
+    expect(lines()).toContain('The other hours did not load.')
+    expect(here()[1]).toBe('38 µg/m³')
+  })
+})
+
+it('marks the fires on the map while the reader wants to see them', async () => {
+  const spots = [{ lat: 7, lon: 20 }]
+  vi.mocked(loadFires).mockResolvedValue({ spots, count: 20_000 })
+  await open(analysis())
+  await act(async () => void fireEvent.click(button('Fires, last 2 days')))
+  expect(ground.burn).toHaveBeenLastCalledWith(spots)
+  fireEvent.click(button('Fires, last 2 days'))
+  expect(ground.burn).toHaveBeenLastCalledWith([])
 })
 
 describe('a place pressed on the map', () => {
@@ -435,6 +615,8 @@ it('says so when the values do not come, and leaves the world covered', async ()
   expect(button('Try again')).toBeDefined()
   expect(startGround).not.toHaveBeenCalled()
   expect(map()).toBeUndefined()
+  expect(document.querySelector('.nx-hours')).toBeNull()
+  expect(button('Fires, last 2 days').getAttribute('aria-disabled')).toBe('true')
   expect(head()).toContain('no values to show, so all of the map stays covered')
   expect(head()).not.toContain('looks like cloud')
   expect(document.querySelector('.nx-legend')).toBeNull()

@@ -22,6 +22,7 @@ const OPEN = { x: 500, y: 225 }
 
 const FRAME: Frame = {
   ms: 0,
+  lead: 0,
   south: -60,
   west: -180,
   size: 90,
@@ -69,6 +70,8 @@ let texImage2D: Mock<(...how: unknown[]) => void>
 /** The canvas that the lines are drawn on. */
 let papers: HTMLCanvasElement[]
 let drawn: { colour: string; x: number; y: number }[]
+/** The dots of the last drawing. */
+let dots: { colour: string; x: number; y: number; wide: number }[]
 let loseContext: ReturnType<typeof vi.fn>
 let decode: () => Promise<void>
 let graphics: boolean
@@ -83,7 +86,13 @@ let ground: Ground
 /** It lies on the map too, over its lower right corner, until it is gone. */
 let button: HTMLElement
 let gone: boolean
-const told = { onEnds: vi.fn(), onPlain: vi.fn(), onPick: vi.fn(), onCity: vi.fn() }
+const told = {
+  onEnds: vi.fn(),
+  onOpen: vi.fn(),
+  onPlain: vi.fn(),
+  onPick: vi.fn(),
+  onCity: vi.fn(),
+}
 
 const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000)
 const ring = () => host.querySelector('i')
@@ -138,11 +147,13 @@ beforeEach(() => {
   above = {}
   ink = () => 0
   drawn = []
+  dots = []
   drawArrays = vi.fn()
   loseContext = vi.fn()
   graphics = true
   texImage2D = vi.fn()
   let [sampler, up] = ['', '']
+  const samplers: string[] = []
   papers = []
   decode = () => Promise.resolve()
 
@@ -153,8 +164,13 @@ beforeEach(() => {
     drawArrays,
     getExtension: () => ({ loseContext }),
     getUniformLocation: (_: unknown, name: string) => name,
-    // The painter names the sampler, and then gives it what it is to hold.
-    uniform1i: (name: string) => (above[(sampler = name)] = up),
+    // The painter names a sampler once. After that it goes by its number.
+    TEXTURE0: 0,
+    activeTexture: (unit: number) => (sampler = samplers[unit]),
+    uniform1i: (name: string, unit: number) => {
+      above[name] = up
+      samplers[unit] = sampler = name
+    },
     texParameteri: (_: unknown, what: unknown, how: string) => what === 'up and down' && (up = how),
     readPixels: (...how: unknown[]) => {
       const [width, height, colours] = [how[2], how[3], how[6]] as [number, number, Uint8Array]
@@ -173,11 +189,19 @@ beforeEach(() => {
   }
   const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
   let first = { x: 0, y: 0 }
+  let path: Omit<(typeof dots)[number], 'colour'>[] = []
   const pen = {
     strokeStyle: '',
+    fillStyle: '',
     setTransform: () => {},
-    fillRect: () => {},
-    beginPath: () => (first = { x: NaN, y: NaN }),
+    fillRect: () => (dots = []),
+    arc: (x: number, y: number, radius: number) => path.push({ x, y, wide: 2 * radius }),
+    // All that there is in the path, also what was filled before.
+    fill: () => dots.push(...path.map((dot) => ({ ...dot, colour: pen.fillStyle }))),
+    beginPath: () => {
+      path = []
+      first = { x: NaN, y: NaN }
+    },
     moveTo: (x: number, y: number) => Number.isNaN(first.x) && (first = { x, y }),
     lineTo: () => {},
     stroke: () => drawn.push({ colour: pen.strokeStyle, ...first }),
@@ -335,6 +359,48 @@ describe('the ground', () => {
     expect(values).toEqual(Float32Array.from([0, 5, 38, null, 1, 2, 3, 4], covering))
     expect(values[3]).toBe(1)
     expect(given.uFirst).toEqual([-180, -60])
+  })
+
+  it('goes from the haze of one hour to that of another', async () => {
+    const [clear, thick] = [covering(5), covering(80)]
+    const all = (value: number) => ({ ...FRAME, tenths: new Int16Array(8).fill(value) })
+    start()
+    ground.show(all(50))
+    await pass(5)
+    ground.show(all(800))
+    await pass(0.1)
+    const [on] = filled.uAir.values
+    expect(on).toBeGreaterThan(clear + 0.05)
+    expect(on).toBeLessThan(thick - 0.05)
+    // Back before it is there: from where it is.
+    ground.show(all(50))
+    await pass(0.02)
+    expect(filled.uAir.values[0]).toBeGreaterThan(clear + 0.05)
+    expect(filled.uAir.values[0]).toBeLessThan(on + 0.05)
+    await pass(3)
+    expect(filled.uAir.values).toEqual(Float32Array.from(new Array(8).fill(clear)))
+    drawArrays.mockClear()
+    await pass(3)
+    expect(drawArrays).not.toHaveBeenCalled()
+  })
+
+  it('has the next hour at once for a reader who does not want things to move', async () => {
+    start()
+    ground.play(false)
+    ground.show(FRAME)
+    await pass(1)
+    ground.show({ ...FRAME, tenths: new Int16Array(8).fill(800) })
+    await pass(0.02)
+    expect(filled.uAir.values[0]).toBeCloseTo(covering(80))
+  })
+
+  it('says when the picture is in, for what can wait until then', async () => {
+    decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
+    start()
+    await pass(0.9)
+    expect(told.onOpen).not.toHaveBeenCalled()
+    await pass(0.2)
+    expect(told.onOpen).toHaveBeenCalledOnce()
   })
 
   it('draws the country of the place in a colour of its own', async () => {
@@ -497,6 +563,29 @@ describe('the wind', () => {
     expect(drawArrays.mock.calls.length).toBeGreaterThan(100)
   })
 
+  it('goes for an hour that it did not blow in, and comes back', async () => {
+    start()
+    ground.show(FRAME)
+    ground.blow(null)
+    ground.blow(WIND)
+    await pass(5)
+    const uploads = texImage2D.mock.calls.length
+    ground.blow(null)
+    await pass(0.1)
+    expect(given.uBreeze[0]).toBeGreaterThan(0.5)
+    expect(given.uBreeze[0]).toBeLessThan(1)
+    await pass(5)
+    expect(given.uBreeze).toEqual([0])
+    drawArrays.mockClear()
+    await pass(3)
+    expect(drawArrays).not.toHaveBeenCalled()
+    ground.blow(WIND)
+    await pass(5)
+    expect(given.uBreeze).toEqual([1])
+    // It is there already.
+    expect(texImage2D).toHaveBeenCalledTimes(uploads)
+  })
+
   it('leaves them where they are for a reader who does not want things to move', async () => {
     start()
     ground.play(false)
@@ -511,6 +600,61 @@ describe('the wind', () => {
     ground.play(true)
     await pass(3)
     expect(given.uTime[0]).toBeGreaterThan(0.2)
+  })
+})
+
+describe('the fires', () => {
+  it('are dots where they burn, all around the world, until there are none', async () => {
+    start()
+    ground.go(SEOUL)
+    await pass(5)
+    expect(dots).toEqual([])
+    ground.burn([MANILA, TOKYO])
+    await pass(0.05)
+    expect(dots).toHaveLength(2)
+    expect(dots.every(({ colour }) => colour === '#00f')).toBe(true)
+    expect(shortWay(under(dots[0]).x - toPlane(MANILA).x)).toBeCloseTo(0)
+    expect(under(dots[0]).y).toBeCloseTo(toPlane(MANILA).y)
+    // From so far away that all of it is in view, from 53° W on.
+    ground.zoom(1 / 100)
+    await pass(3)
+    ground.burn([{ lat: 0, lon: 127 }, { lat: 0, lon: -90 }])
+    await pass(0.05)
+    expect(dots.map(({ x }) => Math.round(x / 100))).toEqual([5, 9])
+    ground.burn([])
+    await pass(0.05)
+    expect(dots).toEqual([])
+  })
+
+  it('are larger from close by', async () => {
+    start()
+    ground.go(SEOUL)
+    ground.burn([SEOUL])
+    await pass(0.05)
+    const [{ wide }] = dots
+    expect(wide).toBeGreaterThan(1.5)
+    ground.zoom(2)
+    await pass(3)
+    expect(dots[0].wide).toBeGreaterThan(wide * 1.3)
+  })
+
+  it('are still small where the world is much wider than the screen', async () => {
+    height = 2000
+    start()
+    ground.go(SEOUL)
+    ground.burn([SEOUL])
+    ground.zoom(100)
+    await pass(3)
+    expect(dots[0].wide).toBe(5)
+  })
+
+  it('are left out where they cannot be seen', async () => {
+    start()
+    ground.go(SEOUL)
+    ground.zoom(4)
+    ground.burn([{ lat: -30, lon: 127 }, SEOUL, { lat: 80, lon: 127 }, { lat: 37, lon: -53 }])
+    await pass(3)
+    expect(dots).toHaveLength(1)
   })
 })
 
@@ -664,6 +808,8 @@ describe('without the ground', () => {
     ground.go(SEOUL)
     await pass(0.05)
     expect(told.onPlain).toHaveBeenCalledOnce()
+    // The rest can come: there is no picture to wait for.
+    expect(told.onOpen).toHaveBeenCalled()
     expect(host.querySelectorAll('canvas')).toHaveLength(1)
     expect(host.querySelector('canvas')).toBe(papers[0])
     // Below the names and the ring.
@@ -681,8 +827,14 @@ describe('without the ground', () => {
     ground.show(FRAME)
     ground.blow(WIND)
     ground.name([HERE])
+    ground.burn([TOKYO])
     expect(filled).toEqual({})
     await pass(0.05)
+    ground.show({ ...FRAME, lead: 3 })
+    ground.blow(null)
+    await pass(1)
+    expect(filled).toEqual({})
+    expect(dots).toEqual([expect.objectContaining({ colour: '#b24200' })])
     expect(isWritten('Seoul')).toBe(true)
     // The paper is light.
     expect(nameOf('Seoul').hasAttribute('data-dark')).toBe(true)

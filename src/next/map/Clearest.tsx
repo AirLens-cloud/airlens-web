@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import type { WeatherCity } from '../../lib/cityCatalog'
@@ -23,17 +24,22 @@ import './clearest.css'
 
 interface ClearestProps {
   frame: Frame
-  cities: WeatherCity[]
+  /** `null` while they load. */
+  cities: WeatherCity[] | null
   /** The haze on the map drifts with the wind. */
   drifts: boolean
 }
 
-/** The cities by how clear their air is, and the same ground under each level of it. */
-export default function Clearest({ frame, cities, drifts }: ClearestProps) {
+/** The cities by how clear their air is, and the same ground under each level of it. While
+    the hours go by above it, it stays as it is. */
+export default memo(function Clearest({ frame, cities, drifts }: ClearestProps) {
   const t = useT()
   const lang = useLang((s) => s.lang)
   const now = useNow()
   const { location, selectCity } = useResolvedLocation()
+
+  if (!cities) return <section className="nx-section nx-clear-wait" />
+
   const own = ownOf(cities, location)
   /** Where they said that they are is nearer to them than the middle of the city. */
   const placed = location?.source !== 'default'
@@ -113,10 +119,14 @@ export default function Clearest({ frame, cities, drifts }: ClearestProps) {
         )}
         {drifts &&
           t(
-            ' The streaks in the haze go with the wind near the ground (NOAA GFS), but much faster.',
-            ' 뿌연 공기의 결은 땅 가까이 부는 바람(NOAA GFS)을 따라가고, 실제보다 훨씬 빠릅니다.',
+            ' The streaks in the haze go with the wind near the ground (NOAA GFS), but much faster. Hours too far from the time of that wind have none.',
+            ' 뿌연 공기의 결은 땅 가까이 부는 바람(NOAA GFS)을 따라가고, 실제보다 훨씬 빠릅니다. 그 바람과 시각이 많이 다른 때에는 결을 넣지 않습니다.',
           )}
+        {t(
+          ' A fire is heat that a satellite saw: burning fields, volcanoes and gas flares count too.',
+          ' 불은 위성이 잡은 열입니다. 논밭 태우기와 화산, 가스 불꽃도 들어 있습니다.',
+        )}
       </p>
     </section>
   )
-}
+})

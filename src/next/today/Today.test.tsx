@@ -36,6 +36,7 @@ const LOADING = { status: 'loading' } as const
 /** The same value everywhere. */
 const analysis = (pm25: number): Frame => ({
   ms: NOW - 5 * HOUR,
+  lead: 0,
   south: -90,
   west: -180,
   size: 90,
