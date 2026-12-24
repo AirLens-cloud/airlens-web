@@ -58,12 +58,12 @@
       }
     </script>
 
-    <!-- The PM2.5 grid and the city forecasts behind the first screen, today and
-         the map. They are most of what the values wait for, so they do not wait
-         for the scripts as well. The other screens have no use for them: once
-         functions/_lib/render.ts serves this page, it is to leave these two
+    <!-- The newest PM2.5 analysis and the city forecasts, for the first screen,
+         today and the map. They are most of what the values wait for, so they do
+         not wait for the scripts as well. The other screens have no use for them:
+         once functions/_lib/render.ts serves this page, it is to leave these two
          lines out there. -->
-    <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/current-pm25-grid.json" crossorigin />
+    <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/timeline/pm25-latest.v1.ndjson" crossorigin />
     <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/forecast.json" crossorigin />
 
     <!-- Piece 90 holds the Latin letters, digits and units every page needs.

@@ -267,9 +267,10 @@ export default function Scale({ location, city, said, ahead, now }: ScaleProps) 
         </dl>
       </div>
       <p className="nx-scale-notes">
-        {t('PM2.5 in µg/m³.', 'PM2.5, 단위 µg/m³.')}
-        {stations.length > 0 &&
-          t(' The stations come through OpenAQ.', ' 관측 지점 값은 OpenAQ에서 받습니다.')}
+        {t(
+          'PM2.5 in µg/m³. The stations come through OpenAQ.',
+          'PM2.5, 단위 µg/m³. 관측 지점 값은 OpenAQ에서 받습니다.',
+        )}
         {typeof band !== 'string' &&
           ranges.length === 0 &&
           band.cities.length > 0 &&
