@@ -54,7 +54,7 @@
   white-space: nowrap;
 }
 
-@container (max-width: 490px) {
+@container (max-width: 480px) {
   .nx-hours-when {
     grid-template: 'clock ahead' auto 'date date' auto / 1fr auto;
   }
@@ -148,7 +148,7 @@
 }
 
 /* With their days they would touch each other. The open one has its date above. */
-@container (max-width: 340px) {
+@container (max-width: 360px) {
   .nx-hours-bars small > span {
     display: none;
   }
