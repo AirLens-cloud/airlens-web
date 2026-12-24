@@ -14,7 +14,15 @@
  */
 import { ASSISTANT_API_BASE } from '../lib/config/dataSources'
 import { getTurnstileToken, resetTurnstileToken } from '../lib/turnstile'
-import type { ChatMessage, ChatRequest, ChatSessionRequest, ChatSessionResponse, ChatStreamEvent } from '../types/chat'
+import type {
+  ChatErrorBody,
+  ChatMessage,
+  ChatRefusal,
+  ChatRequest,
+  ChatSessionRequest,
+  ChatSessionResponse,
+  ChatStreamEvent,
+} from '../types/chat'
 
 const SESSION_FETCH_TIMEOUT_MS = 8000
 /** Mirrors the worker's own ceiling: MAX_HISTORY_TURNS (10) * 2. The worker
@@ -28,12 +36,39 @@ const MAX_MESSAGES_PER_REQUEST = 20
 const SESSION_REFRESH_SLACK_MS = 30_000
 
 let cachedSession: { token: string; expiresAt: number } | null = null
+/** A session that is being opened. Whoever asks meanwhile waits for the same one: the
+ *  Turnstile token behind it is good for a single exchange. */
+let opening: Promise<string | { refused: ChatRefusal }> | null = null
 
-async function ensureSession(): Promise<string | null> {
-  if (!ASSISTANT_API_BASE) return null
+/** The single event of a request that gets no reply. */
+const refusal = (refused: ChatRefusal): ChatStreamEvent => ({
+  type: 'done',
+  budget: 'exhausted',
+  intent: 'general',
+  refused,
+})
+
+/** The reason that the worker gives with a non-OK response. */
+async function reasonOf(res: Response): Promise<ChatRefusal> {
+  try {
+    return ((await res.json()) as ChatErrorBody).code ?? 'unreachable'
+  } catch {
+    return 'unreachable'
+  }
+}
+
+/** The token of the session, or why there is none. */
+async function ensureSession(): Promise<string | { refused: ChatRefusal }> {
   if (cachedSession && cachedSession.expiresAt - SESSION_REFRESH_SLACK_MS > Date.now()) {
     return cachedSession.token
   }
+  opening ??= openSession().finally(() => {
+    opening = null
+  })
+  return opening
+}
+
+async function openSession(): Promise<string | { refused: ChatRefusal }> {
   // Declared outside the try so the finally block below can still see it —
   // a token is spent (and must be reset) whether fetch() resolves, rejects,
   // or throws outright (a network error, or AbortSignal firing on timeout).
@@ -54,13 +89,15 @@ async function ensureSession(): Promise<string | null> {
       body: JSON.stringify(requestBody),
       signal: AbortSignal.timeout(SESSION_FETCH_TIMEOUT_MS),
     })
-    if (!res.ok) return null
+    if (!res.ok) return { refused: await reasonOf(res) }
     const body = (await res.json()) as ChatSessionResponse
-    if (typeof body.session !== 'string' || typeof body.expiresAt !== 'number') return null
+    if (typeof body.session !== 'string' || typeof body.expiresAt !== 'number') {
+      return { refused: 'unreachable' }
+    }
     cachedSession = { token: body.session, expiresAt: body.expiresAt }
     return body.session
   } catch {
-    return null
+    return { refused: 'unreachable' }
   } finally {
     // Tokens are single-use — spent whether the worker accepted it,
     // rejected it, or the request never completed at all.
@@ -74,11 +111,11 @@ async function ensureSession(): Promise<string | null> {
  * assembles the assistant message from `token` events and stops on `done`.
  * A missing worker, a failed session exchange, or a non-OK response all
  * yield a single `done` event with `budget: 'exhausted'` rather than
- * throwing — `ChatPanel` renders that the same way it renders a real
- * exhausted-budget response from the worker.
+ * throwing, and `refused` says why. `ChatPanel` leaves that out and shows
+ * it like a real exhausted-budget response from the worker.
  */
 export async function* streamAssistantReply(
-  messages: ChatMessage[],
+  messages: Pick<ChatMessage, 'role' | 'content'>[],
   locale: 'en' | 'ko',
   page: string,
   signal?: AbortSignal,
@@ -86,8 +123,8 @@ export async function* streamAssistantReply(
   if (!ASSISTANT_API_BASE) return
 
   const session = await ensureSession()
-  if (!session) {
-    yield { type: 'done', budget: 'exhausted', intent: 'general' }
+  if (typeof session !== 'string') {
+    yield refusal(session.refused)
     return
   }
 
@@ -112,12 +149,16 @@ export async function* streamAssistantReply(
       signal,
     })
   } catch {
-    yield { type: 'done', budget: 'exhausted', intent: 'general' }
+    yield refusal('unreachable')
     return
   }
 
   if (!res.ok || !res.body) {
-    yield { type: 'done', budget: 'exhausted', intent: 'general' }
+    const refused = await reasonOf(res)
+    // The worker does not take this session any more. Kept, it would fail every
+    // question until it runs out; without it the next one starts a new session.
+    if (refused === 'turnstile_failed') cachedSession = null
+    yield refusal(refused)
     return
   }
 

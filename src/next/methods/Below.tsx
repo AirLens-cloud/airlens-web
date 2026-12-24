@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
+import { ASSISTANT_API_BASE } from '../../lib/config/dataSources'
 import { useT } from '../lib/lang'
 import { href } from '../routes'
 import Boundary from '../shell/Boundary'
 import WhenNear from '../shell/WhenNear'
+import Ask from './Ask'
 import { KINDS, NOTES } from './kinds'
 import Words from './Words'
 import './below.css'
@@ -69,6 +71,7 @@ export default function Below() {
         </div>
       </section>
       <Words />
+      {ASSISTANT_API_BASE && <Ask />}
       {/* The former page called them the scholarly evidence. */}
       <div id="scholarly-evidence">
         <div id="papers">

@@ -7,7 +7,8 @@
  *
  * Managed widget, `appearance: 'interaction-only'`: invisible by default,
  * only rendering a checkbox if Cloudflare judges the visitor suspicious —
- * this module renders it once when ChatPanel mounts, solving happens in the
+ * this module renders it once when ChatPanel mounts (the new methods screen
+ * waits for the first question: src/next/methods/useAnswers.ts), solving happens in the
  * background (default `execution: 'render'`), and `getTurnstileToken()` is
  * what `ensureSession()` awaits before calling `/api/session`.
  *
@@ -49,6 +50,7 @@ interface TurnstileRenderOptions {
   callback?: (token: string) => void
   'error-callback'?: () => void
   'expired-callback'?: () => void
+  'before-interactive-callback'?: () => void
 }
 
 interface TurnstileApi {
@@ -77,7 +79,11 @@ function loadScript(): Promise<void> {
     el.async = true
     el.defer = true
     el.onload = () => resolve()
-    el.onerror = () => reject(new Error('Turnstile script failed to load'))
+    el.onerror = () => {
+      // Not kept: the visitor may have been offline, and a later mount tries again.
+      scriptPromise = null
+      reject(new Error('Turnstile script failed to load'))
+    }
     document.head.appendChild(el)
   })
   return scriptPromise
@@ -140,7 +146,12 @@ export async function mountTurnstileWidget(container: HTMLElement, sitekey: stri
   widgetId = window.turnstile.render(container, {
     sitekey,
     appearance: 'interaction-only',
-    callback: (token) => resolveToken?.(token),
+    callback: (token) => {
+      resolveToken?.(token)
+      // The widget tries again by itself after an error. By then the promise above has
+      // failed, and this token would be lost until the next page load.
+      tokenPromise = Promise.resolve(token)
+    },
     'error-callback': () => rejectToken?.(new Error('Turnstile verification failed')),
     'expired-callback': () => {
       // The solved token expired before ensureSession() consumed it — start
@@ -150,6 +161,12 @@ export async function mountTurnstileWidget(container: HTMLElement, sitekey: stri
         armTokenPromise()
         window.turnstile?.reset(widgetId)
       }
+    },
+    // A box to tick is about to show. The visitor may have scrolled past its place, and
+    // styles can give it room of its own: until now there was nothing to see.
+    'before-interactive-callback': () => {
+      container.dataset.interactive = ''
+      container.scrollIntoView({ block: 'nearest' })
     },
   })
 }
@@ -163,7 +180,10 @@ export async function mountTurnstileWidget(container: HTMLElement, sitekey: stri
 // PR #50 LOW). This degrades through the exact same `null` contract as a
 // blocked script or a widget error: the worker decides what a missing
 // token means, this module doesn't need to.
-const TOKEN_WAIT_TIMEOUT_MS = 10_000
+// On December 25, 2026 the check itself took 3, 6, 10 and 13 seconds in an everyday
+// browser, and once more than 25: with the 10 seconds that this used to be, a question
+// was lost now and then for nothing.
+const TOKEN_WAIT_TIMEOUT_MS = 30_000
 
 /**
  * Resolves with the current verification token, or `null` if the widget

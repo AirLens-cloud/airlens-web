@@ -23,6 +23,7 @@ export default function Field({ label, children, ...input }: FieldProps) {
         autoComplete="off"
         spellCheck={false}
         // What is found is there already: the keyboard of a phone gives way to it.
+        // A field that does more on Enter (Find) comes with keys of its own instead.
         onKeyDown={(event) => {
           if (touch && event.key === 'Enter' && !isComposing(event)) event.currentTarget.blur()
         }}

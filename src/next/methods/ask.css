@@ -1,0 +1,201 @@
+/* Asking a question. What is asked stands on the left, what comes of it on the right. */
+.nx-chat {
+  background: var(--nx-floor);
+}
+
+.nx-chat .nx-section > :is(div, article) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-content: start;
+  gap: 32px clamp(32px, 6vw, 96px);
+}
+
+/* No gap between its rows: the place for the check is there, empty, for most. */
+.nx-chat form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 16px;
+  padding: 20px 20px 20px 28px;
+  border-radius: var(--nx-r-panel);
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+}
+
+.nx-chat textarea {
+  display: block;
+  width: 100%;
+  min-height: 3lh;
+  max-height: 9lh;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--nx-fs-lead);
+  line-height: 1.5;
+  letter-spacing: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.nx-chat textarea::placeholder {
+  color: var(--nx-on-ink-soft);
+  opacity: 1;
+}
+
+/* Around the whole of it, as with every other field. */
+.nx-chat textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.nx-chat form:has(textarea:focus-visible) {
+  outline: 3px solid var(--nx-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--nx-ink);
+}
+
+.nx-chat form .nx-button {
+  background: var(--nx-gold);
+  color: var(--nx-ink);
+}
+
+.nx-chat form .nx-button:hover {
+  background: var(--nx-gold-hover);
+}
+
+.nx-chat form > div {
+  grid-column: 1 / -1;
+}
+
+/* There is a box to tick in it. */
+.nx-chat form > div[data-interactive] {
+  margin-top: 16px;
+}
+
+/* Questions to try. */
+.nx-chat form + ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.nx-chat form + ul button {
+  min-height: var(--nx-tap);
+  padding: 8px 20px;
+  border-radius: var(--nx-r-card);
+  background: var(--nx-paper);
+  font-size: var(--nx-fs-label);
+  font-weight: 540;
+  line-height: 1.35;
+  text-align: left;
+  transition: background-color 0.2s;
+}
+
+.nx-chat form + ul button:hover {
+  background: var(--nx-floor-line);
+}
+
+.nx-chat form ~ p {
+  max-width: 44em;
+  margin-top: 20px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.5;
+}
+
+.nx-chat article {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--nx-floor-line);
+}
+
+/* The newest has room from the start: what is below stays in place while it is written. */
+.nx-chat p + article {
+  min-height: 60svh;
+  margin-top: 56px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-chat h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+/* The texts that the model was given. */
+.nx-chat h3 ~ p {
+  margin-top: 20px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+.nx-chat h3 ~ ol {
+  margin-top: 4px;
+  padding-left: 24px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-chat h3 ~ ol a {
+  display: inline-block;
+  padding-block: 4px;
+}
+
+/* What stands in place of an answer, or under one that broke off. */
+.nx-chat article > :last-child > p {
+  color: var(--nx-ink-soft);
+}
+
+.nx-chat article > :last-child > p > span {
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-reply {
+  max-width: 40em;
+}
+
+.nx-reply > * + *,
+.nx-reply + p {
+  margin-top: 16px;
+}
+
+.nx-reply :is(ul, ol) {
+  padding-left: 24px;
+}
+
+.nx-reply ul {
+  list-style: disc;
+}
+
+.nx-reply :is(li + li, li > ul, li > ol) {
+  margin-top: 8px;
+}
+
+.nx-reply b {
+  font-weight: 640;
+}
+
+/* As high in a list as in a paragraph. */
+.nx-reply a {
+  padding-block: 4px;
+}
+
+.nx-reply small {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}
+
+@media (max-width: 768px) {
+  .nx-chat .nx-section > :is(div, article) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .nx-chat form {
+    padding: 16px 16px 16px 20px;
+  }
+}

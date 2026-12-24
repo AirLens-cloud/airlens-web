@@ -57,13 +57,24 @@ export type ChatStreamEvent =
   // answer, 'length' = MAX_TOKENS exhausted mid-answer — the A-5 truncation
   // shape). Optional: the client-synthesized `done` events for the
   // exhausted-budget/error paths in api/assistant.ts never call the model,
-  // so they omit it rather than fabricate a value.
-  | { type: 'done'; budget: ChatBudgetStatus; intent: ChatIntent; finish_reason?: string | null }
+  // so they omit it rather than fabricate a value. `refused` is set on those
+  // events alone: it says why there is no reply.
+  | {
+      type: 'done'
+      budget: ChatBudgetStatus
+      intent: ChatIntent
+      finish_reason?: string | null
+      refused?: ChatRefusal
+    }
 
 // `quota_unavailable` (503) is not a limit the caller hit — it means the
 // worker could not read its quota counters and refused rather than serve
 // uncapped (workers/assistant/src/quota.ts).
-export type ChatErrorCode = 'turnstile_failed' | 'rate_limited' | 'quota_exceeded' | 'quota_unavailable' | 'origin_denied' | 'invalid_body'
+// `blocked` (400) is the worker's gate on what may be asked (guardrails.ts).
+export type ChatErrorCode = 'turnstile_failed' | 'rate_limited' | 'quota_exceeded' | 'quota_unavailable' | 'origin_denied' | 'invalid_body' | 'blocked'
+
+/** Why there is no reply: what the worker gave as the reason, or that it gave none. */
+export type ChatRefusal = ChatErrorCode | 'unreachable'
 
 export interface ChatErrorBody {
   error: string

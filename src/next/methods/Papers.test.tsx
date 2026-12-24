@@ -111,9 +111,11 @@ it('has a button for every field that a paper can be in, in the order of the sou
   })
 })
 
-it('has no title with leftovers of the page that it was taken from', () => {
-  for (const { title } of LITERATURE_REFS) {
-    expect(title).not.toMatch(/\s\s|[\n<>$\u2010\u2011]|PM 2/)
-    expect(title).toBe(title.trim())
+it('has no title or name with leftovers of the page that it was taken from', () => {
+  for (const { title, authors } of LITERATURE_REFS) {
+    for (const text of [title, ...authors]) {
+      expect(text).not.toMatch(/\s\s|[\n<>$\u2010\u2011]|PM 2/)
+      expect(text).toBe(text.trim())
+    }
   }
 })
