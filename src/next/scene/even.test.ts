@@ -57,10 +57,13 @@ describe('evenLight', () => {
     expect(data.filter((value) => value !== 255).every((value) => Math.abs(value - 127.5) < 1)).toBe(true)
   })
 
-  it('does not count what is near, for haze does not hide it', () => {
+  it.each([
+    ['the sky', [255, 255, 0]],
+    ['far hills', [200, 0, 0]],
+  ] as const)('does not count what is near, for haze does not hide it: beside %s', (_, far) => {
     // A wall in the shade on the left, as near as things get.
     const picture = rows((x) => grey(x < 12 ? 20 : 200))
-    const depth = rows((x) => (x < 12 ? [0, 0, 0] : [255, 255, 0]))
+    const depth = rows((x) => (x < 12 ? [0, 0, 0] : [...far]))
     const row = seen(picture, evenLight(picture, depth))
     for (const x of [14, 30, 47]) expect(Math.abs(row[x] - 200)).toBeLessThan(2)
   })

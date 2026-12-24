@@ -1,13 +1,27 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAllCountrySeries } from '../../api/countrySeries'
 import type { ApproxLocation } from '../../lib/geo/approxLocation'
 import { clearResourceCache } from '../../lib/resourceCache'
 import { useLocationChoiceStore, type LocationChoice } from '../../store/locationChoiceStore'
 import { useLang } from '../lib/lang'
+import type Sky from '../scene/Sky'
 import Countries from './Countries'
 
+/** What the picture was last told. */
+let sky: ComponentProps<typeof Sky>
+
 vi.mock('../../api/countrySeries')
+vi.mock('../scene/Sky', async (original) => {
+  const { default: Real } = await original<{ default: typeof Sky }>()
+  return {
+    default: (told: ComponentProps<typeof Sky>) => {
+      sky = told
+      return <Real {...told} />
+    },
+  }
+})
 
 const series = (countryCode: string, pm25: number, calibrated = false) => ({
   countryCode,
@@ -102,6 +116,34 @@ it('has a slice and a bar for each, from the clearest to the haziest', async () 
   expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
     'One landscape cut into 6 strips, one per country, from clear to hidden.',
   )
+})
+
+it('shows them all in the same light, and stays the same view when another one opens', async () => {
+  await open()
+  expect(sky.word).toBe('2023')
+  expect(sky.cut!.even).toBe(true)
+  expect(sky.cut!.slices.map(({ pm25 }) => pm25)).toEqual([4.57, 4.9, 5.18, 13.2, 25.94, 80.42])
+  const { of } = sky.cut!
+  fireEvent.change(slider(), { target: { value: 0 } })
+  expect(sky.pm25).toBe(4.57)
+  expect(sky.cut!.of).toBe(of)
+})
+
+it('opens the one that is as far along as the mouse, for they are too narrow to point at', async () => {
+  const codes = ['DE', 'FR', 'IT', 'ES', 'PT', 'NL', 'BE', 'DK', 'SE', 'NO', 'PL', 'CZ', 'AT', 'CH', 'HU', 'RO', 'BG',
+    'GR', 'HR', 'SI', 'SK', 'EE', 'LV', 'LT', 'IE', 'GB', 'IS', 'MT', 'CY', 'LU', 'UA', 'US', 'CA', 'MX', 'BR', 'AR',
+    'CL', 'PE', 'CO', 'EC']
+  vi.mocked(fetchAllCountrySeries).mockResolvedValue(codes.map((code, i) => series(code, 10 + i)))
+  await open()
+  const at = { left: 100, width: 800 } as DOMRect
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(at)
+  const pointTo = (clientX: number) =>
+    fireEvent.pointerMove(find('.nx-slices')!, { clientX, pointerType: 'mouse' })
+  // Twenty pixels for each of the forty, wherever the open one is.
+  for (const place of [25, 7, 39]) {
+    pointTo(100 + place * 20 + 3)
+    expect(slider().value).toBe(String(place))
+  }
 })
 
 it('says of the open one how it compares, and leads on to its own page', async () => {
