@@ -285,6 +285,16 @@ main {
   }
 }
 
+/* What is still on the way. The footer below it would jump when it comes: until then it is
+   out of sight, for those at the end of the page too. */
+.nx-wait {
+  min-height: 100svh;
+}
+
+main:has(.nx-wait) + .nx-foot {
+  visibility: hidden;
+}
+
 /* ---- Footer ---- */
 .nx-foot {
   padding-block: 64px 40px;

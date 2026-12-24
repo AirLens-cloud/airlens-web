@@ -11,6 +11,8 @@ import { usePicture } from '../scene/pictures'
 import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
 import type { ScreenProps } from '../screens'
+import WhenNear from '../shell/WhenNear'
+import Cities from './Cities'
 import Estimated from './Estimated'
 import FindCountry from './FindCountry'
 import Head from './Head'
@@ -170,6 +172,9 @@ export default function Country({ params }: ScreenProps) {
         <Standards {...{ name, standard, marks, picture, write }} last={years[last]} />
       )}
       {country && <Neighbors record={RECORD} country={country} />}
+      <WhenNear>
+        <Cities code={code} known={country !== undefined} />
+      </WhenNear>
     </>
   )
 }

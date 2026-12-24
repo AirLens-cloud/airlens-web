@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { useLocationChoiceStore } from '../../store/locationChoiceStore'
 import type { Frame } from '../lib/analysis'
@@ -82,7 +82,7 @@ it('shows the ground under the last value of each level', () => {
 })
 
 it('holds its place while the cities load, and is not there without them', () => {
-  const wait = () => document.querySelector('.nx-clear-wait')
+  const wait = () => document.querySelector('.nx-wait')
   const { rerender } = render(<Clearest frame={analysis(VALUES)} cities={null} drifts={false} />)
   expect(wait()!.childElementCount).toBe(0)
   rerender(<Clearest frame={analysis(VALUES)} cities={[]} drifts={false} />)
@@ -96,10 +96,9 @@ it('holds its place while the cities load, and is not there without them', () =>
 
 it('leads to the day of a city', () => {
   render(<Clearest frame={analysis(VALUES)} cities={CITIES} drifts={false} />)
-  const link = screen.getByRole('link', { name: 'Tokyo 5.4' })
-  expect(link.getAttribute('href')).toBe('/today')
-  fireEvent.click(link)
-  expect(useLocationChoiceStore.getState().choice).toMatchObject({ label: 'Tokyo, XX', lon: 10 })
+  expect(screen.getByRole('link', { name: 'Tokyo 5.4' }).getAttribute('href')).toBe(
+    '/today?city=tokyo',
+  )
 })
 
 it('leaves out a city that the model does not reach', () => {

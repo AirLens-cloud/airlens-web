@@ -283,17 +283,16 @@ it("has one value for the reader's city, however far the list has it from them",
   expect(names()).toEqual(['Seoul 38 (here)', 'Tokyo 12'])
   act(() => told().onCity(TOKYO_CITY))
   expect(names()).toEqual(['Tokyo 12 (here)', 'Seoul 38'])
-  const link = screen.getByRole('link', { name: 'Seoul 38' })
   // They are there already, and stay where they are.
-  fireEvent.click(link)
-  expect(useLocationChoiceStore.getState().choice).toBeNull()
+  expect(screen.getByRole('link', { name: 'Seoul 38' }).getAttribute('href')).toBe('/today')
 })
 
-it('takes the choice of a city that was only shown by default', async () => {
+it('leads to a city that is only shown by default as to any other', async () => {
   vi.mocked(useCities).mockReturnValue([SEOUL_CITY, TOKYO_CITY])
   await open(analysis(), { choice: null, approx: { status: 'failed' } })
-  fireEvent.click(screen.getByRole('link', { name: 'Seoul 38' }))
-  expect(useLocationChoiceStore.getState().choice).toMatchObject({ label: 'Seoul, KR', source: 'search' })
+  expect(screen.getByRole('link', { name: 'Seoul 38' }).getAttribute('href')).toBe(
+    '/today?city=seoul',
+  )
 })
 
 describe('a city pressed on the map', () => {
@@ -311,10 +310,9 @@ describe('a city pressed on the map', () => {
     ])
     expect(ground.mark).toHaveBeenLastCalledWith(expect.objectContaining({ lat: 35.68, lon: 139.65 }))
     expect(names()).toEqual(['Tokyo 12 (here)', 'Seoul 38', 'London 3'])
-    // Only a look so far.
+    // It is only a look: they stay where they are.
+    expect(today().getAttribute('href')).toBe('/today?city=tokyo')
     expect(useLocationChoiceStore.getState().choice).toBe(SEOUL)
-    fireEvent.click(today())
-    expect(useLocationChoiceStore.getState().choice).toMatchObject({ label: 'Tokyo, JP' })
   })
 
   it('does the same in Korean', async () => {
