@@ -11,7 +11,7 @@ const placed = ({ east, north }: Nearby) => ({ '--east': east, '--north': north 
 const longestOf = (values: number[]) =>
   ({
     '--count': values.length,
-    '--chars': Math.max(...values.map((pm25) => writeValue(pm25).length)),
+    '--chars': Math.max(1, ...values.map((pm25) => writeValue(pm25).length)),
   }) as CSSProperties
 
 /** A cover with a hole at every station, placed as on a map, and what the lowest and the highest

@@ -310,6 +310,13 @@
   font-size: var(--nx-fs-label);
 }
 
+/* Next to a long name in the button the levels would go to a second line: all of them do. */
+@media (max-width: 1280px) {
+  .nx-pairs .nx-compare-notes b {
+    display: block;
+  }
+}
+
 @media (max-width: 1024px) {
   /* A long name takes a second line. */
   .nx-pairs .nx-slices-room {

@@ -67,17 +67,18 @@ const veil = () => document.querySelector<HTMLElement>('.nx-sky-veil')!
 interface StageProps {
   pm25: number | null
   picture?: PictureName
+  word?: string
   moment?: () => Moment | null
   cut?: Cut
 }
 
-function Stage({ pm25, picture = 'hills', moment, cut }: StageProps) {
+function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut }: StageProps) {
   const text = useRef<HTMLDivElement>(null)
   return (
     <>
       <Sky
         picture={picture}
-        word="Seoul"
+        word={word}
         pm25={pm25}
         moment={moment}
         cut={cut}
@@ -692,6 +693,28 @@ describe('Sky over the day ahead', () => {
     scroll({})
     await pass(1)
     expect(document.fonts.load).toHaveBeenCalledOnce()
+  })
+
+  it('gives a number the place of the time when it comes up as that, though it is the same', async () => {
+    const { frames } = fakeGraphics()
+    vi.spyOn(HTMLImageElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 1600,
+      height: 900,
+    } as DOMRect)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1400)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(505)
+    render(<Stage word="16" pm25={40} moment={follow} />)
+    await pass(1)
+    expect(frames.uWordFrame[2]).toBe(0)
+    scroll({ clock: '16' })
+    await pass(0.1)
+    expect(frames.uWordFrame[2]).toBeGreaterThan(1200)
+    // And back, or it would stand on the question.
+    scroll(null)
+    await pass(0.1)
+    expect(frames.uWordFrame[2]).toBe(0)
   })
 
   it('writes the time as large as the sky allows, however long the question above it', async () => {

@@ -64,7 +64,11 @@ export function startScene(
   const pictures = new Map<PictureName, HTMLImageElement[] | null>()
   const words = new Map<string, boolean>()
   const drawn = document.createElement('canvas')
-  const shown: { picture: PictureName | null; word: string } = { picture: null, word: '' }
+  const shown: { picture: PictureName | null; word: string; clock: boolean } = {
+    picture: null,
+    word: '',
+    clock: false,
+  }
   /** The picture that has its even light. */
   let evened: PictureName | null = null
   const pointer = { x: new Spring(0, 4), y: new Spring(0, 4) }
@@ -204,7 +208,9 @@ export function startScene(
     if (next) painter!.load('uPicture', next)
     const refit = !fits || shown.picture !== state.picture
     if (refit) fit()
-    if (state.word && (refit || shown.word !== state.word)) write()
+    // The name has less room than the clock, which can be the same number.
+    const clock = state.moment.clock !== null
+    if (state.word && (refit || shown.word !== state.word || shown.clock !== clock)) write()
     paint()
     if (!shown.picture) {
       if (!playing) canvas.style.animation = 'none'
@@ -212,6 +218,7 @@ export function startScene(
     }
     shown.picture = state.picture
     shown.word = state.word
+    shown.clock = clock
     return moving ? 'moving' : playing ? 'drifting' : 'still'
   }
 

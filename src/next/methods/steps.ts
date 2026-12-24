@@ -69,9 +69,16 @@ export function squareAt(share: number, side: number): number {
 /** The highest number that can be tried (µg/m³). */
 const MOST = 350
 
-/** The numbers along the slider, 0 to 100. The low ones, where most days are, have more of it. */
-export const toNumber = (along: number) => Math.round(1 + (MOST - 1) * (along / 100) ** 2)
+/**
+ * The numbers along the slider, 0 to 100. The low ones, where most days are, have more of it.
+ * Every step is another number, or an arrow key would get stuck.
+ */
+export const toNumber = (along: number) =>
+  Math.round(1 + along + (MOST - 101) * (along / 100) ** 3)
 
 /** Where a number is on it. */
-export const toPlace = (pm25: number) =>
-  Math.round(100 * Math.sqrt(Math.max(0, Math.min(MOST, pm25) - 1) / (MOST - 1)))
+export function toPlace(pm25: number): number {
+  let along = 0
+  while (along < 100 && toNumber(along + 1) <= pm25) along++
+  return along
+}

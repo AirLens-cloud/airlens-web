@@ -103,13 +103,13 @@ it('has the squares come in smaller first, and none before', () => {
 
 describe('the numbers to try', () => {
   it('go from 1 to 350, with half of the slider for the first quarter of them', () => {
-    expect([0, 50, 100].map(toNumber)).toEqual([1, 88, 350])
+    expect([0, 50, 100].map(toNumber)).toEqual([1, 82, 350])
   })
 
-  it('are found again where they are', () => {
+  it('are others at every step, and found again where they are', () => {
     for (let along = 0; along <= 100; along++) {
-      expect(toNumber(toPlace(toNumber(along)))).toBe(toNumber(along))
+      expect(toPlace(toNumber(along))).toBe(along)
     }
-    expect([0, 0.4, 16, 900].map(toPlace)).toEqual([0, 0, 21, 100])
+    expect([0, 0.4, 16.4, 900].map(toPlace)).toEqual([0, 0, 14, 100])
   })
 })

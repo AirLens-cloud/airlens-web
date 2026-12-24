@@ -169,6 +169,18 @@ it('opens on Seoul as every screen would draw it, and says so', () => {
   )
 })
 
+it('says so where the value that it opens with is old', () => {
+  open({ value: { ...analysis(16.4), ms: NOW - 60 * HOUR } })
+  expect(find('.nx-ask-side')!.textContent).toContain(
+    'This value is old. The air may be different now. This is not a live camera.',
+  )
+  expect(said(2)[2]).toBe('Model analysis, from 3 days ago')
+  korean()
+  expect(find('.nx-ask-side')!.textContent).toContain(
+    '오래된 값입니다. 지금 공기와 다를 수 있습니다. 실시간 카메라가 아닙니다.',
+  )
+})
+
 it('has what each source says, whose it is and how old', () => {
   open()
   expect(cards().map((card) => card.querySelector('h2')!.textContent)).toEqual([
@@ -189,7 +201,9 @@ it('has what each source says, whose it is and how old', () => {
   expect(said(4)[2]).toBe('OpenAQ, measured 7 hours ago')
   // The furthest one, and rounded down: 86 in 100 is not nine in ten.
   expect(said(5)[1]).toContain('For tomorrow 09:00 in Seoul we say 31 to 74 µg/m³.')
-  expect(said(5)[1]).toContain('inside such a range about 8 times in 10.')
+  expect(said(5)[1]).toContain(
+    'On past days, in all the cities we forecast, that reading was inside the range about 8 times in 10.',
+  )
   expect(said(5)[2]).toBe('Made by AirLens with TimesFM 3 hours ago, for 2 cities')
   expect(screen.getByRole('link', { name: 'See how often the two models agree' })).toHaveProperty(
     'pathname',
@@ -210,7 +224,9 @@ it('reads the same in Korean', () => {
   expect(said(4)[1]).toContain('20km 안에서는 3곳의 값을 받고 있고, 잰 값은 25~76 µg/m³입니다.')
   expect(said(4)[2]).toBe('OpenAQ, 7시간 전에 측정')
   expect(said(5)[1]).toContain('서울의 내일 09:00 값은 31~74 µg/m³로 봅니다.')
-  expect(said(5)[1]).toContain('10번 중 8번쯤 이런 범위 안에 들었습니다.')
+  expect(said(5)[1]).toContain(
+    '우리가 예측하는 모든 도시에서 지난 날짜로 시험했을 때, 실제 가운뎃값은 10번 중 8번쯤 범위 안에 들었습니다.',
+  )
   expect(said(5)[2]).toBe('AirLens가 TimesFM으로 3시간 전에 계산, 2개 도시')
   expect(all('.nx-how-ends p').map((end) => end.textContent)).toEqual(['낮은 쪽31', '높은 쪽74'])
 })
@@ -337,7 +353,7 @@ describe('the view, as far as the reader has come', () => {
     const hazes = (css: string) =>
       all(css).map((part) => Number(part.style.getPropertyValue('--haze')))
     expect(hazes('.nx-how-whole')).toEqual([expect.closeTo(veilOf(16.4))])
-    expect(hazes('.nx-how-tried')).toEqual([veilOf(88)])
+    expect(hazes('.nx-how-tried')).toEqual([veilOf(82)])
     expect(hazes('.nx-how-hours > div')).toEqual(HOURS.map(veilOf))
     expect(hazes('.nx-how-ends > div')).toEqual([31, 74.2].map(veilOf))
   })
@@ -360,7 +376,7 @@ describe('a number to try', () => {
     open()
     goTo(6)
     expect(slider().getAttribute('aria-valuetext')).toBe('16 µg/m³, Moderate')
-    expect(slider().value).toBe('21')
+    expect(slider().value).toBe('14')
     expect(new Set(air())).toEqual(new Set([expect.closeTo(16.4)]))
     expect(moment()).toMatchObject({ clock: '16', sunk: 0 })
   })
@@ -369,13 +385,13 @@ describe('a number to try', () => {
     open()
     goTo(6)
     goes(50)
-    expect(slider().getAttribute('aria-valuetext')).toBe('88 µg/m³, Very unhealthy')
-    expect(find('.nx-how-try .nx-value-number')!.textContent).toBe('88 µg/m³')
+    expect(slider().getAttribute('aria-valuetext')).toBe('82 µg/m³, Very unhealthy')
+    expect(find('.nx-how-try .nx-value-number')!.textContent).toBe('82 µg/m³')
     expect(find('.nx-how-try .nx-level')!.dataset.level).toBe('very-unhealthy')
-    expect(air()).toEqual([88, 88])
-    expect(moment().clock).toBe('88')
+    expect(air()).toEqual([82, 82])
+    expect(moment().clock).toBe('82')
     korean()
-    expect(slider().getAttribute('aria-valuetext')).toBe('88 µg/m³, 매우 나쁨')
+    expect(slider().getAttribute('aria-valuetext')).toBe('82 µg/m³, 매우 나쁨')
   })
 
   it('leaves the other steps as they are', () => {
@@ -392,12 +408,20 @@ describe('a number to try', () => {
 })
 
 describe('where a source has nothing', () => {
-  const NOTHING = 'No value has reached us, so this part of the view stays covered.'
+  const NOTHING = 'We have no current value for this, so this part of the view stays covered.'
+  /** The slider is there for a number, and has none yet. */
+  const expectNone = () => {
+    expect(slider().value).toBe('0')
+    expect(slider().getAttribute('aria-valuetext')).toBe('No value')
+    expect(find('.nx-how-try .nx-value-number')!.textContent).toBe('– µg/m³')
+    expect(find('.nx-how-try .nx-level')).toBeNull()
+  }
 
   it.each([
     ['the forecast failed', 3, { cams: { status: 'missing' } }],
     ['the forecast is old', 3, { cams: forecast(HOURS, { stale: true }) }],
     ['the forecast is for a place far away', 3, { cams: forecast(HOURS, { distanceKm: 300 }) }],
+    ['the forecast is for the city next to it', 3, { cams: forecast(HOURS, { cityName: 'Incheon' }) }],
     ['the forecast is about to end', 3, { cams: forecast([20, 21]) }],
     ['the readings failed', 4, { measured: 'failed' }],
     ['no station is near', 4, { measured: readings() }],
@@ -418,14 +442,14 @@ describe('where a source has nothing', () => {
       expect(cards()[other - 1].textContent).not.toContain(NOTHING)
     }
     korean()
-    expect(cards()[step - 1].textContent).toContain('받은 값이 없어 풍경의 이 부분을 덮어 둡니다.')
+    expect(cards()[step - 1].textContent).toContain('지금 쓸 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.')
   })
 
   it.each([
-    [3, { cams: { status: 'loading' } }, 'Over the next – hours it has Seoul at – µg/m³.'],
-    [4, { measured: 'loading' }, 'Within 20 km of the middle of Seoul we have readings from –: – µg/m³.'],
-    [5, { ranges: 'loading' }, 'For – in Seoul we say – µg/m³.'],
-    [5, { ranges: 'loading' }, 'inside such a range about – times in 10.'],
+    [3, { cams: { status: 'loading' } }, 'Over the next – hours it has Seoul at – to – µg/m³.'],
+    [4, { measured: 'loading' }, 'Within 20 km of the middle of Seoul we have readings from –: – to – µg/m³.'],
+    [5, { ranges: 'loading' }, 'For tomorrow –:– in Seoul we say – to – µg/m³.'],
+    [5, { ranges: 'loading' }, 'inside the range about – times in 10.'],
   ] as [number, Given, string][])(
     'keeps the room of what is on its way: step %d',
     (step, given, words) => {
@@ -460,19 +484,59 @@ describe('where a source has nothing', () => {
     expect(said(2)[2]).toBe('Loading…')
     expect(sky.word).toBe('')
     expect(find('.nx-ask-side')!.textContent).toBe('')
+    expectNone()
   })
 
   it.each([
     ['could not be loaded', 'failed'],
     ['is off the scale', analysis(1200)],
-  ] as [string, Given['value']][])('has none of the steps where the value %s', (_, value) => {
+  ] as [string, Given['value']][])('covers what needs the value where that %s', (_, value) => {
     open({ value })
-    expect(sky.pm25).toBeNull()
-    expect(cards()).toHaveLength(0)
+    const covered = [0, 1, 2, 3, 4, 5, 6].map((at) => {
+      goTo(at)
+      return share('nothing')
+    })
+    expect(covered).toEqual([1, 1, 1, 0, 0, 0, 1])
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByRole('alert').textContent).toContain('We have no value for Seoul, our example here.')
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
+    expect(said(2)[1]).toContain(`each with a single value. ${NOTHING}`)
+    expect(said(2)[2]).toBeUndefined()
+    // The others go on without it.
+    goTo(3)
+    expect(sky).toMatchObject({ pm25: 0, word: '' })
+    expect(sky.label).toContain('A view of Seoul that changes with each step')
+    expect(air()).toEqual(HOURS)
+    expect(said(3)[1]).toContain('it has Seoul at 7.7 to 65 µg/m³.')
     korean()
     expect(screen.getByRole('alert').textContent).toContain('보기로 삼은 서울의 값이 없습니다.')
+    expect(said(2)[1]).toContain('지금 쓸 수 있는 값이 없어 풍경의 이 부분을 덮어 둡니다.')
+  })
+
+  it('draws the number that the reader picks where it has none', () => {
+    open({ value: 'failed' })
+    goTo(6)
+    expect(moment().clock).toBeNull()
+    expectNone()
+    fireEvent.change(slider(), { target: { value: 50 } })
+    expect(share('nothing')).toBe(0)
+    expect(new Set(air())).toEqual(new Set([82]))
+    expect(moment().clock).toBe('82')
+    expect(slider().getAttribute('aria-valuetext')).toBe('82 µg/m³, Very unhealthy')
+    goTo(0)
+    expect(share('nothing')).toBe(1)
+  })
+
+  it('starts with the first number where nothing has come at all', () => {
+    open({
+      value: 'failed',
+      cams: { status: 'missing' } as TodayCamsState,
+      measured: 'failed',
+      ranges: 'failed',
+    })
+    expect(sky.pm25).toBeNull()
+    expect(sky.label).toBe('A covered sky: there is no value to draw yet.')
+    fireEvent.change(slider(), { target: { value: 50 } })
+    expect(sky.pm25).not.toBeNull()
   })
 })
