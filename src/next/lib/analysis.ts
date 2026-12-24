@@ -63,8 +63,11 @@ export async function readFrames(source: string, request: RequestInit): Promise<
     const { frame, base, steps } = JSON.parse(line) as Line
     const { validTime, leadHours } = frames[frame]
     const ms = Date.parse(validTime)
-    if (Number.isNaN(ms) || steps.length !== nLat * nLon) throw new Error('not all of a time')
-    const from = base === null ? null : read.get(base)!.tenths
+    const before = base === null ? null : read.get(base)
+    if (Number.isNaN(ms) || steps.length !== nLat * nLon || before === undefined) {
+      throw new Error('not all of a time')
+    }
+    const from = before?.tenths
     let value = 0
     read.set(frame, {
       ms,

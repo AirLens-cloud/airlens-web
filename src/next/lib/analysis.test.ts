@@ -104,13 +104,13 @@ describe('a file of more than one time', () => {
   })
 
   it.each([
-    ['is broken off', `${file(HEAD, LINE)}{"frame":0,"ba`],
-    ['has no time at all', file(HEAD)],
-    ['leaves out what a line goes on from', file(HEAD, NEXT)],
-    ['has a time with a part of its cells', file(HEAD, LINE, { ...NEXT, steps: [1] })],
-  ])('is not read when it %s', async (_, text) => {
+    ['is broken off', `${file(HEAD, LINE)}{"frame":0,"ba`, /JSON/],
+    ['has no time at all', file(HEAD), 'no times'],
+    ['leaves out what a line goes on from', file(HEAD, NEXT), 'not all of a time'],
+    ['has a time with a part of its cells', file(HEAD, LINE, { ...NEXT, steps: [1] }), 'not all of a time'],
+  ])('is not read when it %s, and says why', async (_, text, why) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(text)))
-    await expect(readFrames('/pack', {})).rejects.toThrow()
+    await expect(readFrames('/pack', {})).rejects.toThrow(why)
   })
 })
 
