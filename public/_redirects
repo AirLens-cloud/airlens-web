@@ -1,7 +1,7 @@
 # functions/[[path]].ts answers for the site: with one of its pages, with the way to it, or with a
 # 404. It asks Pages for all that is not a page, and then these lines count.
 #
-# The start page of the former site. It is still built, to be put back if need be.
+# The start page of the former site, which is still built (vite.config.ts).
 /old  /  302
 # Without a page for what is missing, Pages answers with index.html, and that is what the function
 # knows such an address by. Pages itself drops the next line, because /index.html is answered with

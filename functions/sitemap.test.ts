@@ -96,7 +96,12 @@ describe('/sitemap.xml', () => {
   })
 
   it('has the stories in the languages that they are written in, and when that was', async () => {
-    const pages = await read([story('smoke'), story('london', { body_en: null }), story('undated', { published_at: null })])
+    const pages = await read([
+      story('smoke'),
+      story('london', { body_en: null }),
+      story('undated', { published_at: null }),
+      story('unwritten', { body_en: null, body_ko: null }),
+    ])
     const found = pages.filter(({ url }) => url.includes('/blog/'))
     expect(found.map(({ url, changed }) => [url, changed])).toEqual([
       [`${HOME}/blog/smoke`, '2026-12-01T00:00:00Z'],

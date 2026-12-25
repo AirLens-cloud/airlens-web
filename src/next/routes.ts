@@ -1,8 +1,8 @@
 /**
  * Addresses of the screens. None of them writes one by hand: every link goes through `href()`.
  *
- * They were built at `/next/…`, next to the former site. public/_redirects leads on from there,
- * and where it does not (`npm run dev`) this table still answers those addresses as well.
+ * They were built at `/next/…`, next to the former site. functions/_lib/page.ts leads on from
+ * there, and where it does not run (`npm run dev`) this table still answers those addresses.
  */
 import { LEGACY_REDIRECTS } from '../app/redirects'
 import { matchRoute, type Route } from '../app/router'

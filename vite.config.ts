@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rolldownOptions: {
-      // The start page of the former site is still built, so that it can be put back.
+      // The start page of the former site is still built: deploy.yml looks for its files.
       input: { index: 'index.html', old: 'old.html' },
       output: {
         // deploy.yml recognises a build by its one index-*.js. A chunk the two
