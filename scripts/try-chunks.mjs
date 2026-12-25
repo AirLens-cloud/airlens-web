@@ -36,9 +36,10 @@ function group(pick, more = {}) {
   let known
   return {
     test: (id) => !id.startsWith('\0'),
-    name: (id, { getModuleInfo }) => {
-      known ??= sets(getModuleInfo)
-      if (getModuleInfo(id)?.dynamicImporters.length) return null
+    name: (id, context) => {
+      const info = (one) => context.getModuleInfo(one)
+      known ??= sets(info)
+      if (info(id)?.dynamicImporters.length) return null
       return pick(id, known) || null
     },
     includeDependenciesRecursively: false,
