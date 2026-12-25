@@ -254,7 +254,7 @@ export async function handleOpenMeteoProxy(
   // Cloudflare Cache API — shared across isolates in the same datacenter,
   // unlike data-proxy's Edge Function `Map` (per-instance, lost on cold
   // start). Absent outside the Workers runtime (local vitest) — fails open
-  // to "no cache", same fail-open convention as the KV rate limiter above.
+  // to "no cache", same fail-open convention as the rate limiter above.
   const cache = typeof caches !== 'undefined' ? caches.default : undefined;
   const cacheKey = buildCacheKey(route, query);
   if (cache) {
