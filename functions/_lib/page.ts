@@ -1,6 +1,6 @@
 /**
- * Answers for a screen of the redesign: the start page, with the title, the words and the links
- * of the address that was asked for. So a search engine, a shared link and a browser without
+ * Answers for every page of the site: the start page, with the title, the words and the links of
+ * the address that was asked for. So a search engine, a shared link and a browser without
  * scripts get what a reader sees, and an address that leads nowhere is a 404.
  */
 import { fetchBlogFeed } from '../../src/api/blog'
@@ -143,35 +143,37 @@ function fill(start: Response, plain: Plain, name: string, lang: Lang, given: Te
   return rewriter.transform(new Response(start.body, { status: plain.gone ? 404 : 200, headers }))
 }
 
-/** `at` is the address of the start page. */
-export const pagesFrom =
-  (at: string) =>
-  async ({ request, env, next, waitUntil }: Ctx): Promise<Response> => {
-    if (request.method !== 'GET' && request.method !== 'HEAD') return next(request)
+/** Where the screens stood while they were built. public/_redirects leads on from there. */
+const PREVIEW = /^\/next(?=\/|$)/
 
-    const { pathname, search, searchParams, origin } = new URL(request.url)
+export async function onRequest({ request, env, next, waitUntil }: Ctx): Promise<Response> {
+  const { pathname, search, searchParams, origin } = new URL(request.url)
+  const isRead = request.method === 'GET' || request.method === 'HEAD'
+  if (!isRead || PREVIEW.test(pathname)) return next(request)
+
+  try {
     const place = resolve({ pathname, search, hash: '' })
     // Only for now: a browser keeps a 301 for good, and this could then not be taken back.
     if (place.kind === 'moved') return Response.redirect(new URL(place.to, origin).href, 302)
 
-    const start = await env.ASSETS.fetch(origin + at)
-    if (!start.ok) return start
+    let file: Response | undefined
     if (place.kind === 'missing') {
       // It can be a file, or an address of public/_redirects. For all others the start page comes.
       // Without its body, as HEAD would have it, there would be nothing to know it by.
-      const file = await next(new Request(request, { method: 'GET' }))
-      const isPage = file.ok && file.headers.get('content-type')?.includes('text/html')
-      if (!isPage || (await file.clone().text()) !== (await start.clone().text())) return file
+      file = await next(new Request(request, { method: 'GET' }))
+      if (!file.ok || !file.headers.get('content-type')?.includes('text/html')) return file
     }
+    const start = await env.ASSETS.fetch(`${origin}/`)
+    if (!start.ok) return start
+    if (file && (await file.clone().text()) !== (await start.clone().text())) return file
 
-    try {
-      const lang = searchParams.get('lang') === 'ko' ? 'ko' : 'en'
-      const { given, ...found } = await find(place, waitUntil)
-      const plain = plainOf(place, { ...found, lang, path: pathname, city: searchParams.get('city') })
-      return fill(start, plain, place.kind === 'screen' ? place.screen : place.kind, lang, given)
-    } catch (error) {
-      // The screen does without all this.
-      console.error('No words for the page:', error)
-      return start
-    }
+    const lang = searchParams.get('lang') === 'ko' ? 'ko' : 'en'
+    const { given, ...found } = await find(place, waitUntil)
+    const plain = plainOf(place, { ...found, lang, path: pathname, city: searchParams.get('city') })
+    return fill(start, plain, place.kind === 'screen' ? place.screen : place.kind, lang, given)
+  } catch (error) {
+    // Every page goes through here. The start page does without this: the screen finds the rest.
+    console.error('No words for the page:', error)
+    return next(request)
   }
+}

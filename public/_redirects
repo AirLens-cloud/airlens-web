@@ -1,24 +1,17 @@
-# SPA fallback. Cloudflare Pages already serves index.html for unmatched paths
-# on this project, so this file is not what makes /globe work today — it is here
-# so the behaviour is declared in the build output rather than inherited from a
-# project-level default. That matters for the planned cutover onto the existing
-# `airlens` Pages project, where the deployed dist replaces the project's files
-# wholesale: whatever is not in dist/ is gone.
+# functions/[[path]].ts answers for the site: with one of its pages, or with a 404. It asks Pages
+# for all that is not a page, and then these lines count.
 #
-# Note this returns the same 200 shell for paths that do not exist. Adding a
-# real 404 requires per-route rendering, which this repo does not have yet.
-#
-# /ko/* — the retired monorepo web served a full Korean URL tree (/ko/today,
-# /ko/blog/:slug, …) that search engines indexed. This app has no /ko routes
-# (locale is client-side), so 301 those URLs onto their en counterparts to
-# keep link equity through the cutover instead of dumping crawlers on the
-# SPA shell. Must stay above the /* catch-all.
-/ko/*  /:splat  301
-/ko  /  301
-# /next/* — the redesigned screens (next.html), built next to the current site.
-# Written without .html: Pages answers /next.html with a 308 to /next.
-/next/*  /next  200
-# Pages itself drops the next line, because /index.html is answered with a
-# redirect to / (parseRedirects in cloudflare/workers-sdk: "always rejected").
-# So it does not hide assets/404.html, the answer to a missing file in /assets/.
+# An earlier site had its Korean pages at /ko/…, and search engines still know them.
+/ko/*  /:splat?lang=ko  301
+/ko  /?lang=ko  301
+# This site stood at /next while it was built. Not a 301 yet: a browser keeps that for good, and
+# then this could not be taken back.
+/next/*  /:splat  302
+/next  /  302
+# The start page of the former site. It is still built, to be put back if need be.
+/old  /  302
+# Without a page for what is missing, Pages answers with index.html, and that is what the function
+# knows such an address by. Pages itself drops the next line, because /index.html is answered with
+# a redirect to / (parseRedirects in cloudflare/workers-sdk: "always rejected"). So it does not
+# hide assets/404.html, the answer to a missing file in /assets/.
 /*  /index.html  200

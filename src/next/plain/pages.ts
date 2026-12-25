@@ -54,7 +54,7 @@ import {
   type Place,
   type Screen,
 } from '../routes'
-import { readingOf } from '../story/text'
+import { langsOf, readingOf } from '../story/text'
 import { HEADS, TITLES, writeDayHead, writeDayTitle, writeYearsTitle } from '../titles'
 import { API, API_SPEC, PATHS } from '../trust/api'
 import { html, marked, type Link, type Piece } from './html'
@@ -111,6 +111,11 @@ export interface Plain extends Pick<Page, 'title' | 'about'> {
   body: string
 }
 
+const BOTH: Lang[] = ['en', 'ko']
+
+/** The languages of a document. Only the model card is in Korean so far. */
+const written = (doc: DocumentId) => (DOCS[doc].parts.length > 0 ? BOTH.slice(0, 1) : BOTH)
+
 /** What a page is written with. */
 interface Say {
   lang: Lang
@@ -125,6 +130,26 @@ function inLanguage(to: string, lang: Lang): string {
   // Two slashes would lead to another site, and `/..//` is only now that.
   return url.pathname.replace(/^\/+/, '/') + url.search + url.hash
 }
+
+/** Where a page is listed in each of its languages, and what each of them says of the others. */
+export function listingOf(path: string, langs = BOTH) {
+  const [en, ko] = BOTH.map((lang) => CANONICAL_ORIGIN + inLanguage(path, lang))
+  const others: Plain['others'] = [['en', en], ['ko', ko], ['x-default', en]]
+  return {
+    urls: langs.map((lang) => (lang === 'en' ? en : ko)),
+    others: langs.length < 2 ? [] : others,
+  }
+}
+
+/** Every page that search engines may list. For the stories, the feed has to be read first. */
+export const allPages = (
+  posts: BlogPost[],
+): { path: string; langs?: Lang[]; changed?: string | null }[] => [
+  ...['/', ...Object.values(SCREEN_PATHS)].map((path) => ({ path })),
+  ...DOCUMENTS.map((doc) => ({ path: `/legal/${doc}`, langs: written(doc), changed: DOCS[doc].changed })),
+  ...RECORD.countries.map(({ code }) => ({ path: `/country/${code}` })),
+  ...posts.map((post) => ({ path: `/blog/${post.slug}`, langs: langsOf(post), changed: post.publishedAt })),
+]
 
 const sayIn = (lang: Lang, path: string): Say => ({
   lang,
@@ -271,8 +296,7 @@ function document({ t, a, lang }: Say, doc: DocumentId): Page {
     title,
     about: t(...about),
     path: `/legal/${doc}`,
-    // Only the model card is in Korean so far.
-    langs: parts.length > 0 ? ['en'] : undefined,
+    langs: written(doc),
     under: 'about',
     words: html`<h1>${title}</h1>
 <p>${t(...about)}</p>
@@ -302,7 +326,7 @@ function story({ t, a, lang }: Say, slug: string, { story: post }: Found): Page 
   const begins = post.bodyLang === own ? post.dek : null
   const about = written ?? begins ?? title
   // None while its text is still to come.
-  const langs = (['en', 'ko'] as const).filter((one) => readingOf(post, one).lang === one)
+  const langs = langsOf(post)
   return {
     title,
     about,
@@ -506,7 +530,7 @@ export function plainOf(place: Exclude<Place, { kind: 'moved' }>, asked: Asked):
   const page = PAGES[name](say, params, asked)
 
   const { title, about, words, under, gone = false, unlisted, fact } = page
-  const langs = page.langs ?? ['en', 'ko']
+  const langs = page.langs ?? BOTH
   const own = langs.includes(lang) ? lang : langs[0]
   const at = (to: string, one = own) => CANONICAL_ORIGIN + inLanguage(href(to, from), one)
   const url = gone ? CANONICAL_ORIGIN + from : at(page.path)
@@ -523,14 +547,7 @@ export function plainOf(place: Exclude<Place, { kind: 'moved' }>, asked: Asked):
     listed: !gone && !unlisted && !/^\/next(?=\/|$)/.test(from),
     isArticle: name === 'story' && !gone,
     url,
-    others:
-      gone || langs.length < 2
-        ? []
-        : [
-            ['en', at(page.path, 'en')],
-            ['ko', at(page.path, 'ko')],
-            ['x-default', at(page.path, 'en')],
-          ],
+    others: gone ? [] : listingOf(href(page.path, from), langs).others,
     shared: gone ? url : at(page.path + (page.query ?? '')),
     facts: gone
       ? []
