@@ -253,17 +253,17 @@ EMBEDDING_MODEL = "@cf/baai/bge-m3"
 # 자연-완결 여부는 같은 CI 스모크가 커밋마다 재검증한다.
 MAX_TOKENS = "3072"
 TEMPERATURE = "0.3"
-# CHAT_MODEL is a reasoning-capable model — its thinking tokens draw from the
-# SAME MAX_TOKENS budget as the visible answer. Left unset, some questions
-# spent the whole 512-token budget on reasoning and streamed zero answer
-# tokens (citations only, silent empty bubble — A-5 incident). "low" leaves
-# more of the fixed budget for the actual answer; confirmed via the Workers
-# AI catalog schema (developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it)
-# that `reasoning_effort` is a distinct low/medium/high param, not a
-# max_tokens substitute. Re-confirmed 2026-09-03: the catalog schema's enum
-# is exactly {low, medium, high} — "low" is already the floor, there is no
-# lower "none"/"minimal" tier to fall back to, so MAX_TOKENS (above) is the
-# only remaining lever for this failure mode.
+# CHAT_MODEL is a thinking model: before the first visible word it writes
+# reasoning that is never shown, and the reader waits on an empty bubble. With
+# thinking on, the deployed assistant took 8.5 to 39.3 s to the first word
+# (12 questions, once each, in a browser, 2026-12-25). ENABLE_THINKING is sent
+# as chat_template_kwargs.enable_thinking (the model's default is true; schema
+# read 2026-12-25:
+# https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/streaming-input.json).
+# Anything but the exact string "true" is off; "true" brings thinking back.
+# REASONING_EFFORT is no longer in that schema. It stays only so that turning
+# thinking back on sends exactly what was sent before.
+ENABLE_THINKING = "false"
 REASONING_EFFORT = "low"
 # Vectorize topK per query — ported RAG_TOP_K=5 from the retired chatbot
 # worker's rag.ts.

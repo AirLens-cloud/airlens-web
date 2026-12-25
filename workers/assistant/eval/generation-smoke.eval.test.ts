@@ -39,8 +39,9 @@
 import { describe, it, expect } from 'vitest';
 import wranglerToml from '../wrangler.toml?raw';
 import { GENERATOR_ENABLED, generateAnswer, wranglerVars } from './generate';
+import { buildRagStream } from '../src/chat-stream';
 import type { RetrievedMatch } from '../src/rag';
-import type { CorpusVectorMetadata } from '../src/types';
+import type { ChatStreamEvent, CorpusVectorMetadata, Env } from '../src/types';
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -65,12 +66,19 @@ function vectorizeIndexName(toml: string): string {
   return m[1];
 }
 
-async function embedQuery(query: string): Promise<number[]> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/@cf/baai/bge-m3`, {
+const REST_TIMEOUT_MS = 30_000;
+
+function postCloudflare(path: string, body: unknown, timeoutMs = REST_TIMEOUT_MS): Promise<Response> {
+  return fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${AI_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: [query] }),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
   });
+}
+
+async function embedQuery(query: string): Promise<number[]> {
+  const res = await postCloudflare('ai/run/@cf/baai/bge-m3', { text: [query] });
   expect(res.ok, `bge-m3 embed HTTP ${res.status} for "${query}"`).toBe(true);
   const data = (await res.json()) as { result?: { data?: number[][] } };
   const vector = data.result?.data?.[0];
@@ -84,11 +92,7 @@ async function embedQuery(query: string): Promise<number[]> {
  *  to build the same grounded-context block chat-stream.ts sends. */
 async function queryRealMatches(vector: number[]): Promise<RetrievedMatch[]> {
   const indexName = vectorizeIndexName(wranglerToml);
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/vectorize/v2/indexes/${indexName}/query`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${AI_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ vector, topK: 5, returnMetadata: 'all' }),
-  });
+  const res = await postCloudflare(`vectorize/v2/indexes/${indexName}/query`, { vector, topK: 5, returnMetadata: 'all' });
   expect(res.ok, `Vectorize query HTTP ${res.status} — token needs the Vectorize Read permission group`).toBe(true);
   const data = (await res.json()) as { result?: { matches?: Array<{ id: string; score: number; metadata?: CorpusVectorMetadata }> } };
   const matches = data.result?.matches ?? [];
@@ -130,5 +134,165 @@ describe.skipIf(!GENERATOR_ENABLED)('generation smoke — not silently empty or 
           '(the round-1 gate that only checked length > 0 passed a 7-char answer).',
       ).toBeGreaterThanOrEqual(MIN_ANSWER_CHARS);
     }, 60_000);
+  }
+});
+
+// ── Time to the first visible word ──────────────────────────────────────────
+//
+// The tests above call the model without streaming, so they cannot see how
+// long a reader looks at an empty bubble. These drive the worker's own
+// buildRagStream, with the AI and VECTORIZE bindings replaced by the REST
+// endpoints, and time the first `token` event.
+
+// The fastest first word measured with thinking on was 8.5 s (2026-12-25,
+// wrangler.toml), so this tells the two apart.
+const FIRST_WORDS_MS = 8_000;
+
+/** Every `KEY = "value"` of [vars], so no setting is typed in twice. */
+function allWranglerVars(toml: string): Record<string, string> {
+  const section = toml.split(/^\[vars\]\s*$/m)[1]?.split(/^\[/m)[0];
+  if (!section) throw new Error('wrangler.toml is missing [vars]');
+  return Object.fromEntries([...section.matchAll(/^(\w+)\s*=\s*"([^"]*)"/gm)].map((m) => [m[1], m[2]]));
+}
+
+/** What the model sent, read off the raw frames. Null = never sent. */
+interface UpstreamStats {
+  reasoningChars: number | null;
+  contentChars: number | null;
+  usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | null;
+}
+
+/** Passes the bytes through untouched and counts what goes by. */
+function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8Array> {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const count = (frame: string) => {
+    const line = frame.trim();
+    if (!line.startsWith('data:') || line.endsWith('[DONE]')) return;
+    const parsed = JSON.parse(line.slice('data:'.length)) as {
+      response?: unknown;
+      usage?: UpstreamStats['usage'];
+      choices?: Array<{ delta?: { content?: unknown; reasoning_content?: unknown } }>;
+    };
+    const delta = parsed.choices?.[0]?.delta;
+    const content = typeof parsed.response === 'string' ? parsed.response : delta?.content;
+    if (typeof content === 'string') stats.contentChars = (stats.contentChars ?? 0) + content.length;
+    if (typeof delta?.reasoning_content === 'string') {
+      stats.reasoningChars = (stats.reasoningChars ?? 0) + delta.reasoning_content.length;
+    }
+    if (parsed.usage) stats.usage = parsed.usage;
+  };
+  return new TransformStream({
+    transform(chunk, controller) {
+      const frames = (buffer + decoder.decode(chunk, { stream: true })).split('\n\n');
+      buffer = frames.pop() ?? '';
+      frames.forEach(count);
+      controller.enqueue(chunk);
+    },
+  });
+}
+
+/** One question through buildRagStream. `failures` lists REST calls that
+ *  failed: the worker carries on without them, a measurement must not. */
+async function askWorker(question: string, overrides: Partial<Env> = {}, chatTimeoutMs = REST_TIMEOUT_MS) {
+  const failures: string[] = [];
+  const stats: UpstreamStats = { reasoningChars: null, contentChars: null, usage: null };
+
+  const call = async <T>(path: string, body: unknown, read: (res: Response) => Promise<T>, timeoutMs?: number): Promise<T> => {
+    try {
+      const res = await postCloudflare(path, body, timeoutMs);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await read(res);
+    } catch (err) {
+      failures.push(`${path}: ${err instanceof Error ? err.message : String(err)}`);
+      throw err;
+    }
+  };
+  const result = async (res: Response) => {
+    const json = (await res.json()) as { result?: unknown };
+    if (!json.result) throw new Error('no result in the response');
+    return json.result;
+  };
+
+  const env = {
+    ...allWranglerVars(wranglerToml),
+    ...overrides,
+    AI: {
+      run: (model: string, input: { messages?: unknown }) =>
+        input.messages === undefined
+          ? call(`ai/run/${model}`, input, result)
+          : call(
+              `ai/run/${model}`,
+              { ...input, stream_options: { include_usage: true } },
+              async (res) => res.body!.pipeThrough(meterUpstream(stats)),
+              chatTimeoutMs,
+            ),
+    },
+    VECTORIZE: {
+      query: (vector: number[], options: object) =>
+        call(`vectorize/v2/indexes/${vectorizeIndexName(wranglerToml)}/query`, { vector, ...options }, result),
+    },
+  } as unknown as Env;
+
+  const started = performance.now();
+  const elapsed = () => Math.round(performance.now() - started);
+  const stream = await buildRagStream(env, question, [], 'ok', '/methodology');
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  const events: ChatStreamEvent[] = [];
+  let buffer = '';
+  let firstMs: number | null = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const frames = (buffer + decoder.decode(value, { stream: true })).split('\n\n');
+    buffer = frames.pop() ?? '';
+    for (const frame of frames) {
+      const event = JSON.parse(frame.slice('data:'.length)) as ChatStreamEvent;
+      if (event.type === 'token') firstMs ??= elapsed();
+      events.push(event);
+    }
+  }
+  const totalMs = elapsed();
+
+  let text = '';
+  let finishReason: string | null = null;
+  for (const event of events) {
+    if (event.type === 'token') text += event.content;
+    if (event.type === 'done') finishReason = event.finish_reason ?? null;
+  }
+  return { firstMs, totalMs, text, finishReason, order: events.map((e) => e.type).join(), failures, ...stats };
+}
+
+const FIRST_WORDS_CASES = [
+  { question: 'What does DQSS mean?', expected: /Data Quality (?:&|and) Source Score/i },
+  // A why-question about seasons: the answer has to hedge, not assert a cause.
+  { question: '겨울에는 왜 공기가 나쁜 날이 더 많나요?', expected: /수 있|추정|가능|일반적/ },
+];
+
+describe.skipIf(!GENERATOR_ENABLED)('first visible word — buildRagStream against the real model and index (opt-in)', () => {
+  for (const { question, expected } of FIRST_WORDS_CASES) {
+    it(`shows the first word of "${question}" within ${FIRST_WORDS_MS} ms and finishes the answer`, async () => {
+      const ask = async (): Promise<number> => {
+        const { firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, order, text, failures } =
+          await askWorker(question);
+        console.log(
+          `[first-words] ${JSON.stringify({ question, firstMs, totalMs, reasoningChars, contentChars, usage, finishReason })}`,
+        );
+        expect(failures, 'a REST call failed').toEqual([]);
+        expect(finishReason).toBe('stop');
+        expect(order).toMatch(/^citations(,token)+,done$/);
+        // The worker's own "could not produce an answer" notice is a token too.
+        expect(contentChars ?? 0, 'the model sent no answer text').toBeGreaterThan(0);
+        expect(text).not.toContain('<|');
+        expect(text).toMatch(expected);
+        return firstMs ?? Infinity;
+      };
+
+      // A second try only when the first is slow: room for one slow moment.
+      let firstMs = await ask();
+      if (firstMs > FIRST_WORDS_MS) firstMs = await ask();
+      expect(firstMs, 'ms to the first visible word').toBeLessThanOrEqual(FIRST_WORDS_MS);
+    }, 70_000);
   }
 });

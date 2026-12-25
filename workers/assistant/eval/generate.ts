@@ -36,6 +36,7 @@ export interface WranglerVars {
   temperature: number;
   maxHistoryTurns: number;
   reasoningEffort: string;
+  enableThinking: boolean;
 }
 
 /**
@@ -69,6 +70,7 @@ export function parseWranglerVars(toml: string): WranglerVars {
     temperature: num('TEMPERATURE'),
     maxHistoryTurns: num('MAX_HISTORY_TURNS'),
     reasoningEffort: read('REASONING_EFFORT'),
+    enableThinking: read('ENABLE_THINKING') === 'true',
   };
 }
 
@@ -233,7 +235,7 @@ export async function generateAnswer(
   if (fetchImpl === fetch && !GENERATOR_ENABLED) {
     throw new Error('generator env not set (CLOUDFLARE_ACCOUNT_ID/CLOUDFLARE_WORKERS_AI_TOKEN)');
   }
-  const { maxTokens, temperature, reasoningEffort } = wranglerVars();
+  const { maxTokens, temperature, reasoningEffort, enableThinking } = wranglerVars();
   const messages = buildEvalMessages(req);
 
   let res!: Response;
@@ -246,7 +248,13 @@ export async function generateAnswer(
           Authorization: `Bearer ${AI_TOKEN}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ messages, max_tokens: maxTokens, temperature, reasoning_effort: reasoningEffort }),
+        body: JSON.stringify({
+          messages,
+          max_tokens: maxTokens,
+          temperature,
+          chat_template_kwargs: { enable_thinking: enableThinking },
+          reasoning_effort: reasoningEffort,
+        }),
       },
     );
     if (res.ok || !RETRYABLE_STATUSES.has(res.status) || attempt === GENERATE_ATTEMPTS) break;

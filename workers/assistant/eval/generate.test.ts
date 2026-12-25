@@ -20,6 +20,7 @@ MAX_TOKENS = "1024"
 TEMPERATURE = "0.3"
 MAX_HISTORY_TURNS = "10"
 REASONING_EFFORT = "low"
+ENABLE_THINKING = "false"
 `;
 
 describe('parseWranglerVars', () => {
@@ -33,7 +34,19 @@ describe('parseWranglerVars', () => {
       temperature: 0.3,
       maxHistoryTurns: 10,
       reasoningEffort: 'low',
+      enableThinking: false,
     });
+  });
+
+  it('turns thinking on only for the exact string "true"', () => {
+    const withValue = (value: string) => parseWranglerVars(TOML.replace('ENABLE_THINKING = "false"', `ENABLE_THINKING = "${value}"`));
+    expect(withValue('true').enableThinking).toBe(true);
+    expect(withValue('TRUE').enableThinking).toBe(false);
+  });
+
+  it('throws when ENABLE_THINKING is absent', () => {
+    const missing = TOML.replace(/^ENABLE_THINKING.*$/m, '');
+    expect(() => parseWranglerVars(missing)).toThrow(/ENABLE_THINKING/);
   });
 
   it('throws when a setting is absent rather than defaulting silently', () => {
@@ -195,6 +208,19 @@ function stubWorkersAi(sequence: Array<number | string>): typeof fetch {
 
 const noSleep = async (): Promise<void> => {};
 const REQ = { model: '@cf/test/model', question: '지금 서울 미세먼지 얼마나 심해?' };
+
+describe('generateAnswer request body', () => {
+  it('sends the deployed thinking and reasoning settings', async () => {
+    // Arrange
+    const fetchImpl = stubWorkersAi(['ok']);
+    // Act
+    await generateAnswer(REQ, fetchImpl, noSleep);
+    // Assert
+    const body = JSON.parse(vi.mocked(fetchImpl).mock.calls[0][1]!.body as string);
+    expect(body.chat_template_kwargs).toEqual({ enable_thinking: wranglerVars().enableThinking });
+    expect(body.reasoning_effort).toBe(wranglerVars().reasoningEffort);
+  });
+});
 
 describe('generateAnswer retries', () => {
   it('rides out a transient 408 — one flaky timeout must not void a paid run', async () => {

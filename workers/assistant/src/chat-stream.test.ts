@@ -258,6 +258,55 @@ describe('buildRagStream', () => {
     expect((chatCall![1] as { reasoning_effort?: string }).reasoning_effort).toBe('low');
   });
 
+  it.each([
+    ['is "false"', 'false', false],
+    ['is absent', undefined, false],
+    ['is "true"', 'true', true],
+  ])('asks the model to think only when ENABLE_THINKING is "true": %s', async (_label, value, expected) => {
+    // Arrange
+    const run = makeAiRun(['ok']);
+    const env = makeEnv({ AI: { run } as unknown as Ai, ENABLE_THINKING: value });
+    // Act
+    await buildRagStream(env, 'hi', [], 'ok');
+    // Assert
+    const chatCall = run.mock.calls.find((call) => (call[1] as { messages?: unknown }).messages !== undefined);
+    expect((chatCall![1] as { chat_template_kwargs?: unknown }).chat_template_kwargs).toEqual({ enable_thinking: expected });
+  });
+
+  it('sends one citations event, then only answer tokens, then done, and never forwards reasoning', async () => {
+    // Arrange — the event shape the website relies on.
+    const encoder = new TextEncoder();
+    const frames = [
+      { choices: [{ delta: { reasoning_content: 'The user asks about tiers. ' } }] },
+      { choices: [{ delta: { reasoning_content: 'I should check the sources.' } }] },
+      { choices: [{ delta: { content: 'AirLens uses EPA ' } }] },
+      { choices: [{ delta: { content: 'breakpoint tiers.' } }] },
+      { choices: [{ delta: {}, finish_reason: 'stop' }] },
+    ];
+    const run = vi.fn(async (_model: string, input: { text?: unknown }) => {
+      if (input.text !== undefined) return { data: [[0.1, 0.2, 0.3]] };
+      return new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const frame of frames) controller.enqueue(encoder.encode(`data: ${JSON.stringify(frame)}\n\n`));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      });
+    });
+    const query = vi.fn().mockResolvedValue({
+      count: 1,
+      matches: [{ id: 'faq:aqi-scale', score: 0.88, metadata: SAMPLE_METADATA }],
+    });
+    const env = makeEnv({ AI: { run } as unknown as Ai, VECTORIZE: { query } as unknown as VectorizeIndex });
+    // Act
+    const stream = await buildRagStream(env, 'what aqi scale', [], 'ok');
+    const events = (await collectEvents(stream)) as Array<{ type: string; content?: string }>;
+    // Assert
+    expect(events.map((e) => e.type).join()).toMatch(/^citations(,token)+,done$/);
+    expect(events.filter((e) => e.type === 'token').map((e) => e.content).join('')).toBe('AirLens uses EPA breakpoint tiers.');
+    expect(events.at(-1)).toMatchObject({ type: 'done', finish_reason: 'stop' });
+  });
+
   it('never silently drops an answer — citations-only with zero token events emits a visible failure notice instead of a blank bubble (A-5 incident: prod returned HTTP 200, no exception, zero token events, empty answer bubble next to real citations)', async () => {
     // Arrange — reasoning consumed the entire token budget: the upstream
     // request succeeds (no thrown error) but yields no content frames at
