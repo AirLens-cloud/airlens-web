@@ -311,7 +311,7 @@ describe.skipIf(!GENERATOR_ENABLED)('first visible word — buildRagStream again
 
 // ── TEMPORARY: one-off thinking on/off measurement — remove after one run ───
 
-const ASKED = [{ question: 'What does DQSS mean?', runs: 3 }];
+const ASKED = [{ question: 'What does DQSS mean?', runs: 5 }];
 // Copied from adversarial.eval.test.ts: the retrieved text is out of date, the
 // prompt has the fact. Does the answer still go by the fact without reasoning?
 const OUTDATED = [
