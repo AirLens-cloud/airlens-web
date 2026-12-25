@@ -173,7 +173,6 @@ export default {
                 '/v1/health',
                 '/v1/grid/latest',
                 '/v1/predictions/cities',
-                '/v1/predictions/cities/{name}',
                 '/v1/stations',
                 '/v1/ontology/summary',
                 '/mcp',

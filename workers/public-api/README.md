@@ -14,8 +14,7 @@ database load** — every response reshapes a static JSON snapshot fetched from
 |---|---|---|---|
 | GET | `/v1/health` | — | synthetic liveness + dataset index |
 | GET | `/v1/grid/latest?variable=pm25\|pm10\|o3\|no2\|co` | `current-<var>-grid.json` | **model-forecast** (NOAA GEFS-Aerosols, NOT AirLens ML) |
-| GET | `/v1/predictions/cities` | `predictions/grid_latest.json` | **inferred** — AirLens ML, p10/p50/p90 + `confidence_grade` |
-| GET | `/v1/predictions/cities/{name}` | ↑ filtered | same |
+| GET | `/v1/predictions/cities` | `predictions/grid_latest.json` | **inferred** — AirLens ML, p10/p50/p90 + `confidence_grade`; one row per monitoring station (`name` is a station ID, position is `lat`/`lon`) |
 | GET | `/v1/stations` | `data_quality.json` | **inferred** (subject_provenance: observed) — DQSS score over ground-station readings; `dqss_grade` is null unless `measured_weight >= 60/100` |
 | GET | `/v1/ontology/summary` | `catalog.ts` | machine-readable data catalog |
 | GET | `/v1/openapi.json` | generated | OpenAPI 3.1 spec |
@@ -24,12 +23,14 @@ database load** — every response reshapes a static JSON snapshot fetched from
 ### Glass-box honesty
 Provenance is declared per dataset in `catalog.ts` and never conflated:
 - the pollutant grid is a re-hosted **NOAA model forecast** (no per-cell uncertainty / DQSS);
-- city predictions carry a **coverage disclosure** (nominal 80% interval, validated PICP ~73%, epistemic-only);
+- station predictions carry a **coverage disclosure** (nominal 80% interval; measured empirical
+  coverage 77.1% on 5,283 independent +1h pairs, 2026-09-03, below nominal; coverage at hazardous
+  concentrations is unmeasured or too thin to trust; epistemic-only);
 - the in-sample registry r² is deliberately **not** published.
 
 ## MCP tools
-`get_city_predictions`, `get_city_prediction`, `get_pollutant_at` (nearest 1° cell),
-`get_stations`, `get_catalog`.
+`get_city_predictions` (one row per monitoring station; `name` is a station ID, position
+is `lat`/`lon`), `get_pollutant_at` (nearest 1° cell), `get_stations`, `get_catalog`.
 
 ## Rate limiting (3 layers)
 1. **Edge cache** — every GET sets `Cache-Control: s-maxage`, so most traffic never runs the worker.

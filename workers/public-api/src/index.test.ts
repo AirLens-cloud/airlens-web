@@ -301,7 +301,7 @@ describe('REST routing', () => {
     expect(res.status).toBe(200);
     const body = await readBody(res);
     expect(body.openapi).toBe('3.1.0');
-    expect(Object.keys(body.paths)).toContain('/predictions/cities/{name}');
+    expect(Object.keys(body.paths)).toContain('/predictions/cities');
     expect(body.info.license.name).toBe('AGPL-3.0-or-later');
   });
 
@@ -315,6 +315,56 @@ describe('REST routing', () => {
     stubFetch();
     const res = await get('/v1/health', { method: 'POST' });
     expect(res.status).toBe(405);
+  });
+});
+
+// The snapshot names its rows by station ID, so a city name matches no row.
+describe('predictions by station', () => {
+  const BY_STATION = {
+    ...PREDICTIONS,
+    predictions: [{ ...PREDICTIONS.predictions[0], name: 'openaq-2622556' }],
+  };
+  const stubStations = () => stubFetch({ '/aq-data/predictions/grid_latest.json': BY_STATION });
+  const CITY_WORDING = /city-level|city PM2\.5|all (covered )?cities|each city|one city|city predictions?\b/i;
+
+  it('the front list names the list address and not the by-name one', async () => {
+    const body = await readBody(await get('/v1'));
+    expect(body.endpoints).toContain('/v1/predictions/cities');
+    expect(body.endpoints.filter((e: string) => e.startsWith('/v1/predictions/cities/'))).toEqual([]);
+  });
+
+  it('the spec has no by-name path and describes the list as rows per station', async () => {
+    const body = await readBody(await get('/v1/openapi.json'));
+    expect(Object.keys(body.paths).filter((p) => p.startsWith('/predictions/cities/'))).toEqual([]);
+    const list = body.paths['/predictions/cities'].get;
+    const prose = [list.summary, list.description, list.responses['200'].description].join(' ');
+    expect(prose).not.toMatch(CITY_WORDING);
+    expect(prose).toMatch(/one row per monitoring station/i);
+    expect(prose).toMatch(/station ID/);
+    expect(prose).toMatch(/`lat`\/`lon`/);
+  });
+
+  it('the catalog describes the rows as stations', async () => {
+    const body = await readBody(await get('/v1/ontology/summary'));
+    const entry = body.datasets.find((d: { id: string }) => d.id === 'city-predictions');
+    const prose = `${entry.title} ${entry.source}`;
+    expect(prose).not.toMatch(CITY_WORDING);
+    expect(prose).toMatch(/one row per monitoring station/i);
+    expect(prose).toMatch(/station ID/);
+  });
+
+  it('the by-name address still answers 404 for a city name', async () => {
+    stubStations();
+    const res = await get('/v1/predictions/cities/Seoul');
+    expect(res.status).toBe(404);
+    expect(await readBody(res)).toEqual({ error: 'upstream', message: "no prediction for city 'Seoul'" });
+  });
+
+  it('the by-name address still answers for a station ID', async () => {
+    stubStations();
+    const res = await get('/v1/predictions/cities/OpenAQ-2622556');
+    expect(res.status).toBe(200);
+    expect((await readBody(res)).city.name).toBe('openaq-2622556');
   });
 });
 

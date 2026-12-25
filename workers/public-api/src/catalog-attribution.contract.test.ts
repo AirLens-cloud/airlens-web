@@ -13,6 +13,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import readme from '../README.md?raw';
 import { COVERAGE_SUMMARY, DATASETS, PREDICTION_COVERAGE } from './catalog';
 import { buildOpenApi } from './openapi';
 import { TOOLS } from './mcp';
@@ -71,6 +72,16 @@ describe('coverage attribution', () => {
       expect(text).not.toMatch(BANNED_VERIFIED_LANGUAGE);
       expect(text).not.toMatch(BANNED_STALE_UNMEASURED_CLAIM);
     }
+  });
+
+  // The README is hand-written, so it cannot derive from the constant; hold it to the same figures.
+  it('states the same sourced coverage figures in the README', () => {
+    expect(readme).not.toMatch(BANNED_COVERAGE_CLAIM);
+    expect(readme).not.toMatch(BANNED_VERIFIED_LANGUAGE);
+    expect(readme).toContain(`${PREDICTION_COVERAGE.empiricalPicpPct}%`);
+    expect(readme).toContain(PREDICTION_COVERAGE.empiricalN.toLocaleString('en-US'));
+    expect(readme).toContain(PREDICTION_COVERAGE.measuredAt);
+    expect(readme).toMatch(/hazardous\s+concentrations/i);
   });
 
   it('derives the /v1/ontology/summary dataset uncertainty text from the shared constant', () => {

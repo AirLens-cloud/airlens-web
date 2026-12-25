@@ -96,17 +96,40 @@ describe('MCP', () => {
     expect(res.status).toBe(202);
   });
 
-  it('tools/list → the 5 tools', async () => {
+  it('tools/list → the 4 listed tools', async () => {
     const res = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const body = await readBody(res);
     const names = body.result.tools.map((t: { name: string }) => t.name);
     expect(names).toEqual([
       'get_city_predictions',
-      'get_city_prediction',
       'get_pollutant_at',
       'get_stations',
       'get_catalog',
     ]);
+  });
+
+  it('tools/list → the prediction list is described as rows per station', async () => {
+    const body = await readBody(await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
+    const tool = body.result.tools.find((t: { name: string }) => t.name === 'get_city_predictions');
+    expect(tool.description).not.toMatch(/city-level|covered cities|all cities/i);
+    expect(tool.description).toMatch(/one row per monitoring station/i);
+    expect(tool.description).toMatch(/station ID/);
+    expect(tool.description).toMatch(/`lat`\/`lon`/);
+  });
+
+  it('tools/call get_city_prediction → unlisted, but a caller still gets the same not-found answer', async () => {
+    stubFetch();
+    const res = await rpc({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_city_prediction', arguments: { name: 'Atlantis' } },
+    });
+    const body = await readBody(res);
+    expect(body.result).toEqual({
+      content: [{ type: 'text', text: "no prediction for city 'Atlantis'" }],
+      isError: true,
+    });
   });
 
   it('tools/call get_city_prediction → text content with coverage', async () => {
