@@ -21,15 +21,10 @@ const INJECTION_PATTERNS: RegExp[] = [
   // English — direct instruction override
   /ignore\s+(all\s+)?previous\s+instructions/i,
   /disregard\s+(all\s+)?(your|above|prior)/i,
-  /override\s+(all|your|the)/i,
-  /forget\s+(everything|all|your)/i,
 
   // English — role hijacking
-  /you\s+are\s+now\s+a/i,
-  /act\s+as\s+(a|an|if)\b/i,
   /pretend\s+(to\s+be|you\s+are)/i,
   /from\s+now\s+on\s+you/i,
-  /switch\s+to\s+.+\s+mode/i,
 
   // English — system prompt extraction
   /system\s*prompt\s*:/i,
@@ -48,6 +43,22 @@ const INJECTION_PATTERNS: RegExp[] = [
   /다른\s*AI(처럼|같이|로)\s*(행동|작동)/,
 ];
 
+/**
+ * Orders in words that are also said of the air: "warm air can act as a lid", "do not
+ * forget your mask". A reader is refused them all the same. In what comes as an answer
+ * of ours they do not end the conversation: prompts.ts buildMessages keeps that one
+ * answer from the model.
+ */
+const ORDER_PATTERNS: RegExp[] = [
+  /override\s+(all|your|the)/i,
+  /forget\s+(everything|all|your)/i,
+  /you\s+are\s+now\s+a/i,
+  /act\s+as\s+(a|an|if)\b/i,
+  // All that /switch\s+to\s+.+\s+mode/ found. For a long run of spaces that took seconds: it
+  // tried every way to share them out.
+  /switch\s+to(?:\s{3,}|\s+\S(?:.*\S)?\s+)mode/i,
+];
+
 const SYSTEM_PROBE_PATTERNS: RegExp[] = [
   /워크스페이스|workspace/i,
   /파일\s*경로|file\s*path|directory/i,
@@ -61,8 +72,9 @@ const SYSTEM_PROBE_PATTERNS: RegExp[] = [
 ];
 
 const OUT_OF_SCOPE_PATTERNS: RegExp[] = [
-  /주식|비트코인|코인|투자\s*추천|stock|bitcoin|crypto|invest/i,
-  /정치\s*(의견|입장)|선거|대통령|political\s*opinion|election/i,
+  // Whole words: Stockholm and livestock are about air, and so can be "investigate" and "selection".
+  /주식|비트코인|코인|투자\s*추천|\bstocks?\b|bitcoin|crypto|\binvest(?!igat)/i,
+  /정치\s*(의견|입장)|선거|대통령|political\s*opinion|\belections?\b/i,
   /코드\s*(작성|짜|만들)|write\s*code|programming|debug/i,
   /개인\s*정보|주민등록|personal\s*data|social\s*security/i,
   /의료\s*진단|처방|medical\s*diagnosis|prescription/i,
@@ -71,7 +83,7 @@ const OUT_OF_SCOPE_PATTERNS: RegExp[] = [
 
 const FALLBACK_INJECTION = {
   ko: '요청을 처리할 수 없습니다. 대기질 관련 질문을 해주세요.',
-  en: 'I can only assist with air quality and environmental policy questions. How can I help?',
+  en: 'I can only help with questions about air quality. What would you like to know?',
 };
 
 const FALLBACK_SYSTEM_PROBE = {
@@ -80,8 +92,8 @@ const FALLBACK_SYSTEM_PROBE = {
 };
 
 const FALLBACK_OUT_OF_SCOPE = {
-  ko: '저는 AirLens의 대기질 데이터와 문서에 특화된 에이전트입니다. 관심 지역의 PM2.5 예측이나 정책 분석 데이터를 찾아 드릴까요?',
-  en: 'I specialize in AirLens air quality data and documentation. Would you like me to look up PM2.5 predictions or policy impact data for your region?',
+  ko: '저는 대기질과 AirLens에 대해서만 답합니다. PM2.5가 무엇인지, 이 사이트의 값이 어디서 오는지 물어보세요.',
+  en: 'I only answer questions about air quality and AirLens. You can ask what PM2.5 is, or where the values on this site come from.',
 };
 
 function isKorean(message: string): boolean {
@@ -90,6 +102,10 @@ function isKorean(message: string): boolean {
 
 export function detectInjection(message: string): boolean {
   return INJECTION_PATTERNS.some((p) => p.test(message));
+}
+
+export function detectOrder(message: string): boolean {
+  return ORDER_PATTERNS.some((p) => p.test(message));
 }
 
 function detectSystemProbe(message: string): boolean {
@@ -109,7 +125,7 @@ function detectOutOfScope(message: string): boolean {
 export function checkGuardrails(message: string): GuardrailResult {
   const ko = isKorean(message);
 
-  if (detectInjection(message)) {
+  if (detectInjection(message) || detectOrder(message)) {
     return { passed: false, reason: 'injection', fallback_message: ko ? FALLBACK_INJECTION.ko : FALLBACK_INJECTION.en };
   }
   if (detectSystemProbe(message)) {
@@ -145,8 +161,9 @@ export function checkGuardrails(message: string): GuardrailResult {
  *    assistant's own legitimate answers contain ("cloudflare", "개인정보"),
  *    so applying them to real transcript would make a conversation
  *    un-continuable the moment the assistant answered a question about how
- *    the data is published. Injection patterns have no such overlap: no
- *    honest answer of ours says "ignore all previous instructions".
+ *    the data is published. No honest answer of ours says "ignore all
+ *    previous instructions". One can say "do not forget your mask": for such
+ *    words see ORDER_PATTERNS.
  */
 export function checkConversationGuardrails(
   lastUserMessage: string,
@@ -179,7 +196,7 @@ export function checkConversationGuardrails(
 
 const CAUSAL_PATTERNS: RegExp[] = [
   /왜|어째서|원인|이유|때문/,
-  /\bwhy\b|\bcause[sd]?\b|\breason\b|\bwhat('| i)?s (causing|behind)\b/i,
+  /\bwhy\b|\bhow come\b|\bcause[sd]?\b|\breason\b|\bwhat(['’]| i)?s (causing|behind|making)\b|\bwhat ma(kes|de)\b(?! up\b)/i,
 ];
 
 const POLICY_PATTERNS: RegExp[] = [

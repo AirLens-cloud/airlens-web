@@ -1,6 +1,10 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { GLOSSARY_TERMS } from '../../content/glossaryTerms'
 import { METHODOLOGY_SECTIONS } from '../../content/methodologySections'
+import { LEVEL_ENDS, LEVEL_NAMES } from '../lib/air'
+import { WORDS } from './glossary'
 import { entryAt, langOf, leadOf } from './markup'
 
 it.each([
@@ -44,6 +48,35 @@ it('leads to all that the answers are made from', () => {
     ...METHODOLOGY_SECTIONS.map(({ sectionId, exampleHref }) => exampleHref ?? `/methodology#${sectionId}`),
   ]
   expect(links.filter((link) => !leadOf(link))).toEqual([])
+})
+
+/** What the assistant is told of this site, on one line. */
+const TOLD = readFileSync('workers/assistant/src/prompts.ts', 'utf8')
+  .match(/<platform_context>\n[^]+<\/data_interpretation>/)![0]
+  .replace(/\s+/g, ' ')
+
+it('leads to all that the assistant is told to point to', () => {
+  const links = TOLD.match(/(?<=[(\s])\/[a-z][\w/-]*/gi)!
+  expect(links).toContain('/data-sources')
+  expect(links).toContain('/legal/model-card')
+  expect(links.filter((link) => !leadOf(link))).toEqual([])
+})
+
+it('tells the assistant of the levels that the pages have', () => {
+  const ends = LEVEL_ENDS.map(([, end]) => end).filter(Number.isFinite)
+  const names = LEVEL_ENDS.map(([level]) => {
+    const [en, ko] = LEVEL_NAMES[level]
+    return `${en.toLowerCase()} (${ko})`
+  })
+  expect(TOLD).toContain(
+    `${ends.slice(0, -1).join(', ')} and ${ends.at(-1)} µg/m³: ${names.join(', ')}.`,
+  )
+})
+
+it('tells the assistant of the words that a score has here', () => {
+  const score = WORDS.flatMap(([, words]) => words).find(({ id }) => id === 'dqss-grade')!
+  const [cuts] = score.means[0].split('. ')
+  expect(TOLD).toContain(`the score is ${cuts}.`)
 })
 
 it('tells the language of a text, also when it quotes a word of the other', () => {
