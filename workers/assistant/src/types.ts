@@ -79,10 +79,11 @@ export interface Env {
    *  whose thinking tokens draw from the SAME MAX_TOKENS budget as the
    *  visible answer. `reasoning_effort` is no longer in the published input
    *  schema of gemma-4-26b-a4b-it (read 2026-12-25); it is still sent so that
-   *  turning ENABLE_THINKING on sends what was sent before. Left unset in production, some questions
-   *  spent the entire 512-token budget on reasoning and streamed zero
-   *  `token` events — citations only, an empty answer bubble, no error
-   *  anywhere (A-5 incident, chat-stream.ts buildRagStream). 'low' leaves
+   *  turning ENABLE_THINKING on sends what was sent before. Left unset in
+   *  production, some questions spent the entire 512-token budget on
+   *  reasoning and streamed zero `token` events — citations only, an empty
+   *  answer bubble, no error anywhere (A-5 incident, chat-stream.ts
+   *  buildRagStream). 'low' leaves
    *  more of the fixed budget for the actual answer. */
   REASONING_EFFORT: string;
   /** Vectorize topK per query (design §1 D-3, ported RAG_TOP_K=5 default). */

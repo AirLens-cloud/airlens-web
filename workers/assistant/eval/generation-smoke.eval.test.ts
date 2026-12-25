@@ -161,6 +161,7 @@ interface UpstreamStats {
   reasoningChars: number | null;
   contentChars: number | null;
   usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | null;
+  frames?: string[]; // TEMPORARY, with the block at the end
 }
 
 /** Passes the bytes through untouched and counts what goes by. */
@@ -168,13 +169,17 @@ function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8A
   const decoder = new TextDecoder();
   let buffer = '';
   const count = (frame: string) => {
-    const line = frame.trim();
-    if (!line.startsWith('data:') || line.endsWith('[DONE]')) return;
-    const parsed = JSON.parse(line.slice('data:'.length)) as {
+    (stats.frames ??= []).push(frame.trim().slice(0, 400)); // TEMPORARY
+    let parsed: {
       response?: unknown;
       usage?: UpstreamStats['usage'];
       choices?: Array<{ delta?: { content?: unknown; reasoning_content?: unknown } }>;
     };
+    try {
+      parsed = JSON.parse(frame.trim().slice('data:'.length));
+    } catch {
+      return; // `[DONE]` or a broken frame: the worker skips those too.
+    }
     const delta = parsed.choices?.[0]?.delta;
     const content = typeof parsed.response === 'string' ? parsed.response : delta?.content;
     if (typeof content === 'string') stats.contentChars = (stats.contentChars ?? 0) + content.length;
@@ -190,6 +195,7 @@ function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8A
       frames.forEach(count);
       controller.enqueue(chunk);
     },
+    flush: () => count(buffer),
   });
 }
 
@@ -301,7 +307,7 @@ describe.skipIf(!GENERATOR_ENABLED)('first visible word — buildRagStream again
 // ── TEMPORARY: one-off thinking on/off measurement — remove after one run ───
 
 const RUNS = 5;
-const NEURON_CEILING = 1500;
+const NEURON_CEILING = 1400;
 const MODES = ['true', 'false'] as const;
 // Thinking-on answers run well past the 30 s used above.
 const LONG_CHAT_TIMEOUT_MS = 120_000;
@@ -345,7 +351,7 @@ describe.skipIf(!GENERATOR_ENABLED)('TEMPORARY thinking on/off measurement', () 
             checkCeiling();
             try {
               const answer = await askWorker(question, { ENABLE_THINKING: mode }, LONG_CHAT_TIMEOUT_MS);
-              const { firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, text, failures } = answer;
+              const { firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, order, text, failures, frames = [] } = answer;
               neurons += neuronsOf(usage);
               if (failures.length === 0 && finishReason !== null && contentChars !== null && firstMs !== null) {
                 const key = `${mode} ${question}`;
@@ -356,7 +362,12 @@ describe.skipIf(!GENERATOR_ENABLED)('TEMPORARY thinking on/off measurement', () 
               } else {
                 failed++;
               }
-              log({ mode, question, run, firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, failures, text });
+              log({
+                mode, question, run, firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, failures, text,
+                order: order.replace(/(,token)+/, ',tokens'),
+                // The shape of what the model sends, once per mode.
+                frames: run === 1 ? [...frames.slice(0, 3), ...frames.slice(-4)] : undefined,
+              });
             } catch (err) {
               neurons += neuronsOf(null);
               failed++;
