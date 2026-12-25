@@ -11,7 +11,8 @@ import type { Frame } from './word'
 
 export interface Moving {
   play(playing: boolean): void
-  /** Whether there is anything of the film to see. It is not loaded before there is. */
+  /** Whether there is anything of the film to see. It is not loaded before there is. Draws
+      again either way. */
   film(seen: boolean): void
   /** There is something new to draw. */
   kick(): void

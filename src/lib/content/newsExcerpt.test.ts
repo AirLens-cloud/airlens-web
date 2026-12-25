@@ -24,6 +24,7 @@ describe('newsExcerpt', () => {
     ['It rose by 3', '.5 points.', 'It rose by…'],
     ['It rose by 1', ',000 tonnes.', 'It rose by…'],
     ['It rose by 40', '% in a day.', 'It rose by…'],
+    ['It rose to 40', '° today.', 'It rose to…'],
     ['Many in Delhi don', '’t go out.', 'Many in Delhi…'],
     ['A cause well', '-known to all.', 'A cause…'],
     ['연기가 델리', '에 닿았다.', '연기가…'],

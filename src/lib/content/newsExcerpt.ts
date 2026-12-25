@@ -14,7 +14,7 @@ export function newsExcerpt(
   const isCut = full.length > text.length && full.startsWith(text)
   if (!isCut) return text
   // Its last word is all there if only punctuation follows, up to a space. "3" of "3.5" and
-  // "40" of "40%" are not.
-  const isWhole = /^[^\p{L}\p{N}%]*(\s|$)/u.test(full.slice(text.length))
+  // "40" of "40%" or "40°" are not.
+  const isWhole = /^[^\p{L}\p{N}\p{S}%]*(\s|$)/u.test(full.slice(text.length))
   return `${(isWhole ? text : text.replace(/\s\S+$/, '')).trimEnd()}…`
 }
