@@ -168,13 +168,15 @@ export function guess(path: string): { way: Way; gone: boolean } | 'account' | n
   return null
 }
 
+/** What is no letter, and the letters that nobody sees: some are blanks. */
+const UNREADABLE = /[^\p{L}\p{M}\p{N}]|\p{Default_Ignorable_Code_Point}/gu
+
 /** An address as a reader may have typed it: in letters of any script. What only looks like one,
-    or like nothing at all, stays in its code: some letters are blanks. */
-const NO_LETTER = /[^\p{L}\p{M}\p{N}]|\p{Default_Ignorable_Code_Point}/gu
+    or like nothing at all, stays in its code. */
 export function readable(path: string): string {
   const text = path.replace(/(%[0-9a-f]{2})+/gi, (codes) => {
     const read = decode(codes)
-    return read === codes ? codes : read.replace(NO_LETTER, encodeURIComponent)
+    return read === codes ? codes : read.replace(UNREADABLE, encodeURIComponent)
   })
   const letters = [...text]
   return letters.length > 60 ? `${letters.slice(0, 59).join('')}…` : text
