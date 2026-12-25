@@ -29,6 +29,17 @@ it('opens in the language of the address, and in the last one chosen when it com
   expect(screen.getByText('There is no page at this address.')).toBeDefined()
 })
 
+it('keeps the language when Back only leads to another place on the page', async () => {
+  chosen = null
+  window.history.replaceState(null, '', '/next/nowhere?lang=ko')
+  await act(async () => start({ kind: 'missing' }))
+  // The reader has changed to English since. The address of that place is still the Korean one.
+  chosen = 'en'
+  await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
+  expect(screen.getByText('There is no page at this address.')).toBeDefined()
+  expect(window.location.href).toBe('http://localhost:3000/next/nowhere')
+})
+
 it('goes to the part of the screen that the address stands for', async () => {
   let grown = () => {}
   vi.stubGlobal(

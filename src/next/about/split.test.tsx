@@ -110,7 +110,7 @@ describe('useSplit', () => {
     open()
     expect(line()).toBe('580px')
     width = 1187 // 688.46 is in the last one.
-    act(() => watched.get(document.getElementById('host')!)!())
+    act(() => void window.dispatchEvent(new Event('resize')))
     expect(line()).toBe('720px')
     expect(split()).toBe(720)
   })
@@ -142,8 +142,13 @@ describe('useSplit', () => {
 
   it('stops looking when it leaves', () => {
     const { unmount } = open()
-    expect(watched.size).toBe(2)
+    // Not the host: it would be told of the change that it brings about itself.
+    expect([...watched.keys()]).toEqual([document.querySelector('.nx-nav')])
+    const host = document.getElementById('host')!
     unmount()
     expect(watched.size).toBe(0)
+    width = 1187
+    window.dispatchEvent(new Event('resize'))
+    expect(host.style.getPropertyValue('--split')).toBe('580px')
   })
 })

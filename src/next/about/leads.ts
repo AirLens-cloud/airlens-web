@@ -28,7 +28,7 @@ export const lostLinks = (text: Element): string[] =>
       const place = resolve(link)
       const part = link.hash.slice(1)
       if (place.kind !== 'screen' || part === '') return place.kind !== 'screen'
-      const parts = link.pathname === '/glossary' ? TERMS : partsOf(place.screen)
+      const parts = place.part === 'terms' ? TERMS : partsOf(place.screen)
       return !parts.includes(part)
     })
     .map(({ href }) => href)

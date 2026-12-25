@@ -36,12 +36,16 @@ export function useSplit(host: RefObject<HTMLElement | null>): () => number {
       split.current = Math.round(besides(host.current!.offsetWidth * SHARE, words))
       host.current!.style.setProperty('--split', `${split.current}px`)
     }
-    // Also once at the start, and when the words come in their own font or in another language.
+    // The words come in their own font, or in another language.
     const resizing = new ResizeObserver(place)
-    resizing.observe(host.current!)
     if (menu) resizing.observe(menu)
+    // The host is not observed: it changes its height with what is set here.
+    window.addEventListener('resize', place)
     place()
-    return () => resizing.disconnect()
+    return () => {
+      resizing.disconnect()
+      window.removeEventListener('resize', place)
+    }
   }, [host, isMoving])
   return useCallback(() => split.current, [])
 }

@@ -15,6 +15,8 @@ export function start(place: ComponentProps<typeof App>['place']): void {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) startLang(true)
   })
+  // Or only a place on this page, and the address that this had then.
+  window.addEventListener('popstate', () => startLang(true))
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App place={place} />

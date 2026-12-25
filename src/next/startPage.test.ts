@@ -51,6 +51,19 @@ describe('start page of the redesign', () => {
     expect(early.map((link) => link.getAttribute('crossorigin'))).toEqual(['', ''])
   })
 
+  it('loads nothing from a company that its privacy text does not name', () => {
+    // Every one of them sees the reader's address (about/texts.ts). The current page has its
+    // fonts from Google, as src/content/legal.ts says. This one has its own.
+    const parts = page('next.html').querySelectorAll(
+      'link:is([rel="preload"], [rel="preconnect"], [rel="stylesheet"]), script[src]',
+    )
+    const hosts = [...parts].map((part) => {
+      const from = part.getAttribute('href') ?? part.getAttribute('src')!
+      return new URL(from, 'https://airlens.cloud').host
+    })
+    expect(new Set(hosts)).toEqual(new Set(['huggingface.co', 'airlens.cloud']))
+  })
+
   it('starts with a file that waits for no package', () => {
     // It asks for the rest, so whatever it needs itself holds everything up.
     const first = page('next.html').querySelector('script[type="module"]')?.getAttribute('src')?.slice(1)

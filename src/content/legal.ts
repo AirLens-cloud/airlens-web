@@ -76,7 +76,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
       'This disclaimer covers only the models that currently produce output on this site. Models under research or planned for a future mobile app are not listed here — listing a model that produces nothing on this site would misrepresent what is actually live.',
       'PM2.5 grid (Globe, Today): an estimate from NOAA’s GEFS-Aerosols model, which AirLens does not run. It is not a ground measurement, and it comes without an uncertainty band or a quality grade. The city forecast is Copernicus CAMS output and has no band either. AirLens adds a p10–p90 range of its own for some of the cities (Insights).',
       'Policy comparison (Insights): a statistical comparison of a country with others (synthetic difference-in-differences). Do not read or quote its numbers as effects of a policy. When they were re-checked on 2026-12-24, the comparison countries were not similar enough, and in Europe PM2.5 fell in neighbouring countries too.',
-      'Field Assistant (chat, every page): a language model answering from AirLens documentation it retrieves at question time, not a source of new measurements. It can be wrong, and it can be confidently wrong — check the citations it shows, and treat any number it repeats as coming from the cited page, with that page’s uncertainty band, rather than from the model.',
+      'Field Assistant (chat, every page): a language model answering from AirLens documentation it retrieves at question time and, for some questions, from AirLens’s own estimates — not a source of new measurements. On a country page it is also given the policy comparison above, and the same limits hold for what it says about it. It can be wrong, and it can be confidently wrong: check the citations it shows, and check a number on the page that has it.',
       'No model on this site is intended for medical, legal, or investment decisions. Values described as forecast or inferred are estimates, and this site says so at the value, not only in this document.',
       'Where a value cannot be produced with acceptable confidence, AirLens withholds it rather than guessing — see the Glossary entry for "withheld."',
     ],
@@ -90,6 +90,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
     body: [
       'Automated access to the public REST/MCP endpoints must respect published rate limits. Do not attempt to circumvent them.',
       'Scraping the site to reconstruct a private copy of the underlying datasets, rather than using the public API, is not permitted.',
+      'Name the source next to the values that you use, and keep to its terms (ATTRIBUTION.md in the public repository of this site lists both). What the API calls observed_pm25 is a reading of AirKorea, read through OpenAQ: name the source, change nothing. The response does not say so yet.',
       'Denial-of-service attempts, automated credential stuffing (not applicable — there are no credentials), and any attempt to disrupt availability for other visitors are prohibited.',
     ],
   },

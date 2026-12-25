@@ -62,8 +62,8 @@ export default function Below() {
         id="api"
         title={t('A public API, no key needed', '열쇠 없이 쓰는 공개 API')}
         lead={t(
-          'It is read-only and does not have the city forecast. Every response names its source and says what the value cannot tell you. One address can ask 120 times a minute.',
-          '읽기만 할 수 있고, 도시 예보는 들어 있지 않습니다. 응답마다 자료의 출처와 이 값이 알려 주지 못하는 것이 함께 옵니다. 주소 하나에서 1분에 120번까지 부를 수 있습니다.',
+          'It is read-only and does not have the city forecast. Each response says what its values cannot tell you. Where they come from is in the table above. One address can ask 120 times a minute.',
+          '읽기만 할 수 있고, 도시 예보는 들어 있지 않습니다. 응답마다 그 값이 알려 주지 못하는 것이 함께 옵니다. 출처는 위의 표에 있습니다. 주소 하나에서 1분에 120번까지 부를 수 있습니다.',
         )}
       >
         <dl className="nx-paths">

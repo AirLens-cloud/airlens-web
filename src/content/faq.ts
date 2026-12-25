@@ -46,7 +46,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'data-origin',
     question: 'Where does this data come from?',
     answer:
-      'From public sources. The PM2.5 and PM10 map is NOAA’s GEFS-Aerosols model, and the wind is NOAA/NCEP GFS. City forecasts and the map’s gases are Copernicus CAMS, read through Open-Meteo, which also supplies the weather. Ground readings are those of AirKorea, read through OpenAQ, fire hotspots come from NASA FIRMS, and the yearly averages behind the policy estimates from Washington University in St. Louis. Data Sources shows how fresh each live feed is.',
+      'From public sources. The PM2.5 and PM10 map is NOAA’s GEFS-Aerosols model, and the wind is NOAA/NCEP GFS. City forecasts and the map’s gases are Copernicus CAMS, read through Open-Meteo, which also supplies the weather. Ground readings are those of AirKorea, read through OpenAQ, fire hotspots come from NASA FIRMS, and the yearly averages behind the country comparison from Washington University in St. Louis. Data Sources shows how fresh each live feed is.',
     links: [{ label: 'Data Sources', href: '/data-sources' }],
   },
   {
