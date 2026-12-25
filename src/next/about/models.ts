@@ -78,8 +78,8 @@ export const MODELS: ModelCard[] = [
       '지난 관측값과 날씨, 위성 자료로 배웠습니다. 지금은 배울 때 쓴 입력 106가지 중 31가지만 받습니다.',
     ],
     wrong: [
-      'It mostly hands back what the station has just sent. Its range is made to hold 80 readings out of 100 and held 77 in a test of September 3, 2026, but only half of those above 75 µg/m³ and none above 150.',
-      '지점이 방금 보낸 값을 거의 그대로 돌려줍니다. 100번 중 80번을 담도록 만든 범위는 2026년 9월 3일 시험에서 77번을 담았지만, 75 µg/m³를 넘는 값은 절반만, 150을 넘는 값은 하나도 담지 못했습니다.',
+      'It mostly hands back what the station has just sent. Its range is made to hold 80 readings out of 100. It held 77 in a test of September 3, 2026, but only 9 of the 5,283 readings of that test were above 75 µg/m³. In an earlier test, on past data, it held half of such readings and none above 150.',
+      '지점이 방금 보낸 값을 거의 그대로 돌려줍니다. 100번 중 80번을 담도록 만든 범위이고, 2026년 9월 3일 시험에서는 77번을 담았습니다. 다만 그 시험의 값 5,283개 가운데 75 µg/m³를 넘는 것은 9개뿐이었습니다. 그 전에 지난 자료로 한 시험에서는 그런 값을 절반만, 150을 넘는 값은 하나도 담지 못했습니다.',
     ],
   },
   {
@@ -90,8 +90,8 @@ export const MODELS: ModelCard[] = [
     ],
     seen: ['/methodology#ask', ['Ask a question', '물어보기']],
     learned: [
-      'From web pages, code, images and sound that Google gathered up to January 2025. With each question we hand it a few texts of this site.',
-      '구글이 2025년 1월까지 모은 웹 문서와 코드, 그림, 소리로 배웠습니다. 질문마다 이 사이트의 글 몇 편을 함께 건네줍니다.',
+      'From web pages, code, images and sound that Google gathered up to January 2025. With each question we hand it a few texts of this site and, for some, our own estimates.',
+      '구글이 2025년 1월까지 모은 웹 문서와 코드, 그림, 소리로 배웠습니다. 질문마다 이 사이트의 글 몇 편을, 질문에 따라 저희 추정값도 함께 건네줍니다.',
     ],
     wrong: [
       'It can be wrong and sound sure, and the texts that it gets can be older than the screens.',

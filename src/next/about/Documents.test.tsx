@@ -169,6 +169,18 @@ describe('a link to another of them', () => {
     expect(title().textContent).toBe('Acceptable use')
   })
 
+  it('has the text back before the browser looks for the place where the reader was', () => {
+    render(<Documents />)
+    fireEvent.click(link('Data contribution'))
+    let atOnce: string | null = null
+    const look = () => (atOnce = title().textContent)
+    window.addEventListener('popstate', look)
+    window.history.replaceState(null, '', '/legal/privacy')
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')))
+    window.removeEventListener('popstate', look)
+    expect(atOnce).toBe('Privacy')
+  })
+
   it('is a link like any other once this is gone', () => {
     const { unmount } = render(<Documents />)
     unmount()

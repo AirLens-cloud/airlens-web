@@ -1,11 +1,12 @@
 import { useRef } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useNow } from '../../hooks/useNow'
 import { BP, maxWidthQuery } from '../../lib/breakpoints'
 import { known, leading, MODEL_NAMES, OLD, writeValue } from '../lib/air'
 import { useAnalysis } from '../lib/analysis'
 import { useForecast } from '../lib/forecast'
 import { useLang, useT, type Both } from '../lib/lang'
-import { useRanges } from '../lib/ranges'
+import { rangesAhead, useRanges } from '../lib/ranges'
 import { daysIn } from '../lib/stories'
 import { href, type DocumentId } from '../routes'
 import Credit from '../scene/Credit'
@@ -126,8 +127,11 @@ function RangeCount() {
   const t = useT()
   const ranges = useRanges()
   const forecast = useForecast()
+  const now = useNow()
   if (typeof ranges === 'string' || typeof forecast === 'string') return t(...SOME)
-  const [some, all] = [ranges.cities.length, forecast.cities.length]
+  // Those of an old file are over, though its cities are still listed.
+  const some = ranges.cities.filter(({ name }) => rangesAhead(ranges, name, now).length > 0).length
+  const all = forecast.cities.length
   return t(`${some} of ${all} have one now.`, `지금은 ${all}곳 중 ${some}곳에 있습니다.`)
 }
 

@@ -81,6 +81,22 @@ const listed = (list: HTMLElement) =>
   [...list.querySelectorAll('li')].map((entry) => [...entry.children].map((one) => one.textContent))
 const missing = () => listed(part('.nx-about-state .nx-about-cannot'))
 
+/** So many cities, each with a range for the hour that begins so many hours from now. */
+const ranges = (count: number, hours = 6) =>
+  ({
+    generated_at: new Date(Date.now() - 5 * HOUR).toISOString(),
+    cities: Array.from({ length: count }, (_, i) => ({
+      name: `City ${i}`,
+      horizons: [
+        {
+          lead_hours: 6,
+          valid_time: new Date(Date.now() + hours * HOUR).toISOString(),
+          ...{ p10: 8, p50: 10, p90: 14 },
+        },
+      ],
+    })),
+  }) as unknown as ForecastBandResponse
+
 let phone: boolean
 
 beforeEach(() => {
@@ -101,7 +117,7 @@ beforeEach(() => {
   vi.mocked(useAnalysis).mockReturnValue({} as Frame)
   vi.mocked(useForecast).mockReturnValue({ cities: Array(91).fill({}) } as unknown as ForecastPayload)
   vi.mocked(useRanges).mockReset()
-  vi.mocked(useRanges).mockReturnValue({ cities: Array(62).fill({}) } as unknown as ForecastBandResponse)
+  vi.mocked(useRanges).mockReturnValue(ranges(62))
   be(SEOUL)
 })
 afterEach(() => {
@@ -225,6 +241,18 @@ describe('what works and what does not', () => {
     expect(missing()[0]).toEqual(['A range for every city', '62 of 91 have one now.'])
     act(() => useLang.setState({ lang: 'ko' }))
     expect(missing()[0]).toEqual(['모든 도시의 예측 범위', '지금은 91곳 중 62곳에 있습니다.'])
+  })
+
+  it('does not count a range that is over, or a city that has none', () => {
+    vi.mocked(useRanges).mockReturnValue(ranges(62, -2))
+    open()
+    expect(missing()[0][1]).toBe('0 of 91 have one now.')
+    cleanup()
+    const file = ranges(62)
+    file.cities[0].horizons = []
+    vi.mocked(useRanges).mockReturnValue(file)
+    open()
+    expect(missing()[0][1]).toBe('61 of 91 have one now.')
   })
 
   it('asks for them only after the value, for which a slow connection needs its time', () => {

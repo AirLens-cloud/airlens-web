@@ -119,7 +119,7 @@ const AI_DISCLAIMER: Doc['parts'] = [
   ],
   [
     ['The chat', '채팅'],
-    'A language model writes its replies from texts of this site. It can be wrong and sound sure. Where a reply and a screen disagree, trust the screen.',
+    'A language model writes its replies from texts of this site and, for some questions, from our own estimates. It can be wrong and sound sure. Where a reply and a screen disagree, trust the screen.',
   ],
   [
     ['Stories', '글'],
@@ -150,7 +150,7 @@ const ACCEPTABLE_USE: Doc['parts'] = [
   ],
   [
     ['Credit', '출처 표시'],
-    'Every response names its source. Keep that name next to the values that you use, and keep to the terms of that source. [Trust](/trust#sources) has them.',
+    'Name the source next to the values that you use, and keep to its terms. [Trust](/trust#sources) has both. What the API calls **observed_pm25** is a reading of AirKorea that we get through OpenAQ. The response does not say so yet.',
   ],
   [
     ['Attacks', '공격'],

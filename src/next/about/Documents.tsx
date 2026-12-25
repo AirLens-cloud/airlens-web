@@ -73,7 +73,9 @@ export default function Documents({ asked }: { asked?: DocumentId }) {
       },
       { signal },
     )
-    window.addEventListener('popstate', () => setNamed(documentAt(window.location)), { signal })
+    // At once: the browser goes back to where the reader was, and that text may be longer.
+    const back = () => flushSync(() => setNamed(documentAt(window.location)))
+    window.addEventListener('popstate', back, { signal })
     return () => controller.abort()
   }, [])
 

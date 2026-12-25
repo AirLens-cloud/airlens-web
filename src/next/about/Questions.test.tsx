@@ -101,7 +101,7 @@ describe('every answer', () => {
       <p id="lost">
         <a href="/nowhere">1</a>
         <a href="/glossary#nothing">2</a>
-        <a href="/trust#pm25">3</a>
+        <a href="/trust#faq">3</a>
         <a href="/trust">4</a>
         <a href="https://example.com/nowhere">5</a>
       </p>,

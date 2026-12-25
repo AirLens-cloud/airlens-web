@@ -98,8 +98,8 @@ const QUESTIONS: Question[] = [
   {
     ask: ['Can I use the values in my own work?', '값을 내 작업에 써도 되나요?'],
     answer: [
-      'Yes. The API needs no key, and one address can call it 120 times a minute. Keep the name of the source that comes with each response.',
-      '됩니다. API는 열쇠 없이 쓰고, 주소 하나에서 1분에 120번까지 부를 수 있습니다. 응답에 딸려 오는 출처를 함께 적어 주세요.',
+      'Yes. The API needs no key, and one address can call it 120 times a minute. Name the source next to the values, and keep to its terms.',
+      '됩니다. API는 열쇠 없이 쓰고, 주소 하나에서 1분에 120번까지 부를 수 있습니다. 값 옆에 출처를 적고 그 자료의 이용 조건을 지켜 주세요.',
     ],
     ways: [
       ['/trust#api', ['Open API', '공개 API']],
