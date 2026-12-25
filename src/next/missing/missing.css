@@ -1,0 +1,111 @@
+/* Where nothing is. Between what is said about that and the ways on, the sky is wiped. */
+.nx-missing {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(240px, 1fr) auto;
+  min-height: 100svh;
+  padding-block: clamp(88px, 12.2svh, 128px) 24px;
+  /* A finger that goes across wipes, and one that goes down still scrolls. */
+  touch-action: pan-y;
+}
+
+.nx-missing > .nx-sky {
+  --horizon: calc(100cqh * 0.6);
+}
+
+.nx-missing .nx-ask {
+  grid-row: 1;
+}
+
+.nx-missing code {
+  display: block;
+  margin-top: 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--nx-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.nx-missing code + p {
+  margin-top: 8px;
+  font-size: var(--nx-fs-lead);
+  font-weight: 520;
+  line-height: 1.4;
+}
+
+.nx-missing code + p a {
+  font-weight: 620;
+  text-decoration: underline 2px var(--nx-gold);
+  text-underline-offset: 0.2em;
+}
+
+.nx-missing-panel {
+  position: relative;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: minmax(240px, 32%) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px clamp(28px, 4vw, 64px);
+  width: calc(min(100%, var(--nx-width)) - 48px);
+  margin-inline: auto;
+  padding: 24px 32px 24px 24px;
+  border-radius: var(--nx-r-panel);
+  background: var(--nx-card);
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-missing-panel nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 20px;
+}
+
+.nx-missing-panel nav a {
+  padding-block: 8px;
+  font-size: var(--nx-fs-answer);
+  font-weight: 560;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.nx-missing-panel nav a:hover {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 1280px) {
+  .nx-missing-panel nav a {
+    font-size: var(--nx-fs-body);
+  }
+}
+
+@media (max-width: 1024px) {
+  .nx-missing-panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 24px 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nx-missing {
+    padding-bottom: 12px;
+  }
+
+  .nx-missing code {
+    margin-top: 8px;
+    font-size: var(--nx-fs-small);
+  }
+
+  .nx-missing-panel {
+    gap: 8px;
+    width: calc(100% - 24px);
+    padding: 16px 20px 8px;
+  }
+
+  .nx-missing-panel nav {
+    justify-content: flex-start;
+  }
+}
