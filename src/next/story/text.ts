@@ -95,7 +95,10 @@ export function readingOf(post: BlogPost, asked: Lang): Reading {
     .filter(({ to }, at, all) => all.findIndex((one) => one.to === to) === at)
   const only = sourceRefs.length === 1 ? sourceRefs[0] : undefined
   const nameOf = (to: string) =>
-    (sourceRefs.find(({ ref }) => isAt(plain(to), plain(ref))) ?? (cited.length === 1 ? only : undefined))?.label
+    (
+      sourceRefs.find(({ ref }) => isAt(plain(to), plain(ref))) ??
+      (cited.length === 1 ? only : undefined)
+    )?.label
   const given = only && {
     name: only.label,
     to: only.type === 'data' ? only.ref : (original(only.ref) ?? `/news/${only.ref}`),

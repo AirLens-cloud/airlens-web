@@ -17,6 +17,20 @@ describe('newsExcerpt', () => {
     expect(newsExcerpt('nam', null, full)).toBe('nam…')
   })
 
+  it.each([
+    ['Smoke reached Delhi', ', then spread.', 'Smoke reached Delhi…'],
+    ['Smoke reached Delhi', '.” It then spread.', 'Smoke reached Delhi…'],
+    ['Smoke reached Delhi', '.', 'Smoke reached Delhi…'],
+    ['It rose by 3', '.5 points.', 'It rose by…'],
+    ['It rose by 1', ',000 tonnes.', 'It rose by…'],
+    ['It rose by 40', '% in a day.', 'It rose by…'],
+    ['Many in Delhi don', '’t go out.', 'Many in Delhi…'],
+    ['A cause well', '-known to all.', 'A cause…'],
+    ['연기가 델리', '에 닿았다.', '연기가…'],
+  ])('knows a whole word from half of one: %s|%s', (text, rest, begins) => {
+    expect(newsExcerpt(text, null, text + rest)).toBe(begins)
+  })
+
   it('leaves a complete text alone', () => {
     expect(newsExcerpt('A whole sentence.', null, 'A whole sentence.')).toBe('A whole sentence.')
     expect(newsExcerpt('And then…', null, 'And then…')).toBe('And then…')

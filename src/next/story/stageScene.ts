@@ -65,7 +65,7 @@ void main() {
     float seen = 0., radius = .062 * uStations;
     for (int i = 0; i < 9; i++) {
       vec2 away = (uv - STATIONS[i]) * vec2(uSize.x / uSize.y, 1);
-      seen = max(seen, smoothstep(radius, radius - .006, length(away)));
+      seen = max(seen, 1. - smoothstep(radius - .006, radius, length(away)));
     }
     c = mix(c, COVER, uStations * (1. - seen));
   }
@@ -83,6 +83,7 @@ export function startStages(
   host: HTMLElement,
   { still }: { still: HTMLImageElement },
   onLost: () => void,
+  onDrawn: () => void,
 ): Stages | null {
   const springs = {
     smoke: new Spring(0, 1.8),
@@ -112,6 +113,7 @@ export function startStages(
       },
     },
     onLost,
+    onDrawn,
   )
 
   return (

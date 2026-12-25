@@ -151,9 +151,10 @@ describe('the room of the story about smoke', () => {
     expect(names).toEqual(['Outside: clear air', 'Outside: smoke and heat'])
   })
 
-  it('goes with a text that has another length in the other language', () => {
+  it('goes with a text that has another length in the other language', async () => {
     fakeGraphics()
     render(<Story />)
+    await pass(1)
     goTo(2)
     act(resize)
     expect(sill()).toBe('Outside: what a coarse grid tells')
@@ -202,6 +203,29 @@ describe('the room of the story about smoke', () => {
     expect(given).toMatchObject({ uSmoke: 1, uStations: 1 })
   })
 
+  it('tells of what is in the window, not of what is on its way there', async () => {
+    const { given } = fakeGraphics()
+    let arrive = () => {}
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockImplementation(function (this: HTMLImageElement) {
+      return this.src.includes('smoke-flow') ? new Promise((go) => (arrive = go)) : Promise.resolve()
+    })
+    goTo(3)
+    render(<Story />)
+    act(resize)
+    await pass(1)
+    const told = () => [sill(), ...lights().map(({ style }) => Number(style.opacity))]
+    // The still has the smoke, and nothing of the stations.
+    expect(canvas()).toBeNull()
+    expect(told()).toEqual(['Outside: smoke and heat', 1, 1])
+    arrive()
+    await pass(1)
+    expect(given.uStations).toBe(1)
+    expect(told()).toEqual(['Outside: what a few stations tell', 0, 0])
+    // Nor when the graphics are gone.
+    act(() => void canvas()!.dispatchEvent(new Event('webglcontextlost')))
+    expect(told()).toEqual(['Outside: smoke and heat', 1, 1])
+  })
+
   it('changes at once while paused', async () => {
     const { given, drawArrays } = fakeGraphics()
     useMotion.setState({ paused: true })
@@ -243,10 +267,16 @@ describe('the room of the story about smoke', () => {
     render(<Story />)
     const seen = [0, 1, 2, 3, 4].map((part) => {
       read(part)
-      return [sill(), isClear()]
+      return [sill(), isClear(), lights()[0].style.opacity]
     })
-    const smoky = ['Outside: smoke and heat', false]
-    expect(seen).toEqual([['Outside: clear air', true], smoky, smoky, smoky, ['Outside: clearing', true]])
+    const smoky = ['Outside: smoke and heat', false, '1']
+    expect(seen).toEqual([
+      ['Outside: clear air', true, '0'],
+      smoky,
+      smoky,
+      smoky,
+      ['Outside: clearing', true, '0'],
+    ])
     // The styles of a component are left out of the tests.
     const style = document.createElement('style')
     style.textContent = readFileSync('src/next/scene/sky.css', 'utf8')

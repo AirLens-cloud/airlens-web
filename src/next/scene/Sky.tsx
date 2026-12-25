@@ -46,10 +46,10 @@ export function Still({ picture, waits, ...more }: StillProps) {
 export default function Sky({ picture, word, pm25, moment, cut, text, label }: SkyProps) {
   const [begun, setBegun] = useState(false)
   if (pm25 !== null && !begun) setBegun(true)
-  const { host, still, scene, playing, isDrawn } = useScene(startScene, text, begun)
+  const { host, still, scene, playing, hasScene } = useScene(startScene, text, begun)
   const [loaded, setLoaded] = useState<PictureName | null>(null)
   // Under the canvas too, or the still would show for a moment before it.
-  const covered = pm25 === null || loaded !== picture || isDrawn
+  const covered = pm25 === null || loaded !== picture || hasScene
 
   useEffect(
     () => scene.current?.show({ picture, word, pm25, moment, cut }),

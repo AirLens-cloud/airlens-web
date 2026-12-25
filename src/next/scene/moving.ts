@@ -45,11 +45,12 @@ interface Plan {
 }
 
 /** `null` where there is no WebGL2. If the pictures or the graphics fail later the canvas goes,
-    the still shows again, and `onLost` is called once. */
+    the still shows again, and `onLost` is called once. `onDrawn` is when the canvas comes. */
 export function startMoving(
   host: HTMLElement,
   { fragment, still, pictures, film: src, measured = [], draw }: Plan,
   onLost: () => void,
+  onDrawn?: () => void,
 ): Moving | null {
   const canvas = document.createElement('canvas')
   const painter = createPainter(canvas, fragment)
@@ -102,6 +103,7 @@ export function startMoving(
       if (!canvas.isConnected) {
         if (!playing) canvas.style.animation = 'none'
         host.append(canvas)
+        onDrawn?.()
       }
       return busy ? 'moving' : playing ? 'drifting' : 'still'
     },

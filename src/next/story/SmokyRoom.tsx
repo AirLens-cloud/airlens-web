@@ -25,7 +25,8 @@ export default function SmokyRoom({ text, begun, children }: SmokyRoomProps) {
   useEffect(() => scene.current?.show(stage), [scene, stage, begun])
 
   // The stills under the scene have the smoke, but nothing that is cut or covered.
-  const [en, ko] = (isDrawn || stage.smoke === 0 ? stage : STAGES[1]).name
+  const shown = isDrawn || stage.smoke === 0 ? stage : STAGES[1]
+  const [en, ko] = shown.name
   return (
     <Room
       outside={
@@ -40,7 +41,7 @@ export default function SmokyRoom({ text, begun, children }: SmokyRoomProps) {
         </div>
       }
       sill={t(`Outside: ${en}`, `창밖: ${ko}`)}
-      warmth={stage.warmth}
+      warmth={shown.warmth}
     >
       {children}
     </Room>
