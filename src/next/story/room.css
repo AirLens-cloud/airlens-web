@@ -188,6 +188,7 @@ html:has(.nx-room) {
   .nx-room {
     --tall: max(37svh, 208px);
     --seen: max(20svh, 120px);
+    --bar: 0px;
     --apart: 48px;
 
     background: var(--nx-paper);
@@ -197,13 +198,13 @@ html:has(.nx-room) {
     position: sticky;
     z-index: 1;
     inset: auto;
-    top: calc(var(--seen) - var(--tall));
+    top: calc(var(--seen) - var(--tall) + var(--bar));
     height: var(--tall);
     transition: top 0.38s var(--nx-ease); /* with the header */
   }
 
-  .nx-top[data-bar='shown'] ~ main .nx-room-back {
-    top: calc(var(--seen) - var(--tall) + 60px);
+  .nx-top[data-bar='shown'] ~ main .nx-room {
+    --bar: 60px;
   }
 
   .nx-room-all {

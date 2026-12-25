@@ -10,8 +10,8 @@ import Values from '../stories/Values'
 export function Sill({ here }: { here?: Here }) {
   const t = useT()
   if (!here) return null
-  const [name, nameKo] = here.name
   const shown = shownOf(here)
+  const [name, nameKo] = (shown ?? here).name
   if (shown) {
     const value = `PM2.5 ${writeValue(shown.pm25)} µg/m³`
     return t(`Outside: ${name}, ${value}`, `창밖: ${nameKo}의 최근 ${value}`)
@@ -61,6 +61,7 @@ export default function Outside({ here }: { here: Here }) {
       <h2>{t('The air now', '지금 공기')}</h2>
       <Values here={here} />
       <p>
+        {here.own && t('These values are not from the text. ', '글에 나온 값이 아닙니다. ')}
         {t(...here.note)}{' '}
         {here.day && (
           <a href={here.day}>

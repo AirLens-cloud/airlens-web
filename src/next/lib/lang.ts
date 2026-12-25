@@ -12,6 +12,9 @@ export type Lang = 'en' | 'ko'
 /** Ready for `t(...)`. */
 export type Both = [en: string, ko: string]
 
+/** The language of a text that comes without a word of it. */
+export const langOf = (text: string): Lang => (/[가-힣]/.test(text) ? 'ko' : 'en')
+
 const STORAGE_KEY = 'airlens-lang'
 
 const asLang = (value: string | null): Lang | null =>

@@ -21,6 +21,8 @@ vi.mock('../scene/Sky', () => ({
   },
 }))
 
+const HOUR = 3_600_000
+
 const row = (slug: string, more: object = {}) => ({
   slug,
   title: 'Smoke over the hills',
@@ -56,8 +58,12 @@ beforeEach(() => {
   useLang.setState({ lang: 'en' })
   vi.stubGlobal('fetch', ask.mockReset())
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
-  vi.mocked(useAnalysis).mockReturnValue('failed')
-  const said = { pm25: 19, tier: 'moderate', ageMs: 0, stale: false } as const
+  const tenths = new Int16Array(0)
+  vi.mocked(useAnalysis).mockReturnValue({
+    ms: Date.now() - 5 * HOUR,
+    ...{ lead: 0, south: -90, west: -180, size: 1, columns: 360, tenths },
+  })
+  const said = { pm25: 19, tier: 'moderate', ageMs: 5 * HOUR, stale: false } as const
   vi.mocked(useAir).mockReturnValue({
     now: Date.now(),
     location: { lat: 37.5665, lon: 126.978, label: 'Seoul, KR', source: 'default' },
@@ -115,6 +121,15 @@ describe('an article', () => {
   })
 
   it.each([
+    ['its address', {}, 'news.example, December 24, 2026', 'Read it at news.example'],
+    ['nothing without that', { article_url: null }, 'December 24, 2026', undefined],
+  ])('goes by %s where the feed has no name of the newsroom', async (_, more, by, button) => {
+    await open([row('smoke', { source_name: null, ...more })])
+    expect(article().querySelector('.nx-story-by')!.textContent).toBe(by)
+    expect(article().querySelector('.nx-button')?.textContent).toBe(button)
+  })
+
+  it.each([
     ['its title', 'TZ', { title: 'Tanzania: Heavy rains' }, 'Tanzania'],
     ['its first words', 'US', { summary_en: 'In the US, smoke.', summary: 'In the US, smoke.' }, 'United States'],
   ])('leads to the air of the country that %s names', async (_, country_code, words, name) => {
@@ -139,6 +154,13 @@ describe('an article', () => {
     expect(document.querySelector('.nx-room-sill')!.textContent).toBe('Outside: Seoul, PM2.5 19 µg/m³')
     expect(article().textContent).toContain('The haze outside has nothing to do with the text.')
     expect(sheet()!.textContent).toContain('Showing Seoul by default')
+    expect(sheet()!.textContent).toContain('The model analysis is from 5 hours ago.')
+    expect(sheet()!.querySelector('button')).toBeNull()
+  })
+
+  it('is followed by nothing where there are no others about air', async () => {
+    await open([row('smoke'), row('bears', { title: 'Bears wake up', summary: null, summary_en: null })])
+    expect(document.querySelector('.nx-story-next')).toBeNull()
   })
 
   it('is followed by the newest others about air, on the pages of their newsrooms', async () => {
@@ -189,6 +211,6 @@ describe('without the article', () => {
     screen.getByRole('button', { name: 'Try again' }).click()
     expect(reload).toHaveBeenCalledOnce()
     expect(ask).toHaveBeenCalledOnce()
-    expect(more()).toEqual([['All headlines', '/dispatch']])
+    expect(document.querySelector('.nx-story-next')).toBeNull()
   })
 })

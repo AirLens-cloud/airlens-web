@@ -3,6 +3,7 @@ import {
   analysisAt,
   known,
   leading,
+  otherCity,
   type Estimate,
   type Estimates,
   type Model,
@@ -30,9 +31,12 @@ export interface Here {
   own?: true
 }
 
-/** The value that its sky is drawn from, if there is one. */
-export const shownOf = (here: Here | undefined): Estimate | null =>
-  here ? known(here.said[leading(here.said)]) : null
+/** The value that its sky is drawn from, if there is one, and the place that this is for: where
+    only a forecast is left, that can be the next city. */
+export function shownOf(here: Here | undefined): { pm25: number; name: Both } | null {
+  const shown = here && known(here.said[leading(here.said)])
+  return shown ? { pm25: shown.pm25, name: otherCity(shown, here.name)?.name ?? here.name } : null
+}
 
 const models = (followed: boolean): Model[] => (followed ? ['analysis', 'forecast'] : ['analysis'])
 
@@ -66,11 +70,12 @@ export function useHere(): (slug: string) => Here | undefined {
 export function useOwn(): Here | undefined {
   const { location, said } = useAir()
   if (!location) return undefined
+  const { analysis, forecast } = said
   return {
     name: cityOf(location) ?? ['your place', '지금 있는 곳'],
     note: whereIs(location),
-    said,
-    models: models(said.forecast !== 'too-far'),
+    said: { analysis, forecast: known(forecast)?.over ? 'no-hour' : forecast },
+    models: models(forecast !== 'too-far'),
     day: href(SCREEN_PATHS.today),
     own: true,
   }

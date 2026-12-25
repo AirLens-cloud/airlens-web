@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { isWeb } from '../lib/isWeb'
-import { useLang, useT } from '../lib/lang'
+import { langOf, useLang, useT } from '../lib/lang'
 import { useStory } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { href } from '../routes'
@@ -70,7 +70,7 @@ function Reading({ slug, here }: ReadingProps) {
       <article ref={text} className="nx-story">
         {story ? (
           <>
-            <h1 lang={story.lang}>{unbroken(story.title)}</h1>
+            <h1 lang={langOf(story.title)}>{unbroken(story.title)}</h1>
             {story.about && (
               <p className="nx-lead" lang={story.lang}>
                 {story.about}
@@ -104,7 +104,7 @@ function Reading({ slug, here }: ReadingProps) {
                 <h2>{from > 1 ? t('Sources', '출처') : t('Source', '출처')}</h2>
                 <ul>
                   {story.sources.map((source) => (
-                    <li key={source.to}>
+                    <li key={source.to} lang={langOf(source.name)}>
                       <Lead {...source} />
                     </li>
                   ))}

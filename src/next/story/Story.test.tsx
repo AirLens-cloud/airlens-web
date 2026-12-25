@@ -70,6 +70,9 @@ const estimate = (pm25: number, more: Partial<Estimate> = {}): Estimate => ({
   ...more,
 })
 const SEOUL: ResolvedLocation = { lat: 37.5665, lon: 126.978, label: 'Seoul, KR', source: 'default' }
+/** It has no forecast of its own. */
+const BUCHEON: ResolvedLocation = { ...SEOUL, label: 'Bucheon, KR', source: 'search' }
+const INCHEON = estimate(32, { city: 'Incheon', km: 11.6 })
 
 /** The reader is there, and the models say this. */
 function be(location: ResolvedLocation | null, said: Partial<Estimates> = {}) {
@@ -187,6 +190,23 @@ describe('a story', () => {
     expect(by()[0]).toBe('2026년 9월 17일에 올렸습니다. 아래 출처를 바탕으로 AI가 썼습니다.')
   })
 
+  it('has a title and sources in the language that they are in', async () => {
+    useLang.setState({ lang: 'ko' })
+    const body_ko = '[보도](https://news.example/1)와 [지도 자료](https://news.example/2)를 보세요.'
+    await open(NOWHERE, [row(NOWHERE, { body_ko })])
+    const sources = [...article().querySelectorAll<HTMLElement>('.nx-story-sources li')]
+    expect(sources.map((one) => [one.textContent, one.lang])).toEqual([
+      ['Example News', 'en'],
+      ['지도 자료', 'ko'],
+    ])
+    cleanup()
+    clearResourceCache()
+    __resetBlogFeedCache()
+    useLang.setState({ lang: 'en' })
+    await open(NOWHERE, [row(NOWHERE, { title_en: null })])
+    expect([title().lang, article().querySelector('section')!.lang]).toEqual(['ko', 'en'])
+  })
+
   it('says only what is known of who wrote it and when', async () => {
     const bare = { published_at: null, source_refs: [], body_en: 'It begins.' }
     await open(NOWHERE, [row(NOWHERE, { ...bare, written_by: 'Joy' })])
@@ -272,6 +292,8 @@ describe('the window', () => {
     const air = within(sheet()!)
     expect([...sheet()!.querySelectorAll('.nx-value-number')].map((one) => one.textContent)).toEqual(['69', '147'])
     expect(sheet()!.textContent).toContain('one of its cities')
+    expect(sheet()!.textContent).not.toContain('These values are not from the text.')
+    expect(sheet()!.querySelector('.nx-told-for')).toBeNull()
     expect(sheet()!.textContent).toContain('The city forecast is for this hour, and was fetched 3 hours ago.')
     expect(air.getByRole('link').getAttribute('href')).toBe('/today?city=delhi')
     expect(air.getByRole('link').textContent).toBe('See the hours ahead in Delhi')
@@ -315,9 +337,36 @@ describe('the window of a story that is about no place', () => {
     expect(linksOf(sheet()!)).toEqual([['See the hours ahead, or another city', '/today']])
   })
 
-  it('does not pass a default off as that', async () => {
+  it('does not pass a default off as that, or its values off as those of the story', async () => {
     await open(NOWHERE)
-    expect(sheet()!.textContent).toContain('Showing Seoul by default, not your location.')
+    expect(sheet()!.textContent).toContain(
+      'These values are not from the text. Showing Seoul by default, not your location.',
+    )
+  })
+
+  it('says which city a forecast is for where there is none for the place itself', async () => {
+    be(BUCHEON, { forecast: INCHEON })
+    await open(NOWHERE)
+    expect(sheet()!.querySelector('.nx-told-for')!.textContent).toBe('For Incheon, 12\u00a0km away')
+    // The haze is that of the analysis.
+    expect(sill()).toBe('Outside: Bucheon, PM2.5 19 µg/m³')
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(sheet()!.querySelector('.nx-told-for')!.textContent).toBe('12km 떨어진 인천의 값')
+  })
+
+  it('does not pass the haze of that city off as the one here', async () => {
+    be(BUCHEON, { analysis: 'too-far', forecast: INCHEON })
+    await open(NOWHERE)
+    expect(sky).toMatchObject({ pm25: 32, label: expect.stringContaining('the PM2.5 value of Incheon, 32') })
+    expect(sill()).toBe('Outside: Incheon, PM2.5 32 µg/m³')
+  })
+
+  it('has no value from a forecast that has run out', async () => {
+    be(SEOUL, { analysis: 'too-far', forecast: estimate(32, { stale: true, over: true }) })
+    await open(NOWHERE)
+    expect(sky!.pm25).toBeNull()
+    expect(sill()).toBe('Outside: no value for Seoul')
+    expect(sheet()!.textContent).toContain('The city forecast has no value for this hour.')
   })
 
   it('has no name for a spot that only the device knows', async () => {
@@ -363,5 +412,6 @@ describe('the story about smoke', () => {
     )
     // The air where the reader is goes with it.
     expect(sheet()!.textContent).toContain('Latest PM2.5 for Seoul')
+    expect(sheet()!.textContent).toContain('These values are not from the text.')
   })
 })

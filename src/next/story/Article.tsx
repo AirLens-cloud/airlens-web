@@ -44,7 +44,8 @@ export default function Article({ params: { slug } }: ScreenProps) {
             <h1 lang="en">{article.title}</h1>
             <p className="nx-story-by">
               <span lang="en">{newsroom}</span>
-              {!Number.isNaN(day) && `, ${writeDay(day)}`}
+              {newsroom && !Number.isNaN(day) && ', '}
+              {!Number.isNaN(day) && writeDay(day)}
             </p>
             {begins && (
               <p className="nx-lead" lang="en">
@@ -99,7 +100,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
         )}
       </article>
       {article && here && <Outside here={here} />}
-      {status !== 'loading' && (
+      {others.length > 0 && (
         <section className="nx-story-next">
           <h2>{t('More from other newsrooms', '다른 매체의 소식 더 보기')}</h2>
           <ul className="nx-rows">

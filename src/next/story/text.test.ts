@@ -80,6 +80,10 @@ describe('the parts of a story', () => {
     ])
   })
 
+  it('have headings without the marks for bold', () => {
+    expect(parts('## **What** happened\n\nA line.')).toEqual([['What happened', 'A line.']])
+  })
+
   it('do without the title, which one of them has again', () => {
     expect(parts('# A story of smoke\n\nIt begins.\n\n## One\n\nA line.')).toEqual([
       [undefined, 'It begins.'],
@@ -110,6 +114,20 @@ describe('the sources of a story', () => {
     ).toEqual([{ name: 'The peaks', to: PAGE }])
   })
 
+  it('have names of their own where a single one came for two pages', () => {
+    const bodyEn = `See [this](${PAGE}) and [that](https://science.example/1).`
+    expect(english({ bodyEn, sourceRefs: [news('peaks', 'The peaks')] }).sources).toEqual([
+      { name: 'this', to: PAGE },
+      { name: 'that', to: 'https://science.example/1' },
+    ])
+  })
+
+  it('go by the whole name in an address, not by a part of it', () => {
+    const bodyEn = `See [this](${PAGE}) and [that](https://news.example/smoke?page=2).`
+    const sourceRefs = [news('smoke', 'Smoke'), news('else', 'Something else')]
+    expect(english({ bodyEn, sourceRefs }).sources.map(({ name }) => name)).toEqual(['this', 'Smoke'])
+  })
+
   it('are not our own pages', () => {
     const bodyEn = 'See [the map](/globe) and [mail](mailto:a@b.example).'
     expect(english({ bodyEn, sourceRefs: [data(PAGE, 'The report')] }).sources).toEqual([
@@ -117,12 +135,15 @@ describe('the sources of a story', () => {
     ])
   })
 
-  it('are what came with it where it links to nothing', () => {
-    const report = `${PAGE}?id=7`
-    expect(english({ sourceRefs: [data(report, 'The report'), news('gone', 'Gone')] }).sources).toEqual([
-      { name: 'The report', to: report },
-      { name: 'Gone', to: '/news/gone' },
-    ])
+  it.each([
+    ['page', data(`${PAGE}?id=7`, 'The report'), `${PAGE}?id=7`],
+    ['article', news('gone', 'Gone'), '/news/gone'],
+  ])('are the one %s that came with it where it links to nothing', (_, ref, to) => {
+    expect(english({ sourceRefs: [ref] }).sources).toEqual([{ name: ref.label, to }])
+  })
+
+  it('are not known where it links to nothing and more than one came with it', () => {
+    expect(english({ sourceRefs: [data(PAGE, 'The report'), news('gone', 'Gone')] }).sources).toEqual([])
   })
 })
 
@@ -141,6 +162,11 @@ describe('a link to our page about an article', () => {
     ['what came with it', { sourceRefs: [data(PAGE, 'The report')] }],
   ])('leads to the article itself, whose address %s has', (_, more) => {
     expect(linked(more)).toEqual([`See [the report](${PAGE}).`, [PAGE]])
+  })
+
+  it('keeps what an address cannot do without', () => {
+    const page = `https://news.example/${slug}?id=7`
+    expect(linked({ bodyKo: `[보도](${page}&utm_source=rss)를 보세요.` })[1]).toEqual([page])
   })
 
   it('leads to the one article that we looked up', () => {

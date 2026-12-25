@@ -31,8 +31,11 @@ const AIR = new RegExp(
   'i',
 )
 
-/** The feed names the section: "The Guardian Environment". */
-export const newsroomOf = ({ sourceName }: NewsArticle) => (sourceName ?? '').replace(/ Environment$/, '')
+/** The feed names the section: "The Guardian Environment". Without a name there is the address. */
+export const newsroomOf = ({ sourceName, articleUrl }: NewsArticle) =>
+  sourceName?.replace(/ Environment$/, '') ??
+  /^https?:\/\/(?:www\.)?([^/?#]+)/.exec(articleUrl ?? '')?.[1] ??
+  ''
 
 /** None without a day, or without an address on the web: there would be nothing to open. */
 function toHeadline(article: NewsArticle): Headline[] {

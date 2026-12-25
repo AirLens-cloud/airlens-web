@@ -32,6 +32,9 @@ const HEADING = /^(?:#{1,6}\s+(.+?)|\*\*([^*]+)\*\*)\s*$/
 
 const LINK = /\[([^[\]]+)\]\(([^()\s]+)\)/g
 
+/** Whether a page is what the feed calls so: by its address, or by the name in that. */
+const isAt = (to: string, ref: string) => to === ref || to.split(/[/?]/).includes(ref)
+
 /** Our own page about an article of another newsroom. */
 const slugIn = (to: string) => /^\/news\/([^/?#]+)/.exec(to)?.[1]
 
@@ -45,7 +48,7 @@ function partsOf(body: string, title: string): Part[] {
   const parts: Part[] = [{ text: '' }]
   for (const line of body.split('\n')) {
     const [, marked, bold] = HEADING.exec(line) ?? []
-    const heading = marked ?? bold
+    const heading = (marked ?? bold)?.replaceAll('**', '')
     if (!heading) parts.at(-1)!.text += `${line}\n`
     // One of them begins with its title once more.
     else if (heading !== title) parts.push({ heading, text: '' })
@@ -62,8 +65,9 @@ function originals({ heroImage, bodyKo, bodyEn, sourceRefs }: BlogPost) {
     ...sourceRefs.map(({ ref }) => ref),
   ]
     .filter(isWeb)
-    .map((to) => to.replace(/[?#].*/, ''))
-  return (slug: string) => known.find((to) => to.split('/').includes(slug)) ?? FOUND[slug]
+    // Some come from a feed reader, with marks of its own at the end.
+    .map((to) => to.replace(/[?&]utm_.*|#.*/, ''))
+  return (slug: string) => known.find((to) => isAt(to, slug)) ?? FOUND[slug]
 }
 
 export function readingOf(post: BlogPost, asked: Lang): Reading {
@@ -77,21 +81,25 @@ export function readingOf(post: BlogPost, asked: Lang): Reading {
     return there ? `[${name}](${there})` : link
   })
 
-  // What it links to, by the names that came with it. The feed can name more than that: articles
-  // that were only close at hand.
-  const nameOf = (to: string) =>
-    (sourceRefs.find(({ ref }) => to.includes(ref)) ?? (sourceRefs.length === 1 ? sourceRefs[0] : null))
-      ?.label
+  // The pages that it links to. The feed can name more than that, articles that were only close at
+  // hand: without a link to go by, it is to be trusted with a single one.
   const cited = [...body.matchAll(LINK)]
-    .filter(([, , to]) => isWeb(to) || slugIn(to))
-    .map(([, name, to]) => ({ name: nameOf(to) ?? name, to }))
-  const given = sourceRefs.map(({ type, ref, label }) => ({
-    name: label,
-    to: type === 'data' ? ref : (original(ref) ?? `/news/${ref}`),
-  }))
-  const sources = (cited.length > 0 ? cited : given).filter(
-    ({ to }, at, all) => all.findIndex((one) => one.to === to) === at,
-  )
+    .map(([, name, to]) => ({ name, to }))
+    .filter(({ to }) => isWeb(to) || slugIn(to))
+    .filter(({ to }, at, all) => all.findIndex((one) => one.to === to) === at)
+  const only = sourceRefs.length === 1 ? sourceRefs[0] : undefined
+  const nameOf = (to: string) =>
+    (sourceRefs.find(({ ref }) => isAt(to, ref)) ?? (cited.length === 1 ? only : undefined))?.label
+  const given = only && {
+    name: only.label,
+    to: only.type === 'data' ? only.ref : (original(only.ref) ?? `/news/${only.ref}`),
+  }
+  const sources =
+    cited.length > 0
+      ? cited.map(({ name, to }) => ({ name: nameOf(to) ?? name, to }))
+      : given
+        ? [given]
+        : []
 
   return {
     lang,

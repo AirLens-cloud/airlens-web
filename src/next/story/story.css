@@ -86,7 +86,8 @@
   margin-top: 16px;
 }
 
-.nx-story-next .nx-rows {
+/* As heavy as three classes: which sheet comes last is up to the build. */
+.nx-story-next > .nx-rows:not(:empty) {
   --columns: minmax(0, 1fr);
 
   margin-top: 16px;

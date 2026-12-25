@@ -16,12 +16,12 @@ interface SkyOverProps extends Pick<ComponentProps<typeof Sky>, 'text'> {
 export default function SkyOver({ here, named, text }: SkyOverProps) {
   const t = useT()
   const picture = usePicture(here?.name[0])
-  const name = here ? t(...here.name) : ''
   const shown = shownOf(here)
+  const name = shown ? t(...shown.name) : ''
   return (
     <Sky
       picture={picture}
-      word={named && shown ? name : ''}
+      word={named ? name : ''}
       pm25={shown?.pm25 ?? null}
       text={text}
       label={
