@@ -26,9 +26,9 @@ let list: Promise<void> | undefined
 
 /**
  * The letters that the first piece of the font lacks, above all the Korean ones. A list of 12 KB
- * says which of 91 more files has which, and a story in Korean needs 330 KB of them. So they come
- * last, after the text and the values that the screen asks for: until then the browser writes them
- * in a font of the device.
+ * says which of 91 more files has which, and a story in Korean needs 13 of them, some 250 KB. So they
+ * come last, after the text and the values that the screen asks for: until then the browser writes
+ * them in a font of the device.
  */
 export function moreLetters(): Promise<void> {
   list ??= Promise.race([allHere(), pass(PATIENCE_MS)]).then(read)
