@@ -12,7 +12,7 @@ import { useLang } from '../lib/lang'
 import { useAir } from '../lib/useAir'
 import type Sky from '../scene/Sky'
 import { PLACES, SMOKY } from '../stories/places'
-import type Smoke from '../stories/Smoke'
+import type SmokyRoom from './SmokyRoom'
 import Story from './Story'
 
 vi.mock(import('../lib/analysis'), async (load) => ({ ...(await load()), useAnalysis: vi.fn() }))
@@ -21,17 +21,18 @@ vi.mock(import('../lib/useAir'), () => ({ useAir: vi.fn() }))
 
 /** What the picture was last told, if it is there. */
 let sky: ComponentProps<typeof Sky> | undefined
-let smoke: ComponentProps<typeof Smoke> | undefined
+/** The same for the room that has a view of its own. */
+let smoky: ComponentProps<typeof SmokyRoom> | undefined
 vi.mock('../scene/Sky', () => ({
   default: (told: ComponentProps<typeof Sky>) => {
     sky = told
     return null
   },
 }))
-vi.mock('../stories/Smoke', () => ({
-  default: (told: ComponentProps<typeof Smoke>) => {
-    smoke = told
-    return null
+vi.mock('./SmokyRoom', () => ({
+  default: (told: ComponentProps<typeof SmokyRoom>) => {
+    smoky = told
+    return told.children
   },
 }))
 
@@ -123,7 +124,7 @@ const linksOf = (part: Element) =>
 beforeEach(() => {
   clearResourceCache()
   __resetBlogFeedCache()
-  sky = smoke = undefined
+  sky = smoky = undefined
   useLang.setState({ lang: 'en' })
   vi.stubGlobal('fetch', ask.mockReset())
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
@@ -173,10 +174,11 @@ describe('a story', () => {
   })
 
   it('leads nowhere with an address that is none of a page', async () => {
-    const body_en = 'See [this](javascript:alert(1)), [that](//evil.example) and [mail](mailto:a@b.example).'
+    const body_en =
+      'See [this](javascript:alert(1)), [that](//evil.example), [these](/\\evil.example) and [mail](mailto:a@b.example).'
     await open(NOWHERE, [row(NOWHERE, { body_en, source_refs: [] })])
     expect(article().querySelector('.nx-marked')!.textContent).toBe(
-      'See [this](javascript:alert(1)), that and mail.',
+      'See [this](javascript:alert(1)), that, these and mail.',
     )
     expect(linksOf(article().querySelector('.nx-marked')!)).toEqual([])
   })
@@ -246,7 +248,7 @@ describe('without the story', () => {
     expect(document.querySelector('.nx-wait')).not.toBeNull()
     expect(document.title).toBe('Story · AirLens')
     // A film would hold the text up.
-    expect(smoke!.begun).toBe(false)
+    expect(smoky!.begun).toBe(false)
     expect(sheet()).toBeNull()
   })
 
@@ -284,7 +286,7 @@ describe('the window', () => {
     expect(by()[1]).toBe(
       'The room and the view are AI-made pictures, not a real place. The haze outside follows the latest PM2.5 for Delhi, not that of the day this was written.',
     )
-    expect(smoke).toBeUndefined()
+    expect(smoky).toBeUndefined()
   })
 
   it('has the values of both models below the text, and leads to the hours of the city', async () => {
@@ -401,14 +403,13 @@ describe('the window of a story that is about no place', () => {
 })
 
 describe('the story about smoke', () => {
-  it('has smoke outside, which stands for no value', async () => {
+  it('has a view that goes with its text, and stands for no value', async () => {
     await open(SMOKY)
     expect(sky).toBeUndefined()
-    expect(smoke).toMatchObject({ word: '', begun: true })
-    expect(smoke!.text.current).toBe(article())
-    expect(sill()).toBe('Outside: smoke, made with AI')
+    expect(smoky!.begun).toBe(true)
+    expect(smoky!.text.current).toBe(article())
     expect(by()[1]).toBe(
-      'The room and the smoke outside are AI-made pictures. The smoke is not a reading.',
+      'The room and the sky outside are AI-made pictures. The sky goes with the text, not with a reading.',
     )
     // The air where the reader is goes with it.
     expect(sheet()!.textContent).toContain('Latest PM2.5 for Seoul')

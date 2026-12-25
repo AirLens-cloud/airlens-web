@@ -34,6 +34,10 @@
   height: var(--high);
 }
 
+.nx-sky img[data-gone] {
+  opacity: 0;
+}
+
 /* Where it goes is known once its place is. */
 .nx-sky img:not([src]) {
   display: none;

@@ -107,9 +107,19 @@ describe('an article', () => {
     expect(linksOf(article())[0][0]).toBe('The Guardian에서 읽기')
   })
 
+  it('is said to be in Korean where it is, also on a page in English', async () => {
+    const rows = ['smoke', 'haze'].map((slug) =>
+      row(slug, { title: '산을 덮은 PM2.5', summary: '연기가 짙다.', summary_en: null }),
+    )
+    await open(rows)
+    const next = document.querySelector<HTMLElement>('.nx-story-next li a')!
+    const texts = [title(), article().querySelector<HTMLElement>('.nx-lead')!, next]
+    expect(texts.map((one) => one.lang)).toEqual(['ko', 'ko', 'ko'])
+  })
+
   it('does not end in the middle of a word', async () => {
     const summary = 'It came in the night, and stayed for weeks.'
-    await open([row('smoke', { summary, summary_en: summary.slice(0, 32) })])
+    await open([row('smoke', { summary, summary_en: summary.slice(0, 30) })])
     expect(article().querySelector('.nx-lead')!.textContent).toBe('It came in the night, and…')
   })
 

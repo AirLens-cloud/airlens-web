@@ -1,9 +1,9 @@
 import { useRef } from 'react'
 import { newsExcerpt } from '../../lib/content/newsExcerpt'
 import { isWeb } from '../lib/isWeb'
-import { useLang, useT } from '../lib/lang'
+import { langOf, useLang, useT } from '../lib/lang'
 import { newsroomOf, useArticle } from '../lib/news'
-import { countryNames, fullCountryName } from '../lib/place'
+import { fullCountryName, isNamed } from '../lib/place'
 import { daysIn } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { href } from '../routes'
@@ -26,14 +26,9 @@ export default function Article({ params: { slug } }: ScreenProps) {
 
   const newsroom = article && newsroomOf(article)
   const day = Date.parse(article?.publishedAt ?? '')
-  // It was cut in the middle of a word.
-  const begins =
-    article && newsExcerpt(article.summaryEn, article.summaryKo, article.summary)?.replace(/\s+\S*…$/, '…')
+  const begins = article && newsExcerpt(article.summaryEn, article.summaryKo, article.summary)
   // The feed goes by parts of words, and finds the USA in "thousands".
   const code = article?.countryCode ?? ''
-  const named = countryNames(code).some((name) =>
-    new RegExp(`\\b${name}\\b`).test(`${article?.title} ${begins}`),
-  )
   const [country, countryKo] = fullCountryName(code)
 
   return (
@@ -41,14 +36,14 @@ export default function Article({ params: { slug } }: ScreenProps) {
       <article ref={text} className="nx-story">
         {article ? (
           <>
-            <h1 lang="en">{article.title}</h1>
+            <h1 lang={langOf(article.title)}>{article.title}</h1>
             <p className="nx-story-by">
               <span lang="en">{newsroom}</span>
               {newsroom && !Number.isNaN(day) && ', '}
               {!Number.isNaN(day) && writeDay(day)}
             </p>
             {begins && (
-              <p className="nx-lead" lang="en">
+              <p className="nx-lead" lang={langOf(begins)}>
                 {begins}
               </p>
             )}
@@ -63,7 +58,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
                 {t(`Read it at ${newsroom}`, `${newsroom}에서 읽기`)}
               </a>
             )}
-            {named && (
+            {isNamed(code, `${article.title} ${begins ?? ''}`) && (
               <p>
                 <a href={href(`/country/${code}`)}>
                   {t(`${country}: the air there, year by year`, `${countryKo}의 공기, 해마다`)}
@@ -106,7 +101,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
           <ul className="nx-rows">
             {others.slice(0, 3).map(({ slug, url, title, newsroom, publishedMs }) => (
               <li key={slug}>
-                <a href={url} lang="en">
+                <a href={url} lang={langOf(title)}>
                   {title}
                 </a>
                 <span>

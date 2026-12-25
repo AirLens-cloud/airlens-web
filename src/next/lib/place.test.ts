@@ -8,6 +8,7 @@ import {
   countryNames,
   fullCountryName,
   fullName,
+  isNamed,
   spotName,
   whereIs,
   zoneAt,
@@ -54,6 +55,27 @@ it('knows the time zone of a city that has a country, and of no other place', ()
   // These are where the reader is.
   expect(zoneAt(at('Seoul', 'approx'))).toBeUndefined()
   expect(zoneAt(at('My location', 'geolocation'))).toBeUndefined()
+})
+
+it.each([
+  ['US', 'Smoke over the US: what to know'],
+  ['US', 'Fires in the United States.'],
+  ['MM', 'Haze in Myanmar (Burma), again'],
+  ['AX', 'Åland Islands: a clean winter'],
+  ['KR', '한국: 겨울 공기'],
+  ['IN', '인도, 새 기준을 내놓다'],
+])('finds %s in "%s"', (code, text) => {
+  expect(isNamed(code, text)).toBe(true)
+})
+
+it.each([
+  ['US', 'Thousands leave'],
+  ['US', 'What it does to us'],
+  ['NE', 'Nigeria: Heavy rains'],
+  ['', 'Tanzania: Heavy rains'],
+  ['IN', '인도네시아, 산불 연기에 덮이다'],
+])('does not find "%s" in "%s"', (code, text) => {
+  expect(isNamed(code, text)).toBe(false)
 })
 
 it('knows a country by its short and its long name, in both languages', () => {

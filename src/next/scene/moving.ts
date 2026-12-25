@@ -11,6 +11,9 @@ import type { Frame } from './word'
 
 export interface Moving {
   play(playing: boolean): void
+  /** Whether there is anything of the film to see. It is not loaded before there is. Draws
+      again either way. */
+  film(seen: boolean): void
   /** There is something new to draw. */
   kick(): void
   destroy(): void
@@ -43,11 +46,12 @@ interface Plan {
 }
 
 /** `null` where there is no WebGL2. If the pictures or the graphics fail later the canvas goes,
-    the still shows again, and `onLost` is called once. */
+    the still shows again, and `onLost` is called once. `onDrawn` is when the canvas comes. */
 export function startMoving(
   host: HTMLElement,
   { fragment, still, pictures, film: src, measured = [], draw }: Plan,
   onLost: () => void,
+  onDrawn?: () => void,
 ): Moving | null {
   const canvas = document.createElement('canvas')
   const painter = createPainter(canvas, fragment)
@@ -58,13 +62,14 @@ export function startMoving(
   let fits = false
   let playing = false
   let onScreen = true
+  let filming = true
   let time = 0
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let film: Film | null = null
 
   /** Without a word it would go on where nobody sees it. */
-  const playFilm = () => film?.play(playing && onScreen && !document.hidden)
+  const playFilm = () => film?.play(filming && playing && onScreen && !document.hidden)
 
   function fit() {
     const place = host.getBoundingClientRect()
@@ -84,7 +89,7 @@ export function startMoving(
       fits = true
       if (playing) {
         time += dt
-        if (!film && canFilm()) {
+        if (!film && filming && canFilm()) {
           film = openFilm(src, () => loop.kick())
           playFilm()
         }
@@ -99,6 +104,7 @@ export function startMoving(
       if (!canvas.isConnected) {
         if (!playing) canvas.style.animation = 'none'
         host.append(canvas)
+        onDrawn?.()
       }
       return busy ? 'moving' : playing ? 'drifting' : 'still'
     },
@@ -149,6 +155,11 @@ export function startMoving(
   return {
     play(next) {
       playing = next
+      playFilm()
+      loop.kick()
+    },
+    film(seen) {
+      filming = seen
       playFilm()
       loop.kick()
     },

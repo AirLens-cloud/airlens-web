@@ -124,7 +124,7 @@ describe('the sources of a story', () => {
 
   it('have the names that came with their addresses', () => {
     const bodyEn = `See [this](${PAGE}) and [that](https://science.example/1).`
-    const sourceRefs = [data('https://science.example/1', 'The study'), data(PAGE, 'The report')]
+    const sourceRefs = [data('https://science.example/1', 'The study'), data(`${PAGE}?utm_source=feed`, 'The report')]
     expect(english({ bodyEn, sourceRefs }).sources.map(({ name }) => name)).toEqual(['The report', 'The study'])
   })
 

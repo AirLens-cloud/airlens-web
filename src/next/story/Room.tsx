@@ -33,17 +33,26 @@ function Curtain() {
   )
 }
 
+/** Over all that is there: the room, and what is outside. */
+function Light({ warmth }: { warmth?: number }) {
+  const playing = usePlaying()
+  if (warmth === undefined) return null
+  return <i className="nx-room-light" data-still={!playing || undefined} style={{ opacity: warmth }} />
+}
+
 interface RoomProps {
   /** What the window looks out on. */
   outside: ReactNode
   /** What is written below the window. The view says the same to those who cannot see it. */
   sill: ReactNode
+  /** How warm the light is, 0 to 1. */
+  warmth?: number
   /** What there is to read, on the wall next to the window. */
   children: ReactNode
 }
 
 /** A room with a window and a desk. The text goes by on its wall, and behind the desk. */
-export default function Room({ outside, sill, children }: RoomProps) {
+export default function Room({ outside, sill, warmth, children }: RoomProps) {
   return (
     <div className="nx-room">
       <div className="nx-room-back">
@@ -56,13 +65,16 @@ export default function Room({ outside, sill, children }: RoomProps) {
               {sill}
             </p>
           </div>
+          <Light warmth={warmth} />
         </div>
       </div>
       <div className="nx-room-wall">{children}</div>
       <div className="nx-room-front">
         <div className="nx-room-view">
           <div className="nx-room-all">
-            <div className="nx-room-desk" />
+            <div className="nx-room-desk">
+              <Light warmth={warmth} />
+            </div>
           </div>
         </div>
       </div>

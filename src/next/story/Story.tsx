@@ -8,10 +8,10 @@ import type { ScreenProps } from '../screens'
 import Marked, { type LinkProps } from '../shell/Marked'
 import { PLACES, SMOKY } from '../stories/places'
 import SkyOver from '../stories/SkyOver'
-import Smoke from '../stories/Smoke'
 import { useHere, useOwn, type Here } from '../stories/useHere'
 import Outside, { Sill, WindowNote } from './Outside'
 import Room from './Room'
+import SmokyRoom from './SmokyRoom'
 import { readingOf } from './text'
 import '../shell/rows.css'
 import './story.css'
@@ -19,7 +19,8 @@ import './story.css'
 /** A link in a story: out to the web, or to a page of ours. */
 function Lead({ name, to }: LinkProps) {
   if (isWeb(to)) return <a href={to}>{name}</a>
-  return /^\/(?!\/)/.test(to) ? <a href={href(to)}>{name}</a> : name
+  // A browser reads a backslash as a slash, and two of them lead to another site.
+  return /^\/(?![/\\])/.test(to) ? <a href={href(to)}>{name}</a> : name
 }
 
 /** Words with a hyphen stay whole on a line, unless a small phone has no room for them. */
@@ -47,8 +48,8 @@ function Reading({ slug, here }: ReadingProps) {
     <p className="nx-story-by">
       {smoky ? (
         t(
-          'The room and the smoke outside are AI-made pictures. The smoke is not a reading.',
-          '방과 창밖의 연기는 AI로 만든 그림입니다. 연기는 측정값이 아닙니다.',
+          'The room and the sky outside are AI-made pictures. The sky goes with the text, not with a reading.',
+          '방과 창밖 하늘은 AI로 만든 그림입니다. 하늘은 측정값이 아니라 글을 따라 바뀝니다.',
         )
       ) : (
         <WindowNote here={here} />
@@ -56,17 +57,8 @@ function Reading({ slug, here }: ReadingProps) {
     </p>
   )
 
-  return (
-    <Room
-      outside={
-        smoky ? (
-          <Smoke word="" text={text} begun={status !== 'loading'} />
-        ) : (
-          <SkyOver here={here} text={text} />
-        )
-      }
-      sill={smoky ? t('Outside: smoke, made with AI', '창밖: AI로 만든 연기') : <Sill here={here} />}
-    >
+  const wall = (
+    <>
       <article ref={text} className="nx-story">
         {story ? (
           <>
@@ -148,6 +140,16 @@ function Reading({ slug, here }: ReadingProps) {
           </a>
         </section>
       )}
+    </>
+  )
+
+  return smoky ? (
+    <SmokyRoom text={text} begun={status !== 'loading'}>
+      {wall}
+    </SmokyRoom>
+  ) : (
+    <Room outside={<SkyOver here={here} text={text} />} sill={<Sill here={here} />}>
+      {wall}
     </Room>
   )
 }

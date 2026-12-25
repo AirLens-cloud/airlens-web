@@ -61,10 +61,12 @@ it('leaves out what cannot be opened or has no day, and goes by the address with
     row('No day', { published_at: null }),
     row('Yale', { source_name: 'Yale Environment 360' }),
     row('No name', { source_name: null, article_url: 'https://www.paper.example/air?page=1' }),
+    row('Empty name', { source_name: '', article_url: 'HTTPS://paper.example' }),
   ])
   expect(headlines.map(({ title, newsroom }) => [title, newsroom])).toEqual([
     ['Yale', 'Yale Environment 360'],
     ['No name', 'paper.example'],
+    ['Empty name', 'paper.example'],
   ])
 })
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLang, useT, type Both } from '../lib/lang'
+import { langOf, useLang, useT, type Both } from '../lib/lang'
 import { useNews, type Headline } from '../lib/news'
 import { useWhole } from '../lib/useWhole'
 import Picks from '../shell/Picks'
@@ -122,7 +122,7 @@ function Headlines() {
             >
               {day}
             </time>
-            <a lang="en" href={url}>
+            <a lang={langOf(title)} href={url}>
               {title}
             </a>
             <span lang="en">{newsroom}</span>
