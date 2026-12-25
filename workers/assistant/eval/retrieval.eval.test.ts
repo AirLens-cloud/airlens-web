@@ -43,21 +43,20 @@ interface RetrievalCase {
   /** Vectorize vector id this question should retrieve — the exact
    *  `${category}:${slug}` scheme scripts/build-corpus.mjs assigns (e.g.
    *  `methodology:aqi-conversion`, `faq:value-not-showing`), not a keyword
-   *  guess — every case below was written against the actual
-   *  src/content/{methodologySections,faq}.ts source, not the retired
-   *  worker's news/PlatformDoc corpus (which this worker does not have). */
+   *  guess. src/next/plain/corpus.test.ts checks that the site still has
+   *  a text under each of them. */
   expectedId: string;
 }
 
-// Reworded (not copied verbatim from src/content/faq.ts's own question
-// text) so this measures semantic retrieval, not an exact-string match.
+// Reworded (not the words of the page itself) so this measures semantic
+// retrieval, not an exact-string match.
 const CASES: RetrievalCase[] = [
   { q: 'AQI 등급은 어떻게 계산하나요?', expectedId: 'methodology:aqi-conversion' },
   { q: '예측 불확실성 구간(p10-p90)은 무엇을 의미하나요?', expectedId: 'methodology:uncertainty' },
   { q: '위성 데이터로 대기질을 어떻게 추정하나요?', expectedId: 'methodology:nature-satellite-derived' },
   { q: 'DQSS 점수가 뭔가요?', expectedId: 'methodology:dqss' },
   { q: '지금 이 값이 왜 안 보이는 거예요?', expectedId: 'faq:value-not-showing' },
-  { q: '.airlens 번들 파일은 어떻게 여나요?', expectedId: 'faq:open-bundle' },
+  { q: '내일 공기 예보는 누가 계산한 거예요?', expectedId: 'faq:forecast-source' },
 ];
 
 async function embedQuery(query: string): Promise<number[]> {

@@ -24,9 +24,8 @@
  *
  * Reuses HF_LIVE_BASE / WIND_LEVELS / windLevelSlug from the real TS config
  * modules (`src/lib/config/dataSources.ts`, `src/lib/config/feeds.ts`)
- * instead of a second hand-typed copy of those paths — same
- * `--experimental-strip-types` type-only-import technique as
- * `scripts/build-corpus.mjs` (Node 22.6+; CI runs Node 22, see
+ * instead of a second hand-typed copy of those paths, with Node's own
+ * `--experimental-strip-types` (Node 22.6+; CI runs Node 22, see
  * .github/workflows/{ci,deploy}.yml). `.npmrc` sets `ignore-scripts=true`,
  * so this only runs via the explicit `npm run build` chain in package.json
  * — never as an npm lifecycle hook.

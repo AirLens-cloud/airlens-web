@@ -244,9 +244,9 @@ export interface ChatErrorBody {
 }
 
 // ── Corpus reindexing (POST /api/admin/reindex) ─────────────────────────────
-// One chunk = one embeddable unit from content/*.ts (build-corpus.mjs is the
-// only producer — see that script's header for the chunking rules per
-// content module). `category` is metadata only (not yet used for filtered
+// One chunk = one embeddable unit of what the pages say (src/next/plain/
+// corpus.ts cuts them, scripts/build-corpus.mjs is the only sender).
+// `category` is metadata only (not yet used for filtered
 // retrieval) — kept so a future query can scope to e.g. "glossary" only.
 
 export type CorpusChunkCategory = 'methodology' | 'faq' | 'glossary' | 'about' | 'legal' | 'static';
@@ -260,7 +260,7 @@ export interface CorpusChunk {
   text: string;
   source_title: string;
   /** In-repo route this chunk documents (e.g. "/glossary#pm25"). Every
-   *  content/*.ts source in this corpus has a real route — never empty. */
+   *  chunk of this corpus has a real route — never empty. */
   source_url: string;
   category: CorpusChunkCategory;
 }

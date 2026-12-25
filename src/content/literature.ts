@@ -1,7 +1,8 @@
 /**
  * literature.ts — the external published work behind AirLens's methods, as a
- * repo-owned source. Sixth corpus source for `scripts/build-corpus.mjs`
- * (the first five are this site's own rendered content).
+ * repo-owned source. The Methods page lists it (src/next/methods/Papers.tsx).
+ * The chunks at its end were meant for the assistant, whose index never took
+ * them. They go with the former pages (workers/assistant/README.md).
  *
  * ## Why this file exists
  *
@@ -1701,8 +1702,7 @@ export const CORPUS_CAVEAT = {
  * Separate from the data file because this is the one corpus source with real
  * emission logic worth testing: three different card shapes, a byte-capped id
  * convention, and counts that are computed from the ledger rather than typed
- * by hand. `scripts/build-corpus.mjs` calls `literatureChunks()` as its sixth
- * source; `literatureChunks.test.ts` pins the invariants.
+ * by hand. `literature.test.ts` pins the invariants.
  *
  * ## Why not one chunk per paper
  *

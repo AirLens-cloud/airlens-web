@@ -205,9 +205,9 @@ describe('toExcerpt', () => {
   });
 
   it('truncates long text and appends an ellipsis', () => {
-    const long = 'x'.repeat(400);
+    const long = 'x'.repeat(900);
     const excerpt = toExcerpt(long);
-    expect(excerpt.length).toBe(301); // 300 chars + ellipsis
+    expect(excerpt.length).toBe(801); // 800 chars + ellipsis
     expect(excerpt.endsWith('…')).toBe(true);
   });
 });
