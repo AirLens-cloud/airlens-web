@@ -106,6 +106,19 @@
   }
 }
 
+/* That of a smoky day. */
+.nx-room-light {
+  position: absolute;
+  inset: 0;
+  background: var(--nx-ember);
+  mix-blend-mode: multiply;
+  transition: opacity 1.6s var(--nx-ease);
+}
+
+.nx-room-light[data-still] {
+  transition: none;
+}
+
 .nx-room-sill {
   top: 84.6%;
   left: max(29.2%, var(--nx-gutter) - (var(--window) * 1cqw - var(--wide) * 0.652));
