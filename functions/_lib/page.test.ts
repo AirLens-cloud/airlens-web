@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetBlogFeedCache } from '../../src/api/blog'
 import { __resetNewsFeedCache } from '../../src/api/news'
 import * as pages from '../../src/next/plain/pages'
-import { pagesFrom, PATIENCE_MS } from './page'
+import { onRequest } from '../next/[[path]]'
+import { PATIENCE_MS } from './page'
 
 vi.mock(import('../../src/next/plain/pages'), { spy: true })
 
@@ -87,17 +88,16 @@ class Rewriter {
 }
 
 let next: ReturnType<typeof vi.fn<() => Promise<Response>>>
+let file: ReturnType<typeof vi.fn<(address: string) => Promise<Response>>>
 let kept: Promise<unknown>[]
 
-async function ask(address: string, method = 'GET') {
-  const answer = await pagesFrom('/next')({
+const ask = (address: string, method = 'GET') =>
+  onRequest({
     request: new Request(new URL(address, 'https://airlens.cloud'), { method }),
-    env: { ASSETS: { fetch: vi.fn(async () => start()) } },
+    env: { ASSETS: { fetch: file } },
     next,
     waitUntil: (work) => void kept.push(work),
   })
-  return answer
-}
 
 async function read(address: string) {
   const answer = await ask(address)
@@ -119,6 +119,7 @@ beforeEach(() => {
   kept = []
   // Where there is no file, Pages answers with the start page.
   next = vi.fn(async () => start())
+  file = vi.fn(async () => start())
   vi.stubGlobal('HTMLRewriter', Rewriter)
   feeds()
 })
@@ -148,6 +149,7 @@ describe('a page', () => {
     expect(page.querySelector('#root > .nx-plain h1')!.textContent).toBe('오늘의 서울')
     // The scripts of the start page are all still there.
     expect(page.querySelector('script[type="module"]')).not.toBeNull()
+    expect(file.mock.calls).toEqual([['https://airlens.cloud/next']])
   })
 
   it('is listed at its plain address', async () => {
@@ -165,6 +167,7 @@ describe('a page', () => {
   it('asks early for the values of now only where it shows them', async () => {
     expect((await read('/next')).preloads).toBe(2)
     expect((await read('/next/today')).preloads).toBe(2)
+    expect((await read('/next/nothing')).preloads).toBe(2)
     expect((await read('/next/country/KR')).preloads).toBe(0)
     expect((await read('/next/blog/smoke')).preloads).toBe(0)
   })
@@ -261,13 +264,13 @@ describe('an address', () => {
   })
 
   it('of a file, or one that Pages itself leads on, is left to Pages', async () => {
-    for (const file of [
+    for (const other of [
       new Response('User-agent: *', { headers: { 'content-type': 'text/plain', etag: '"start"' } }),
       new Response('Another page', { headers: { ...HTML, etag: '"other"' } }),
       Response.redirect('https://airlens.cloud/today', 301),
     ]) {
-      next.mockResolvedValueOnce(file)
-      expect(await ask('/robots.txt')).toBe(file)
+      next.mockResolvedValueOnce(other)
+      expect(await ask('/robots.txt')).toBe(other)
     }
   })
 
@@ -295,11 +298,6 @@ it('goes out as it is when its words cannot be written', async () => {
 })
 
 it('hands on that the start page itself could not be had', async () => {
-  const answer = await pagesFrom('/next')({
-    request: new Request('https://airlens.cloud/next/today'),
-    env: { ASSETS: { fetch: async () => new Response('', { status: 503 }) } },
-    next,
-    waitUntil: () => {},
-  })
-  expect(answer.status).toBe(503)
+  file.mockResolvedValue(new Response('', { status: 503 }))
+  expect((await ask('/next/today')).status).toBe(503)
 })

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { BlogPost } from '../../types/blog'
 import type { NewsArticle } from '../../types/news'
 import { QUESTIONS } from '../about/asked'
+import { MODELS } from '../about/models'
+import { DOCS } from '../about/texts'
 import { RECORD } from '../countries/record'
 import type { Lang } from '../lib/lang'
 import { DOCUMENT_NAMES, resolve, SCREEN_PATHS } from '../routes'
@@ -171,7 +173,14 @@ describe('a country', () => {
     expect(rows[0]).toBe('YearPM2.5 (µg/m³)')
     expect(rows).toHaveLength(11)
     expect(rows.at(-1)).toMatch(/^202416satellite estimate/)
-    expect(page.querySelector('ul')!.textContent).toMatch(/National Institute of Environmental Research.*WashU SatPM/)
+    expect(page.querySelectorAll('p')[1].textContent).toBe(
+      '3.2 times the WHO guideline. Over today’s national standard of 15.',
+    )
+    expect([...page.querySelectorAll('ul a')].map((a) => a.textContent)).toEqual([
+      'National Institute of Environmental Research, Annual Report of Air Quality in Korea',
+      'WashU SatPM V5.GL.07.02',
+      '환경정책기본법 시행령 별표 1',
+    ])
     expect(facts[0]).toMatchObject({
       '@type': 'Dataset',
       temporalCoverage: '2015/2024',
@@ -184,6 +193,13 @@ describe('a country', () => {
       creator: { name: 'Washington University in St. Louis' },
       license: expect.stringContaining('creativecommons.org/licenses/by/4.0'),
     })
+  })
+
+  it('writes a year just over a limit so that it is over that', () => {
+    const last = (code: string) => ask(`/country/${code}`).page.querySelector('tr:last-child')!.textContent
+    expect(last('SG')).toMatch(/^202512\.2/)
+    expect(last('JP')).toMatch(/^20258\.7/)
+    expect(last('PK')).toMatch(/^2025\d\d(?!\.)/)
   })
 
   it('never says what a policy did', () => {
@@ -211,6 +227,24 @@ describe('the list of countries', () => {
     const items = [...ask('/insights').page.querySelectorAll('ol li')].map((item) => item.textContent)
     expect(items).toHaveLength(RECORD.countries.length)
     expect(items[0]).toBe('Iceland 3.1')
+    expect(ask('/insights').facts[0]).toMatchObject({
+      '@type': 'Dataset',
+      url: 'https://airlens.cloud/insights',
+      temporalCoverage: `${RECORD.from}/${RECORD.to}`,
+    })
+  })
+})
+
+describe('a document', () => {
+  it('has its own text, in the language that this is in', () => {
+    const { page, facts } = ask('/legal/privacy?lang=ko')
+    expect(page.querySelector('div[lang="en"]')!.textContent).toMatch(/^There is nothing to sign up for/)
+    expect(page.querySelector('a[href^="mailto:"]')).not.toBeNull()
+    expect(facts).toHaveLength(1)
+    const names = (address: string) =>
+      [...ask(address).page.querySelectorAll('h2')].map((name) => name.textContent)
+    expect(names('/legal/model-card')).toHaveLength(MODELS.length)
+    expect(names('/legal/privacy')).toHaveLength(DOCS.privacy.parts.length)
   })
 })
 
@@ -225,11 +259,29 @@ describe('a story', () => {
     expect(facts[0]).toMatchObject({
       '@type': 'BlogPosting',
       headline: 'A story of smoke',
+      datePublished: '2026-12-01T00:00:00Z',
       citation: ['https://who.int/a'],
     })
+    expect(page.querySelector('article')!.lang).toBe('en')
     expect(ask('/blog/smoke?lang=ko', { story: post() }).text).toContain('2026년 12월 1일. AI가 썼습니다.')
     const byHand = ask('/blog/smoke', { story: post({ writtenBy: 'Kim' }) })
     expect(byHand.page.querySelector('article')!.textContent).not.toContain('AI')
+  })
+
+  it('does with what the feed has of it', () => {
+    const story = post({
+      publishedAt: null,
+      dek: 'Short.',
+      dekEn: null,
+      bodyEn: 'No link.',
+      sourceRefs: [{ type: 'news', ref: 'haze', label: 'Haze' }],
+    })
+    const { page, about, facts } = ask('/blog/smoke', { story })
+    expect(about).toBe('Short.')
+    expect(page.querySelectorAll('p')[1].textContent).toBe('Written by AI.')
+    // The source is a page of ours, and those are not what it is based on.
+    expect(page.querySelector('ul a')!.getAttribute('href')).toBe('/news/haze')
+    expect(facts[0]).toMatchObject({ datePublished: undefined, citation: [] })
   })
 
   it('never turns into HTML of its own, or leads to another site by a trick', () => {
@@ -265,6 +317,15 @@ describe('an article of another newsroom', () => {
     ])
   })
 
+  it('does with a title alone, in any language', () => {
+    const { about, page } = ask('/news/haze', {
+      article: piece({ title: '서울 하늘', summary: null, summaryEn: null, publishedAt: null }),
+    })
+    expect(about).toBe('서울 하늘')
+    expect(page.querySelector('h1')!.lang).toBe('ko')
+    expect(page.querySelector('p')!.textContent).toBe('The Guardian')
+  })
+
   it('leads to a country only if it names that', () => {
     const { page } = ask('/news/haze', { article: piece({ title: 'Haze', countryCode: 'US' }) })
     expect(page.querySelectorAll('article a')).toHaveLength(1)
@@ -290,6 +351,9 @@ it('lists our stories of the language, and the news about air', () => {
     ['Haze over India, The Guardian, December 24, 2026'],
   ])
   expect(items('/blog?lang=ko')[0]).toHaveLength(2)
+  // The page is for the stories. Of the news it has the first.
+  found.articles = Array.from({ length: 40 }, () => piece())
+  expect(items('/blog')[1]).toHaveLength(30)
 })
 
 it('answers what people ask in the words of the screen', () => {
@@ -299,6 +363,19 @@ it('answers what people ask in the words of the screen', () => {
   )
   expect(facts[0]).toMatchObject({ '@type': 'FAQPage' })
   expect(facts[0].mainEntity).toHaveLength(QUESTIONS.length)
+  // Each leads to where it is to be seen, and that can be a part of a page.
+  const parts = QUESTIONS.flatMap(({ ways }) => ways.map(([to]) => /#.*|$/.exec(to)![0])).filter(Boolean)
+  const links = [...page.querySelectorAll('h3 + p a')].map((a) => a.getAttribute('href')!)
+  expect(parts.length).toBeGreaterThan(2)
+  expect(links.map((to) => /#.*|$/.exec(to)![0]).filter(Boolean)).toEqual(parts)
+})
+
+it('has each of the ways on once', () => {
+  for (const address of ['/', '/trust', '/country/KR', '/legal/terms']) {
+    const links = [...ask(address).page.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))
+    expect(new Set(links).size, address).toBe(links.length)
+    expect(links).toHaveLength(14)
+  }
 })
 
 it('has the way back to the pages above it', () => {
@@ -324,6 +401,8 @@ it('knows that an address leads nowhere', () => {
     others: [],
     facts: [],
   })
+  // Its name says it all.
+  expect(ask('/nothing').page.querySelectorAll('p')).toHaveLength(0)
   // It is not to be taken for one of another site.
   expect(ask('https://airlens.cloud//evil.example/x').url).toBe('https://airlens.cloud//evil.example/x')
 })

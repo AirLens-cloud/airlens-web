@@ -9,6 +9,10 @@
   margin-bottom: 16px;
 }
 
+.nx-plain dt {
+  font-weight: 560;
+}
+
 .nx-plain :is(th, td) {
   padding-right: 16px;
   text-align: left;
