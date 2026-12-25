@@ -2,10 +2,11 @@
 
 > AirLens shows air quality from public models and stations: current PM2.5
 > from NOAA GEFS-Aerosols, city forecasts from Copernicus CAMS, and its own
-> estimates of what clean-air policies changed. Each value shows its source,
-> its age and how it was produced. A range or a quality grade is shown where
-> one has been published, and its absence is stated where one has not. We call
-> this the Glass-box principle.
+> country-level policy estimates, which should not be read as policy effects
+> (see Methodology below). Each value shows its source, its age and how it was
+> produced. A range or a quality grade is shown where one has been published,
+> and its absence is stated where one has not. We call this the Glass-box
+> principle.
 
 Canonical origin: https://airlens.cloud
 Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
@@ -24,10 +25,11 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
   stories from other outlets. The text shown is the outlet's own opening
   words; the original is linked, and credited via `isBasedOn` in NewsArticle
   JSON-LD.
-- [Insights](https://airlens.cloud/insights): causal estimates of air-quality
-  policy effects — synthetic difference-in-differences (SDID), reported as ATT
-  with 95% confidence intervals. Also a p10-p90 PM2.5 forecast range for
-  45 cities.
+- [Insights](https://airlens.cloud/insights): country-level policy estimates
+  made with synthetic difference-in-differences (SDID). Re-checked on
+  2026-12-24: do not read or quote them as policy effects. The comparison
+  countries were not similar enough, and in Europe PM2.5 fell in neighbouring
+  countries too. Also a p10-p90 PM2.5 forecast range for 45 cities.
 - [Country hubs](https://airlens.cloud/country): per-country air quality +
   policy registry pages with Dataset JSON-LD.
 - [Blog](https://airlens.cloud/blog) · [Methodology](https://airlens.cloud/methodology)
@@ -40,9 +42,10 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
   AirLens model and has no per-cell range or quality grade.
 - City forecast: Copernicus CAMS through Open-Meteo, single values. AirLens adds
   a p10-p90 range for 45 cities (TimesFM with conformal calibration).
-- Policy impact: SDID (synthetic difference-in-differences) on Washington
-  University's satellite-based yearly PM2.5 (ACAG); we publish ATT, 95% CI, and
-  flag unstable or data-poor estimates instead of hiding them.
+- Policy estimates: SDID (synthetic difference-in-differences) on Washington
+  University's satellite-based yearly PM2.5 (ACAG). A re-check on 2026-12-24
+  found no basis to read these numbers as effects of a policy, so please do not
+  cite them that way.
 - DQSS: a data-quality score (A–F) for ground stations.
 
 ## Citation policy
