@@ -2,31 +2,23 @@ import { lazy, Suspense, type ComponentType } from 'react'
 import Home from './home/Home'
 import { useT } from './lib/lang'
 import { useTitle } from './lib/useTitle'
-import { SCREEN_NAMES, type Place, type Screen } from './routes'
+import type { Place } from './routes'
 import { LATER, type ScreenProps } from './screens'
 import Boundary from './shell/Boundary'
 import Shell from './shell/Shell'
+import { TITLES } from './titles'
 
 const SCREENS: Partial<Record<string, ComponentType<ScreenProps>>> = Object.fromEntries(
   Object.entries(LATER).map(([screen, load]) => [screen, lazy(load)]),
 )
 
-/** These say in their title what they are about. */
-const OWN_TITLE: ReadonlySet<Screen | null> = new Set([
-  'today',
-  'country',
-  'story',
-  'article',
-  'about',
-] as const)
-
 export default function App({ place }: { place: Exclude<Place, { kind: 'moved' }> }) {
   const t = useT()
   const { screen, params } = place.kind === 'screen' ? place : { screen: null, params: {} }
   const Later = SCREENS[screen ?? 'missing']
-  const name = screen ? t(...SCREEN_NAMES[screen]) : t('Page not found', '없는 페이지')
+  const title = TITLES[screen ?? 'missing']
 
-  useTitle(OWN_TITLE.has(screen) ? null : name)
+  useTitle(title && t(...title))
 
   return (
     <Shell screen={screen}>

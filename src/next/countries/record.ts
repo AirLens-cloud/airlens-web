@@ -57,6 +57,24 @@ export const RECORD: CountryRecord = {
     .sort((a, b) => latest(a) - latest(b) || a.name[0].localeCompare(b.name[0])),
 }
 
+/** "In 2025, 5 of 170 countries met the WHO guideline". */
+export function writeMet({ to, countries }: CountryRecord): Both {
+  const met = countries.filter((country) => latest(country) <= GUIDELINE).length
+  return [
+    `In ${to}, ${met} of ${countries.length} countries met the WHO guideline`,
+    `${to}년에 WHO 권고를 지킨 나라는 ${countries.length}곳 중 ${met}곳입니다`,
+  ]
+}
+
+export function writeIntro({ countries }: CountryRecord): Both {
+  const [first, last] = [countries[0], countries[countries.length - 1]]
+  const [low, high] = [first, last].map((country) => writeAverage(latest(country)))
+  return [
+    `The guideline is a yearly average of ${GUIDELINE} µg/m³ or less. Here one view is hidden by each country’s estimated average, from ${first.name[0]} at ${low} to ${last.name[0]} at ${high}.`,
+    `권고는 연평균 ${GUIDELINE} µg/m³ 이하입니다. 한 풍경을 나라마다 추정한 연평균만큼 가렸습니다. ${first.name[1]} ${low}에서 ${last.name[1]} ${high}까지입니다.`,
+  ]
+}
+
 /** Whose they are, and where they say how they made them. */
 export const SOURCE = { name: `WashU SatPM ${edition}`, url: page }
 

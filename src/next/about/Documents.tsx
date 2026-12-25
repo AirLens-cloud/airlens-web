@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { daysIn } from '../lib/feeds'
 import { useLang, useT } from '../lib/lang'
-import { daysIn } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { DOCUMENT_NAMES, href, resolve, SCREEN_NAMES, type DocumentId } from '../routes'
 import Marked, { type LinkProps } from '../shell/Marked'

@@ -1,0 +1,150 @@
+/**
+ * Answers for a screen of the redesign: the start page, with the title, the words and the links
+ * of the address that was asked for. So a search engine, a shared link and a browser without
+ * scripts get what a reader sees, and an address that leads nowhere is a 404.
+ */
+import { fetchBlogFeed, fetchBlogPostBySlug } from '../../src/api/blog'
+import { fetchArticleBySlug, fetchDispatchFeed } from '../../src/api/news'
+import { ldScriptJson } from '../../src/lib/seo/jsonld'
+import type { Lang } from '../../src/next/lib/lang'
+import { html } from '../../src/next/plain/html'
+import { plainOf, type Found, type Plain } from '../../src/next/plain/pages'
+import { resolve, type Place } from '../../src/next/routes'
+import { withSite } from '../../src/next/titles'
+
+interface Ctx {
+  request: Request
+  env: { ASSETS: { fetch: (address: string) => Promise<Response> } }
+  next: () => Promise<Response>
+  waitUntil: (work: Promise<unknown>) => void
+}
+
+/** The part of Cloudflare's own HTMLRewriter that is used here. */
+interface Element {
+  setAttribute(name: string, value: string): void
+  setInnerContent(content: string, options?: { html: boolean }): void
+  append(content: string, options?: { html: boolean }): void
+  remove(): void
+}
+interface Rewriter {
+  on(selector: string, handlers: { element(element: Element): void }): Rewriter
+  transform(page: Response): Response
+}
+declare const HTMLRewriter: new () => Rewriter
+
+type Shown = Exclude<Place, { kind: 'moved' }>
+
+/** Fills in the texts that a page is about. One that cannot be read is left out. */
+async function read({ screen, params: { slug } }: Shown & { kind: 'screen' }, found: Found) {
+  if (screen === 'story') {
+    const answer = await fetchBlogPostBySlug(slug)
+    if (answer.status !== 'unavailable') found.story = answer.status === 'found' ? answer.post : null
+  } else if (screen === 'article') {
+    const answer = await fetchArticleBySlug(slug)
+    if (answer.status !== 'unavailable') {
+      found.article = answer.status === 'found' ? answer.article : null
+    }
+  } else if (screen === 'stories') {
+    await Promise.all([
+      fetchBlogFeed().then((feed) => {
+        if (feed.status === 'ready') found.stories = feed.posts
+      }),
+      fetchDispatchFeed().then((feed) => {
+        if (feed.status === 'ready') found.articles = feed.articles
+      }),
+    ])
+  }
+}
+
+/** How long a page waits for them. It goes out without them then, and the screen asks again. */
+export const PATIENCE_MS = 1500
+
+async function find(place: Shown, waitUntil: Ctx['waitUntil']): Promise<Found> {
+  const found: Found = {}
+  if (place.kind === 'missing') return found
+  const reading = read(place, found)
+  // Too late for this reader, they are there for the next one: both feeds are kept for a while.
+  waitUntil(reading)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const enough = new Promise((done) => {
+    timer = setTimeout(done, PATIENCE_MS)
+  })
+  await Promise.race([reading, enough])
+  clearTimeout(timer)
+  return found
+}
+
+/** The screens that draw or name a value of now as soon as they open. */
+const OF_NOW = new Set(['home', 'today', 'map', 'trust', 'methods', 'about', 'missing'])
+
+/** Texts and attributes are escaped here, and what goes in as HTML has been (plain/html.ts). */
+function fill(start: Response, plain: Plain, name: string, lang: Lang): Response {
+  const title = withSite(plain.title)
+  const names = {
+    'meta[name="description"]': plain.about,
+    'meta[name="robots"]': plain.listed ? 'index, follow, max-image-preview:large' : 'noindex',
+    'meta[property="og:type"]': plain.isArticle ? 'article' : 'website',
+    'meta[property="og:title"]': title,
+    'meta[property="og:description"]': plain.about,
+    'meta[property="og:url"]': plain.shared,
+    'meta[name="twitter:title"]': title,
+    'meta[name="twitter:description"]': plain.about,
+  }
+  const added = [
+    ...plain.others.map(([to, url]) => html`<link rel="alternate" hreflang="${to}" href="${url}">`.text),
+    ...plain.facts.map((fact) => `<script type="application/ld+json">${ldScriptJson(fact)}</script>`),
+  ]
+
+  const rewriter = new HTMLRewriter()
+    .on('html', { element: (page) => page.setAttribute('lang', lang) })
+    .on('title', { element: (words) => words.setInnerContent(title) })
+    .on('link[rel="canonical"]', { element: (link) => link.setAttribute('href', plain.url) })
+    .on('head', { element: (head) => head.append(added.join(''), { html: true }) })
+    .on('#root', { element: (root) => root.setInnerContent(plain.body, { html: true }) })
+  for (const [selector, content] of Object.entries(names)) {
+    rewriter.on(selector, { element: (meta) => meta.setAttribute('content', content) })
+  }
+  if (!OF_NOW.has(name)) {
+    rewriter.on('link[rel="preload"][as="fetch"]', { element: (link) => link.remove() })
+  }
+
+  const headers = new Headers(start.headers)
+  // These are of the file, and the page is no longer that.
+  headers.delete('etag')
+  headers.delete('last-modified')
+  return rewriter.transform(new Response(start.body, { status: plain.gone ? 404 : 200, headers }))
+}
+
+/** `at` is the address of the start page. */
+export const pagesFrom =
+  (at: string) =>
+  async ({ request, env, next, waitUntil }: Ctx): Promise<Response> => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return next()
+
+    const { pathname, search, searchParams, origin } = new URL(request.url)
+    const place = resolve({ pathname, search, hash: '' })
+    // Only for now: a browser keeps a 301 for good, and this could then not be taken back.
+    if (place.kind === 'moved') return Response.redirect(new URL(place.to, origin).href, 302)
+
+    const start = await env.ASSETS.fetch(origin + at)
+    if (!start.ok) return start
+    if (place.kind === 'missing') {
+      // It can be a file, or an address of public/_redirects. For all others the start page comes.
+      const file = await next()
+      const isStart =
+        file.headers.get('content-type')?.includes('text/html') &&
+        file.headers.get('etag') === start.headers.get('etag')
+      if (!isStart) return file
+    }
+
+    try {
+      const lang = searchParams.get('lang') === 'ko' ? 'ko' : 'en'
+      const found = await find(place, waitUntil)
+      const plain = plainOf(place, { ...found, lang, path: pathname, city: searchParams.get('city') })
+      return fill(start, plain, place.kind === 'screen' ? place.screen : place.kind, lang)
+    } catch (error) {
+      // The screen does without all this.
+      console.error('No words for the page:', error)
+      return start
+    }
+  }

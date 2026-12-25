@@ -1,0 +1,33 @@
+/* The words that the server puts on every page (pages.ts), until the screen takes their place. */
+.nx-plain {
+  max-width: 44em;
+  margin-inline: auto;
+  padding: 32px var(--nx-gutter);
+}
+
+.nx-plain :is(h1, h2, h3, p, ul, ol, dl, table) {
+  margin-bottom: 16px;
+}
+
+.nx-plain :is(th, td) {
+  padding-right: 16px;
+  text-align: left;
+}
+
+/* Where scripts run, the screen is on its way, and it may be in another language. The words show
+   only if it has not come by then. Out of the flow, they do not make the page longer. */
+@media (scripting: enabled) {
+  .nx-plain {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    visibility: hidden;
+    animation: nx-plain 0s 10s forwards;
+  }
+}
+
+@keyframes nx-plain {
+  to {
+    visibility: visible;
+  }
+}

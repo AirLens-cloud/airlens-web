@@ -1,6 +1,7 @@
 import { useRef } from 'react'
+import { langOf } from '../lib/feeds'
 import { isWeb } from '../lib/isWeb'
-import { langOf, useLang, useT } from '../lib/lang'
+import { useLang, useT } from '../lib/lang'
 import { useStory } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { href } from '../routes'
@@ -9,6 +10,7 @@ import Marked, { type LinkProps } from '../shell/Marked'
 import { PLACES, SMOKY } from '../stories/places'
 import SkyOver from '../stories/SkyOver'
 import { useHere, useOwn, type Here } from '../stories/useHere'
+import { HEADS } from '../titles'
 import Outside, { Sill, WindowNote } from './Outside'
 import Room from './Room'
 import SmokyRoom from './SmokyRoom'
@@ -112,7 +114,7 @@ function Reading({ slug, here }: ReadingProps) {
           </p>
         ) : status === 'not-found' ? (
           <>
-            <h1>{t('There is no story at this address', '이 주소에는 글이 없습니다')}</h1>
+            <h1>{t(...HEADS.noStory)}</h1>
             {drawn}
           </>
         ) : (

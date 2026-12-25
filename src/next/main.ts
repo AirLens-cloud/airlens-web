@@ -5,6 +5,7 @@
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/shell.css'
+import './plain/plain.css'
 import { BLOG_FEED_URL, NEWS_FEED_URL } from '../lib/config/dataSources'
 import { resolve } from './routes'
 import { LATER } from './screens'

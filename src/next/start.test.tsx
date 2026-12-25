@@ -22,6 +22,13 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('takes the place of the words from the server', async () => {
+  document.getElementById('root')!.innerHTML = '<div class="nx-plain"><h1>Nothing here</h1></div>'
+  await act(async () => start({ kind: 'missing' }))
+  expect(document.querySelector('.nx-plain')).toBeNull()
+  expect(screen.getAllByText('Nothing here')).toHaveLength(1)
+})
+
 it('opens in the language of the address, and in the last one chosen when it comes back', async () => {
   window.history.replaceState(null, '', '/next/nowhere?lang=ko')
   await act(async () => start({ kind: 'missing' }))

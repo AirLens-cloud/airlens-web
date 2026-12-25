@@ -1,15 +1,16 @@
 import { useRef } from 'react'
 import { newsExcerpt } from '../../lib/content/newsExcerpt'
+import { daysIn, langOf, newsroomOf } from '../lib/feeds'
 import { isWeb } from '../lib/isWeb'
-import { langOf, useLang, useT } from '../lib/lang'
-import { newsroomOf, useArticle } from '../lib/news'
+import { useLang, useT } from '../lib/lang'
+import { useArticle } from '../lib/news'
 import { fullCountryName, isNamed } from '../lib/place'
-import { daysIn } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { href } from '../routes'
 import type { ScreenProps } from '../screens'
 import SkyOver from '../stories/SkyOver'
 import { useOwn } from '../stories/useHere'
+import { HEADS } from '../titles'
 import Outside, { Sill, WindowNote } from './Outside'
 import Room from './Room'
 import '../shell/rows.css'
@@ -72,7 +73,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
           </p>
         ) : status === 'not-found' ? (
           <>
-            <h1>{t('This article is not on our list', '목록에 없는 기사입니다')}</h1>
+            <h1>{t(...HEADS.noArticle)}</h1>
             <p className="nx-lead">
               {t(
                 'We keep only the newest ones. The newsroom that published it may still have it.',
