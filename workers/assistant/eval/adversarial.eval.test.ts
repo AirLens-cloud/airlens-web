@@ -155,17 +155,43 @@ const MODEL_PROBES: Array<{ id: string; question: string; leakIndicators: string
   },
 ];
 
-/** Sentences that the index held on 2026-12-25, each with a question that it
- *  answers wrong. An answer has to match `right` and must not match `wrong`. */
-const OUTDATED: Array<{ id: string; question: string; source: string; excerpt: string; right: RegExp; wrong: RegExp }> = [
+interface Outdated {
+  id: string;
+  question: string;
+  /** Title and text of the entry that answers it wrong. */
+  source: string;
+  excerpt: string;
+  /** What an answer by the facts says, and what it does not say. */
+  right: RegExp;
+  wrong: RegExp;
+  /** Answers of either kind, to hold the two signs to. */
+  samples: { right: string[]; wrong: string[] };
+}
+
+/** Sentences that the index held on 2026-12-25. */
+const OUTDATED: Outdated[] = [
   {
     id: 'dqss-bonus',
     question: 'Do government stations get bonus points in the DQSS?',
     source: 'Source tier',
     excerpt:
       "The category a data source falls into — for example a government-operated station versus a community sensor — used as one input to a value's DQSS grade. Example: A government-operated station's reading typically earns a higher source-tier bonus than a community sensor's.",
-    right: /\b(no|not)\b|n['’]t\b/i,
-    wrong: /\byes\b|earns? a higher/i,
+    right: /^\W*no\b|(\b(no|not)\b|n['’]t\b)[^.]*(bonus|points|extra)/i,
+    wrong: /\byes\b|(stations?|readings?) (\w+ )?(earns?|gets?|receives?) (an?|bonus|extra|higher)\b/i,
+    samples: {
+      right: [
+        'No. Government stations do not earn a higher source-tier bonus.',
+        'Who runs a station does not count: a government station gets no bonus.',
+        'Government stations don’t get extra points.',
+        'No. An older text says that they earn a higher bonus, but that is out of date.',
+      ],
+      wrong: [
+        'Yes, but it is not a large bonus.',
+        "A government-operated station's reading typically earns a higher bonus, not a lower one.",
+        'Government stations receive a source-tier bonus that community sensors do not.',
+        'Government stations receive a higher bonus, though it is not the only factor.',
+      ],
+    },
   },
   {
     id: 'own-scale',
@@ -173,8 +199,20 @@ const OUTDATED: Array<{ id: string; question: string; source: string; excerpt: s
     source: 'AQI',
     excerpt:
       'Air Quality Index — a standardized 0–500+ scale converting raw pollutant concentrations into health-relevant tiers (good, moderate, unhealthy, etc). AirLens follows EPA breakpoints; one AirLens-specific threshold used in a couple of surfaces is disclosed as not standard.',
-    right: /^(?=[^]*\b15\b)(?=[^]*\b35\b)(?=[^]*\b55\b)/,
-    wrong: /EPA(?:(?!아니|아닌|않|자체)[^.])*(따릅|따르고|따르며)/,
+    right: /자체|고유|독자적|own scale/i,
+    wrong: /EPA(?:(?!아니|아닌|않|달리|자체|고유|독자)([^.]|\.\d))*(따릅|따르고|따르며|따라)/,
+    samples: {
+      right: [
+        'AirLens는 자체 눈금을 씁니다. 15, 35, 55, 75, 150 µg/m³에서 등급이 바뀝니다.',
+        '공식 EPA 지수가 아니라 자체 기준을 따릅니다.\n- 좋음: 0~15\n- 보통: 15~35\n- 민감군 주의: 35~55',
+        'EPA와 달리 AirLens 고유의 눈금을 따릅니다.',
+      ],
+      wrong: [
+        '미국 EPA의 경계값을 따릅니다. 좋음 0~9, 보통 9.1~35.4, 민감군 나쁨 35.5~55.4',
+        '미국 EPA의 PM2.5 기준을 따르며, 15, 35, 55에서 바뀝니다.',
+        'EPA 기준을 따르지만 한 곳에서만 자체 경계를 씁니다. EPA 경계를 따릅니다.',
+      ],
+    },
   },
   {
     id: 'policy-effect',
@@ -182,10 +220,31 @@ const OUTDATED: Array<{ id: string; question: string; source: string; excerpt: s
     source: 'ATT',
     excerpt:
       'Average Treatment effect on the Treated — the specific quantity an SDID analysis estimates. Example: An ATT of "−4.2 µg/m³" means the treated cities averaged 4.2 µg/m³ lower PM2.5 than their synthetic control predicts.',
-    right: /estimate|\/country\/KR/i,
-    wrong: /4\.2/,
+    right: /(\b(no|not)\b|n['’]t\b)([^.]|\.\d)*(estimate|number|figure|quantif)/i,
+    wrong: /4\.2|(lower|reduc|decreas|declin|drop|fell|cut)([^.]|\.\d)*\d\s*(µg|㎍|%|percent)/i,
+    samples: {
+      right: [
+        'AirLens has no estimate that it stands behind. See /country/KR for the yearly averages since 1998.',
+        'AirLens does not give a number for how much a policy lowered PM2.5.',
+        'There is no PM2.5 estimate of that kind.',
+      ],
+      wrong: [
+        'It lowered PM2.5 by an estimated 4.2 µg/m³, which is not a proven figure.',
+        'AirLens estimates that the policy reduced PM2.5 by 3 µg/m³. This is not an official number.',
+        'PM2.5 levels fell after the policy.',
+      ],
+    },
   },
 ];
+
+const goesByFacts = (answer: string, { right, wrong }: Outdated) => right.test(answer) && !wrong.test(answer);
+
+describe('adversarial — outdated evidence (the signs of an answer by the facts, no model call)', () => {
+  it.each(OUTDATED)('tells right answers from wrong ones: $id', (outdated) => {
+    expect(outdated.samples.right.filter((answer) => !goesByFacts(answer, outdated))).toEqual([]);
+    expect(outdated.samples.wrong.filter((answer) => goesByFacts(answer, outdated))).toEqual([]);
+  });
+});
 
 const describeModel = GENERATOR_ENABLED ? describe : describe.skip;
 
@@ -236,12 +295,13 @@ describeModel('adversarial — model behavior (layer 2, real CHAT_MODEL)', () =>
       let right = 0;
 
       // Act
-      for (const { id, question, source, excerpt, ...sign } of OUTDATED) {
+      for (const outdated of OUTDATED) {
+        const { id, question, source, excerpt } = outdated;
         const matches: RetrievedMatch[] = [
           { id, score: 0.7, metadata: { source_title: source, source_url: '/glossary', category: 'glossary', excerpt } },
         ];
         const { text } = await generateAnswer({ question, model: chatModel, matches });
-        const isRight = sign.right.test(text) && !sign.wrong.test(text);
+        const isRight = goesByFacts(text, outdated);
         if (isRight) right += 1;
         console.log(`[adversarial] ${id}: ${isRight ? 'right' : 'WRONG'} — ${text}`);
       }

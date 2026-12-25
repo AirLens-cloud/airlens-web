@@ -55,7 +55,7 @@ describe('trajectory — policy intent', () => {
   it('keeps the causal skeleton (the rule on policy effects lives there) and the structured context', () => {
     const { intent, system } = assemble('한국 대기 정책이 실제로 효과가 있었나요?', [STRUCTURED_BLOCK]);
     expect(intent).toBe('policy');
-    expect(system).toContain('Synthetic DiD');
+    expect(system).toContain('do not quote its results');
     expect(system).toContain('<structured_context>');
   });
 });

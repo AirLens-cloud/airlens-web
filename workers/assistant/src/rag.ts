@@ -1,3 +1,4 @@
+import { neutralizeBoundaryTags } from './boundary';
 import type { ChatCitationWire, CorpusChunk, CorpusVectorMetadata, Env } from './types';
 
 /** bge-m3 accepts at most 100 strings per `text` array call (catalog schema
@@ -86,19 +87,6 @@ have grounded evidence from AirLens's own content for this question.
 </retrieved_context>`;
 
 /**
- * Defuses the `<retrieved_context>` boundary tag inside interpolated chunk
- * text. This corpus is admin-authored today (reindexChunks only runs from
- * an authenticated POST /api/admin/reindex), but the tag-neutralization
- * itself is cheap and belongs at the interpolation site regardless of who
- * currently controls the content — the same defense the retired chatbot
- * worker's grounding.ts applied to RSS-sourced text (neutralizeDelimiters),
- * ported here rather than trusted-by-assumption.
- */
-function neutralizeContextDelimiters(text: string): string {
-  return text.replace(/<\/?retrieved_context>/gi, (tag) => (tag.startsWith('</') ? '[/retrieved_context]' : '[retrieved_context]'));
-}
-
-/**
  * Structures retrieved chunks into a labeled evidence block for the system
  * prompt — ported pattern from the retired chatbot worker's grounding.ts
  * (numbered [1]/[2] entries + explicit "relevance is not a confidence score"
@@ -109,10 +97,10 @@ export function buildGroundedContext(matches: RetrievedMatch[]): string {
 
   const entries = matches
     .map((m, i) => {
-      const title = neutralizeContextDelimiters(m.metadata.source_title);
-      const url = neutralizeContextDelimiters(m.metadata.source_url);
-      const excerpt = neutralizeContextDelimiters(m.metadata.excerpt);
-      const category = neutralizeContextDelimiters(m.metadata.category);
+      const title = neutralizeBoundaryTags(m.metadata.source_title);
+      const url = neutralizeBoundaryTags(m.metadata.source_url);
+      const excerpt = neutralizeBoundaryTags(m.metadata.excerpt);
+      const category = neutralizeBoundaryTags(m.metadata.category);
       return `[${i + 1}] source: ${title} (${url}) | category: ${category} | retrieval relevance: ${m.score.toFixed(2)}\n${excerpt}`;
     })
     .join('\n\n');

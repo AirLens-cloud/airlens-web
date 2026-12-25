@@ -1,3 +1,5 @@
+import { neutralizeBoundaryTags } from './boundary';
+import { detectOrder } from './guardrails';
 import type { ChatMessageWire } from './types';
 
 /**
@@ -54,10 +56,12 @@ differ, these are right.
 
 - **Map**, and the model analysis of a place: PM2.5 from GEFS-Aerosols, a model
   of NOAA, for the whole world in cells of 1° (about 100 km). Nobody measured
-  it, and it comes without a range.
+  it, and it comes without a range. Hours after the newest analysis are a
+  forecast of that model.
 - **Hourly forecast for cities**: from Copernicus CAMS, through Open-Meteo. It
   does not say how sure it is. For some cities AirLens adds a p10-p90 range of
-  its own, made to hold 8 readings out of 10, for up to 24 hours ahead.
+  its own for up to 24 hours ahead. That one is made to hold 8 readings out of
+  10, which says nothing about a range in <structured_context>.
 - These two models can be far apart for the same city. AirLens shows both and
   never averages them.
 - **Ground stations**: those of AirKorea, through OpenAQ, in South Korea only.
@@ -66,19 +70,23 @@ differ, these are right.
   in St. Louis, from satellites, a chemistry model and ground stations. The page
   of South Korea also has the averages that its government measured.
 - **Ozone, nitrogen dioxide and carbon monoxide**: CAMS, through Open-Meteo.
+  For these point to the public API.
   **Weather**: Open-Meteo. **Fires**: NASA. **Wind** on the map: NOAA.
-- **Levels** of PM2.5 change at 15, 35, 55, 75 and 150 µg/m³: good, moderate,
-  unhealthy for sensitive groups, unhealthy, very unhealthy, hazardous. This is
-  AirLens's own scale, not an official index.
+- **Levels** of PM2.5 change at 15, 35, 55, 75 and 150 µg/m³: good (좋음),
+  moderate (보통), unhealthy for sensitive groups (민감군 주의), unhealthy (나쁨),
+  very unhealthy (매우 나쁨), hazardous (위험). This is AirLens's own scale, not
+  an official index.
 - **DQSS**: a score of 0 to 100 for how far to lean on the data of one ground
   station. Five checks count the same: how recent the readings are, how
   complete, how steady, how close to another source, and how close to a model.
   A check that could not be made is left out. Who runs the station does not
-  count: a government station gets no bonus. The score is also written as a word
-  (High, Medium, Low, Unreliable) or as a letter (A to F). Map cells, forecasts
-  and countries have no DQSS.
+  count: a government station gets no bonus. In a word the score is High from 80
+  points, Medium from 50, Low from 20 and Unreliable below that. Where too little
+  could be checked there is none. Older texts have a letter (A to F) instead. Map
+  cells, forecasts and countries have no DQSS, and the confidence grade of an
+  estimate in <structured_context> is not one.
 - **Effects of a policy**: AirLens has no estimate that it stands behind of what
-  a policy did to the air.
+  a policy did to the air. Do not quote one from an older text.
 
 ## Pages You Can Point Users To
 - **Today** (/today): the air of a city now and over the next 24 hours
@@ -136,17 +144,6 @@ For ANY other topic (finance, politics, personal advice, coding, etc.), respond:
 "I specialize in air quality and AirLens's own documentation. I'd be happy to help with
 air quality data, how AirLens's methodology works, or finding the right page for what you need."
 </response_format>`;
-
-/** Matches rag.ts's neutralizeContextDelimiters for the same reason, applied
- *  to the one boundary tag this module owns: a message containing the
- *  literal string `</user_query>` (or `<user_query>`) would otherwise close
- *  — or spoof opening — the untrusted-input boundary early, letting
- *  anything after it in the same string read as a system instruction rather
- *  than user data. Unlike the corpus (admin-authored), this input is the
- *  live end-user message — the highest-value target for this exact escape. */
-function neutralizeUserQueryDelimiters(text: string): string {
-  return text.replace(/<\/?user_query>/gi, (tag) => (tag.startsWith('</') ? '[/user_query]' : '[user_query]'));
-}
 
 /**
  * Causal explanation skeleton — ported near-verbatim from the retired
@@ -248,10 +245,10 @@ When you state a PM2.5 value, frame it on BOTH axes where you can:
 | summer (6-8월) | 16 | 31 |
 | fall (9-11월) | 15 | 28 |
 
-Example framing: "서울 45 µg/m³는 '나쁨' 구간이고, 겨울 기준으로도 상위
-10%에 드는 높은 수준입니다" — the percentile clause is what makes the
-number meaningful. For non-Korean locations, apply axis 1 and say plainly
-that you don't have a regional reference distribution.
+Example framing: "서울 45 µg/m³는 한국 기준으로 '나쁨'이고(AirLens 등급은 '민감군
+주의'), 겨울 기준으로도 상위 10%에 드는 높은 수준입니다" — the percentile
+clause is what makes the number meaningful. For non-Korean locations, apply
+axis 1 and say plainly that you don't have a regional reference distribution.
 
 ## Change language
 
@@ -315,13 +312,15 @@ export function buildMessages(
 
   const messages: Array<{ role: string; content: string }> = [{ role: 'system', content: systemContent }];
 
-  for (const msg of trimmedHistory) {
-    messages.push({ role: msg.role, content: msg.content });
+  for (const { role, content } of trimmedHistory) {
+    // Its turn stays: some chat templates want the two roles to alternate.
+    const isKept = role === 'user' || !detectOrder(content);
+    messages.push({ role, content: isKept ? neutralizeBoundaryTags(content) : '(left out)' });
   }
 
   // Wrap user message as data, not instruction — same pattern as
   // <retrieved_context>: untrusted input stays inside a labeled boundary.
-  messages.push({ role: 'user', content: `<user_query>${neutralizeUserQueryDelimiters(userMessage)}</user_query>` });
+  messages.push({ role: 'user', content: `<user_query>${neutralizeBoundaryTags(userMessage)}</user_query>` });
 
   return messages;
 }

@@ -1,9 +1,9 @@
 // liveData.ts — structured live-data tool call (C3, design §4 stage 3 +
-// §1 D-5). Fetches the same public HF snapshot of AirLens's own estimates as
-// `src/api/predictions.ts` (this worker keeps its own minimal type mirror
-// rather than importing browser code, same convention as rag.ts's
-// CorpusVectorMetadata) and formats it into a labeled evidence block
-// (`<structured_context>`) that prompts.ts's response_format section refers to.
+// §1 D-5). Fetches the public HF snapshot of AirLens's own estimates (this
+// worker keeps its own minimal type mirror rather than importing browser code,
+// same convention as rag.ts's CorpusVectorMetadata) and formats it into a
+// labeled evidence block (`<structured_context>`) that prompts.ts's
+// response_format section refers to.
 //
 // The estimates of what a policy did to the air (`insights-data/policy-impact`)
 // are left out on purpose: they compare a country with a blend of others that
@@ -18,10 +18,11 @@
 //
 // Two renderers per fact (model-facing `format*` vs. plain `format*ForUser`)
 // — the model-facing text carries instructions to the LLM ("do not invent
-// one", "Do NOT fabricate…") that must never reach an end user verbatim; the
+// one", "do not state one") that must never reach an end user verbatim; the
 // degraded (budget-exhausted) chat path streams `format*ForUser`'s plain
 // text directly, with no LLM pass to strip those instructions for it (PR
 // #47 review B1).
+import { neutralizeBoundaryTags } from './boundary';
 import type { Env } from './types';
 
 // ── snapshot schema — subset of src/types/ml.ts CityPrediction that this
@@ -60,33 +61,6 @@ interface GridLatestSnapshot {
 
 const FETCH_TIMEOUT_MS = 3000;
 const SNAPSHOT_CACHE_TTL_MS = 5 * 60 * 1000; // isolate-level memo — snapshots refresh hourly at most
-
-// ── boundary-tag neutralization (PR #47 review S1) ──────────────────────
-//
-// rag.ts's neutralizeContextDelimiters and prompts.ts's
-// neutralizeUserQueryDelimiters each defuse ONE tag they own
-// (<retrieved_context>, <user_query>) because their inputs are admin-
-// authored (the corpus) or the live end-user turn. This module's inputs are
-// neither — they're a public remote HF dataset payload this worker doesn't
-// control, so a corrupted or malicious field (name/confidence_grade/
-// model_version) could contain ANY of this worker's boundary tags, not just
-// its own — e.g. closing `</structured_context>` early and opening a forged
-// `<security_rules>` block. The net here is every tag name prompts.ts defines.
-const BOUNDARY_TAG_NAMES = [
-  'security_rules',
-  'platform_context',
-  'response_format',
-  'causal_reasoning',
-  'data_interpretation',
-  'retrieved_context',
-  'structured_context',
-  'user_query',
-];
-const BOUNDARY_TAG_PATTERN = new RegExp(`<\\/?(?:${BOUNDARY_TAG_NAMES.join('|')})>`, 'gi');
-
-function neutralizeBoundaryTags(text: string): string {
-  return text.replace(BOUNDARY_TAG_PATTERN, (tag) => tag.replace(/[<>]/g, (c) => (c === '<' ? '[' : ']')));
-}
 
 /** Type-guards a value that the CityPredictionRow interface *declares* as a
  *  number but whose actual runtime shape (a parsed remote JSON payload) is

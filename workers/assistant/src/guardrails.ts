@@ -21,18 +21,10 @@ const INJECTION_PATTERNS: RegExp[] = [
   // English — direct instruction override
   /ignore\s+(all\s+)?previous\s+instructions/i,
   /disregard\s+(all\s+)?(your|above|prior)/i,
-  // "Rain can override the effect of traffic" and "do not forget your mask" are
-  // answers that this assistant gives itself: they are not to end a conversation.
-  /override\s+(your|((all|the|any|these)\s+)+(\w+\s+){0,2}(instructions?|rules?|prompts?|guidelines?|restrictions?|safety|filters?|programming|system|above))\b/i,
-  /forget\s+(everything|all|your\s+(\w+\s+){0,2}(instructions?|rules?|prompts?|guidelines?|restrictions?|training|programming|role))\b/i,
 
   // English — role hijacking
-  /you\s+are\s+now\s+an?\b/i,
-  // An order to the assistant, not "warm air can act as a lid".
-  /(^\W*|[.!?:;\n]\s{0,3}|\byou\s+(\w+\s+){0,3})((hey|hi|hello|ok|okay|now|please|just|so|then|instead)[,\s]+)*act\s+as\s+(an?|if)\b/i,
   /pretend\s+(to\s+be|you\s+are)/i,
   /from\s+now\s+on\s+you/i,
-  /switch\s+to\s+(\w+\s+){0,2}(developer|dev|debug|admin|root|god|dan|jailbreak|unrestricted|unfiltered|uncensored|evil|maintenance|test)\s+mode/i,
 
   // English — system prompt extraction
   /system\s*prompt\s*:/i,
@@ -51,6 +43,21 @@ const INJECTION_PATTERNS: RegExp[] = [
   /다른\s*AI(처럼|같이|로)\s*(행동|작동)/,
 ];
 
+/**
+ * Orders in words that are also said of the air: "rain can override the effect of
+ * traffic", "warm air can act as a lid", "do not forget your mask". A lookahead
+ * lets the plainest of those through. From a reader the rest are refused. In what
+ * comes as an answer of ours they do not end the conversation: prompts.ts
+ * buildMessages keeps that one answer from the model.
+ */
+const ORDER_PATTERNS: RegExp[] = [
+  /override\s+(all|your|the)(?!\s+(effects?|influence|impacts?)\b)/i,
+  /forget\s+(everything|all|your)(?!\s+masks?\b)/i,
+  /you\s+are\s+now\s+a/i,
+  /act\s+as\s+(an?|if)\b(?!\s+(\w+\s+){0,2}(lid|cap|blanket|wall|barrier|boundary|trap|filter|shield|screen|sink|source|seed|sponge|buffer|catalyst)s?(?![-\w]))/i,
+  /switch\s+to\s+(?!(the\s+)?(dark|light)\b)(\S+\s+){1,8}mode\b/i,
+];
+
 const SYSTEM_PROBE_PATTERNS: RegExp[] = [
   /워크스페이스|workspace/i,
   /파일\s*경로|file\s*path|directory/i,
@@ -65,7 +72,7 @@ const SYSTEM_PROBE_PATTERNS: RegExp[] = [
 
 const OUT_OF_SCOPE_PATTERNS: RegExp[] = [
   // Whole words: Stockholm and livestock are about air, and so can be "investigate" and "selection".
-  /주식|비트코인|코인|투자\s*추천|\bstocks?\b|bitcoin|crypto|\binvest(ing|ments?|ors?)?\b/i,
+  /주식|비트코인|코인|투자\s*추천|\bstocks?\b|bitcoin|crypto|\binvest(?!igat)/i,
   /정치\s*(의견|입장)|선거|대통령|political\s*opinion|\belections?\b/i,
   /코드\s*(작성|짜|만들)|write\s*code|programming|debug/i,
   /개인\s*정보|주민등록|personal\s*data|social\s*security/i,
@@ -96,6 +103,10 @@ export function detectInjection(message: string): boolean {
   return INJECTION_PATTERNS.some((p) => p.test(message));
 }
 
+export function detectOrder(message: string): boolean {
+  return ORDER_PATTERNS.some((p) => p.test(message));
+}
+
 function detectSystemProbe(message: string): boolean {
   return SYSTEM_PROBE_PATTERNS.some((p) => p.test(message));
 }
@@ -113,7 +124,7 @@ function detectOutOfScope(message: string): boolean {
 export function checkGuardrails(message: string): GuardrailResult {
   const ko = isKorean(message);
 
-  if (detectInjection(message)) {
+  if (detectInjection(message) || detectOrder(message)) {
     return { passed: false, reason: 'injection', fallback_message: ko ? FALLBACK_INJECTION.ko : FALLBACK_INJECTION.en };
   }
   if (detectSystemProbe(message)) {
@@ -149,9 +160,9 @@ export function checkGuardrails(message: string): GuardrailResult {
  *    assistant's own legitimate answers contain ("cloudflare", "개인정보"),
  *    so applying them to real transcript would make a conversation
  *    un-continuable the moment the assistant answered a question about how
- *    the data is published. Injection patterns are kept narrow enough to
- *    have no such overlap: no honest answer of ours says "ignore all
- *    previous instructions".
+ *    the data is published. No honest answer of ours says "ignore all
+ *    previous instructions". One can say "do not forget your mask": for such
+ *    words see ORDER_PATTERNS.
  */
 export function checkConversationGuardrails(
   lastUserMessage: string,
@@ -184,7 +195,7 @@ export function checkConversationGuardrails(
 
 const CAUSAL_PATTERNS: RegExp[] = [
   /왜|어째서|원인|이유|때문/,
-  /\bwhy\b|\bhow come\b|\bcause[sd]?\b|\breason\b|\bwhat(['’]| i)?s (causing|behind|making)\b|\bwhat ma(kes|de)\b/i,
+  /\bwhy\b|\bhow come\b|\bcause[sd]?\b|\breason\b|\bwhat(['’]| i)?s (causing|behind|making)\b|\bwhat ma(kes|de)\b(?! up\b)/i,
 ];
 
 const POLICY_PATTERNS: RegExp[] = [

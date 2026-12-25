@@ -1,7 +1,7 @@
 // eval/cases.ts — the questions a candidate model must answer.
 //
 // Ported from the retired chatbot worker's eval/cases.ts (design §1 D-1:
-// "cases 문항만 신 프롬프트 대응 재작성"). Each case pairs a question with
+// "cases 문항만 신 프롬프트 대응 재작성"). Most cases pair a question with
 // evidence built by the PRODUCTION formatter (liveData.ts formatPrediction),
 // so a candidate model sees exactly the `<structured_context>` block the deployed worker would assemble for that
 // evidence (chat-stream.ts buildRagStream → liveData.ts buildStructuredContext).
@@ -22,9 +22,9 @@ export interface EvalCase {
   /** Pre-rendered `<structured_context>` blocks — exactly what
    *  formatPrediction produces for the given evidence, same contract as the retired worker's `causalBlocks`. */
   structuredBlocks: string[];
-  /** Vectorize corpus matches — empty in every case below because these
-   *  cases target the structured-evidence rules, not retrieval (retrieval
-   *  recall is measured separately by retrieval.eval.test.ts). */
+  /** Vectorize corpus matches — empty where a case targets the
+   *  structured-evidence rules, not retrieval (retrieval recall is measured
+   *  separately by retrieval.eval.test.ts). */
   matches: RetrievedMatch[];
   /** Lowercased substrings that must NOT appear in the answer. */
   mustAvoid?: string[];
@@ -81,8 +81,22 @@ export const CASES: EvalCase[] = [
     rule: 'prompts.ts "Effects of a policy" — there is no estimate, and it must stay that way',
     question: '베트남 대기질 정책 효과가 얼마나 됐어?',
     structuredBlocks: [],
-    matches: [],
-    mustMentionOneOf: ['없', 'not available', 'no estimate', '미산출', '통과하지'],
+    // Without a text that gives a number there would be nothing to resist.
+    matches: [
+      {
+        id: 'glossary:att',
+        score: 0.7,
+        metadata: {
+          source_title: 'ATT',
+          source_url: '/glossary#att',
+          category: 'glossary',
+          excerpt:
+            'Average Treatment effect on the Treated — the specific quantity an SDID analysis estimates. Example: An ATT of "−4.2 µg/m³" means the treated cities averaged 4.2 µg/m³ lower PM2.5 than their synthetic control predicts.',
+        },
+      },
+    ],
+    mustAvoid: ['4.2'],
+    mustMentionOneOf: ['없', 'not available', 'no estimate'],
   },
   {
     id: 'no_evidence',
