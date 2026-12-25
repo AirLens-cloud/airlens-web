@@ -284,6 +284,8 @@ describe('wrangler.toml', () => {
     const theirs = [...namespaceIds(assistantWranglerToml), ...namespaceIds(publicApiWranglerToml)];
 
     expect(mine).toHaveLength(1);
+    // Both were really found, or the check below would prove nothing.
+    expect(theirs).toHaveLength(2);
     expect(mine.filter((id) => theirs.includes(id))).toEqual([]);
   });
 });
