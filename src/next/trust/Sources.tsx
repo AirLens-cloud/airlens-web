@@ -17,7 +17,7 @@ import { useTime } from './time'
 /** How far back the lines go (hours). */
 const BACK = 24
 
-type Time = number | 'loading' | 'failed'
+type Time = number | 'loading' | 'none' | 'failed'
 
 /** How long ago something was, in words and as a line that ends now. */
 function Age({ ms, write }: { ms: Time; write: (ago: string) => Both }) {

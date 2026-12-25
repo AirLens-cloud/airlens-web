@@ -148,6 +148,10 @@ it('draws no line for a time that is still on its way, that is not to be had or 
     ['Could not be loaded', null],
     ['end in 2025, for South Korea in 2024', null],
   ])
+  cleanup()
+  vi.mocked(useReadings).mockReturnValue('none')
+  render(<Sources />)
+  expect(ages()[4].slice(1)).toEqual(['None for now', null])
 })
 
 it('asks for what only this table needs once the reader comes near', () => {

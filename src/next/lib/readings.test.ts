@@ -76,12 +76,21 @@ describe('fetchReadings', () => {
     ['comes with an error', () => file([row()], 503)],
     ['is not what it was', () => publish(() => new Response('<!doctype html>'))],
     ['has no rows', () => file(undefined)],
-    ['has no reading in it', () => file([row({ observed_pm25: null })])],
   ])('says so when the file %s', async (_what, set) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     set()
     expect(await fetchReadings()).toBe('failed')
     expect(warn).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['from any station', [row({ observed_pm25: null }), row({ observed_pm25: undefined })]],
+    ['because it has no stations', []],
+  ])('does not take it for a failure when the file has no reading %s', async (_why, rows) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    file(rows)
+    expect(await fetchReadings()).toBe('none')
+    expect(warn).not.toHaveBeenCalled()
   })
 })
 

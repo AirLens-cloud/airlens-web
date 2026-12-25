@@ -344,6 +344,9 @@ describe('Scale', () => {
     const busan = { lat: 35.18, lon: 129.08, observed_pm25: 20, input_updated_at: '2026-12-23T21:00Z' }
     await open({ readings: () => Response.json({ predictions: [busan] }) })
     expect(rows()[2]).toEqual(['Stations Within 20 km', 'None that we can show yet'])
+    cleanup()
+    await open({ readings: () => Response.json({ predictions: [] }) })
+    expect(rows()[2]).toEqual(['Stations None for now', ''])
   })
 
   it('does without ranges', async () => {

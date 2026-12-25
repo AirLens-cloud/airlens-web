@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetBlogFeedCache } from '../../api/blog'
 import { SEOUL_DEFAULT } from '../../lib/location/resolveLocation'
@@ -130,6 +130,16 @@ describe('Where the number comes from', () => {
     clearResourceCache()
     open({ readings: NEVER })
     expect(screen.getByText(/Loading their readings…$/)).toBeDefined()
+  })
+
+  it('says so when no station anywhere has sent a reading', async () => {
+    open({ readings: () => Response.json({ predictions: [] }) })
+    await screen.findByText(/For now we have no reading from any of them, so this part stays empty\.$/)
+    expect(holes()).toEqual([])
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(texts(source('땅 위의 관측 지점'))[0]).toBe(
+      '서 있는 자리의 공기를 직접 잽니다. 지금은 들어오는 관측값이 없어 이 칸을 비워 둡니다.',
+    )
   })
 
   it('writes the value of the analysis on one square, once there is one', () => {
