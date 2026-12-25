@@ -197,7 +197,8 @@ const FEEDS: FeedDef[] = [
     cadence: '6h', // lib/today/forecastSource.ts header comment: cron refreshes this every 6h.
     freshnessSlaH: 12, // 2x cadence — same margin useDataHealth's pollStaleFactor applies.
     async probe() {
-      // Not `fetchForecast`: its shared copy would answer for a feed that is down.
+      // Not `fetchForecast`: its five-minute copy would answer without asking. The copy
+      // bundled with the site still counts as an answer here, with its own age.
       const payload = await loadForecast()
       return {
         lastSuccess: payload.generated_at ?? null,

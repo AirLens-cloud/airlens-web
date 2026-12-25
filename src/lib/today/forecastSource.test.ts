@@ -3,7 +3,7 @@
 // exists to catch: an evening visitor shown the midnight value as the current
 // one (Tokyo, 2026-12-23: 84 shown while the current hour said 116).
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { fetchForecast, fromCurrentHour } from './forecastSource'
+import { fetchForecast, fromCurrentHour, loadForecast } from './forecastSource'
 import { clearResourceCache } from '../resourceCache'
 import type { ForecastPayload } from '../../types/forecast'
 
@@ -68,6 +68,8 @@ describe('fetchForecast', () => {
     new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
   const answer: (url: string) => Promise<Response> = async () => json(DAY)
   const isLive = (url: string) => url.includes('aq-data/forecast.json')
+  const unreadable = { ...DAY, cities: [null] }
+  const bundled = { ...DAY, generated_at: '2026-12-21T06:10:00Z' }
 
   function openAt(now: string, download = vi.fn(answer)) {
     vi.useFakeTimers({ now: Date.parse(now), toFake: ['Date'] })
@@ -132,7 +134,6 @@ describe('fetchForecast', () => {
 
   it('does not keep the bundled copy: the next reader tries the live feed again', async () => {
     // Arrange: the live feed drops the first request
-    const bundled = { ...DAY, generated_at: '2026-12-21T06:10:00Z' }
     let dropped = false
     openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => {
       if (!isLive(url)) return json(bundled)
@@ -147,13 +148,23 @@ describe('fetchForecast', () => {
     expect(second?.generated_at).toBe(DAY.generated_at)
   })
 
-  it('takes the bundled copy when the live feed cannot be read', async () => {
+  it('does not keep a live feed that cannot be read: the next reader gets it repaired', async () => {
     // Arrange
-    openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) =>
-      json(isLive(url) ? { ...DAY, cities: [null] } : DAY)))
+    const live = vi.fn().mockReturnValueOnce(unreadable).mockReturnValue(DAY)
+    openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => json(isLive(url) ? live() : bundled)))
     // Act
-    const result = await fetchForecast()
+    const [first, second] = [await fetchForecast(), await fetchForecast()]
     // Assert
-    expect(result?.cities.map((c) => c.name)).toEqual(['Tokyo'])
+    expect(first?.generated_at).toBe(bundled.generated_at)
+    expect(second?.generated_at).toBe(DAY.generated_at)
+  })
+
+  it('does not hand a live feed that cannot be read to the data sources page', async () => {
+    // Arrange
+    openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => json(isLive(url) ? unreadable : bundled)))
+    // Act
+    const polled = await loadForecast()
+    // Assert
+    expect(polled.generated_at).toBe(bundled.generated_at)
   })
 })

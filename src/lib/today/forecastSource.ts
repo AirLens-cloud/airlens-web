@@ -42,7 +42,7 @@ export function fromCurrentHour(payload: ForecastPayload, nowMs: number): Foreca
 }
 
 /**
- * Downloads the first of the sources with a non-empty `cities` array, as it was
+ * Downloads the first of the sources whose `cities` can be read, as it was
  * published. Throws when there is none.
  */
 export async function loadForecast(sources = FORECAST_SOURCES): Promise<ForecastPayload> {
@@ -58,7 +58,10 @@ export async function loadForecast(sources = FORECAST_SOURCES): Promise<Forecast
       const contentType = res.headers?.get('content-type') ?? ''
       if (contentType.includes('text/html')) continue
       const json = (await res.json()) as ForecastPayload
-      if (json?.cities?.length) return json
+      if (!json?.cities?.length) continue
+      // Throws on cities that no reader could use: such a feed must not be kept.
+      fromCurrentHour(json, Date.now())
+      return json
     } catch {
       continue
     }
