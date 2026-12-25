@@ -6,7 +6,7 @@ import { logger } from '../../lib/logger'
 
 /**
  * Made, and explained line by line, by `scripts/etl/pack_timeline.py` of airlens-data. The
- * current site reads a file six times this size, which can be a run behind the map.
+ * former screens read a file six times this size, which can be a run behind the map.
  */
 const SOURCES = [
   ANALYSIS_URL,

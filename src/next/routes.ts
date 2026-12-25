@@ -1,9 +1,8 @@
 /**
- * Addresses of the redesigned screens.
+ * Addresses of the screens. None of them writes one by hand: every link goes through `href()`.
  *
- * The screens are built at `/next/…` while the current site keeps every plain
- * address. When the two switch places the same table answers the plain ones,
- * so no screen writes an address by hand: every link goes through `href()`.
+ * They were built at `/next/…`, next to the former site. public/_redirects leads on from there,
+ * and where it does not (`npm run dev`) this table still answers those addresses as well.
  */
 import { LEGACY_REDIRECTS } from '../app/redirects'
 import { matchRoute, type Route } from '../app/router'
@@ -107,7 +106,7 @@ const SCREENS: Route<Place>[] = [
   ),
 ]
 
-/** Pages of the current site that became a part of another screen, and two addresses that never
+/** Pages of the former site that became a part of another screen, and two addresses that never
     were: visitors have looked for the documents there. */
 const FOLDED = [
   { from: '/data-sources', to: '/trust#sources' },
@@ -129,7 +128,7 @@ export function href(to: string, from: string = window.location.pathname): strin
 
 type Address = Pick<Location, 'pathname' | 'search' | 'hash'>
 
-/** The page the current site shows for this address. */
+/** The page that the former site had at this address. */
 export function currentSiteHref({ pathname, search, hash }: Address): string {
   return (pathname.replace(PREVIEW, '') || '/') + search + hash
 }

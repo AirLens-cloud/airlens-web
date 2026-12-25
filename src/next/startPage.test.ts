@@ -193,7 +193,7 @@ describe('what is written for robots', () => {
 })
 
 describe('src/next', () => {
-  it('borrows data and helpers from the current site, never its screens or styles', () => {
+  it('borrows data and helpers from the former site, never its screens or styles', () => {
     const borrowed = filesIn('src/next')
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
       .flatMap((file) =>

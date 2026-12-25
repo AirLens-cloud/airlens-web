@@ -543,7 +543,7 @@ export function plainOf(place: Exclude<Place, { kind: 'moved' }>, asked: Asked):
     title,
     about,
     gone,
-    // Under /next it is a preview: the pages of the current site are the ones to list.
+    // Under /next they were only built: the plain addresses are the ones to list.
     listed: !gone && !unlisted && !/^\/next(?=\/|$)/.test(from),
     isArticle: name === 'story' && !gone,
     url,
