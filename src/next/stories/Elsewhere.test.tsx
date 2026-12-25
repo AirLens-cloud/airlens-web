@@ -73,7 +73,7 @@ it('asks for them only when the reader is near', () => {
 it('shows those about air first, and says how they were picked', () => {
   open()
   expect(pressed()).toEqual(['About air 20'])
-  expect(said()).toBe('20 of the 40 headlines since December 8, sorted by words in their titles and summaries.')
+  expect(said()).toBe('20 of the 40 headlines since December 8, grouped by words in their titles and summaries.')
   expect(titles()).toEqual(Array.from({ length: 12 }, (_, i) => `Story ${2 * i}`))
   expect(links()[1].href).toBe('https://news.example/2')
   expect(links()[1].lang).toBe('en')

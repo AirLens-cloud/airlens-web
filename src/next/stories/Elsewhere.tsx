@@ -109,7 +109,7 @@ function Headlines() {
         {picked === 'all'
           ? t(`${all} headlines since ${since}.`, `${since}부터 나온 기사 ${all}건입니다.`)
           : t(
-              `${count} of the ${all} headlines since ${since}, sorted by words in their titles and summaries.`,
+              `${count} of the ${all} headlines since ${since}, grouped by words in their titles and summaries.`,
               `${since}부터 나온 기사 ${all}건 가운데 ${count}건입니다. 제목과 요약에 든 낱말로 나눴습니다.`,
             )}
       </p>
