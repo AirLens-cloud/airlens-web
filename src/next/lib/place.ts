@@ -31,6 +31,25 @@ export function countryNames(code: string): string[] {
   return /^[A-Z]{2}$/.test(code) ? REGIONS.map((names) => names.of(code) ?? code) : []
 }
 
+/** What people also call a country, where a browser does not. */
+const ALSO: Partial<Record<string, string[]>> = {
+  AE: ['UAE'],
+  CD: ['DR Congo', '콩고민주공화국'],
+  CI: ['Ivory Coast'],
+  CZ: ['Czech Republic'],
+  GB: ['Britain', 'England'],
+  KR: ['Korea'],
+  MM: ['Burma'],
+  NL: ['Holland'],
+  SZ: ['Swaziland'],
+  TR: ['Turkey', '터키'],
+  US: ['USA', 'America'],
+  ZA: ['남아공'],
+}
+
+/** All that a reader may look for it by. */
+export const wordsFor = (code: string) => [...countryNames(code), ...(ALSO[code] ?? [])]
+
 /** The words of a text, with a space around each. */
 const wordsOf = (text: string) => ` ${text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
 

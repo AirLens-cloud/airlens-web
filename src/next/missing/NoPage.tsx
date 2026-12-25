@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { filterCities } from '../../lib/cityCatalog'
-import { known, leading, MODEL_NAMES, OLD, writeValue, type Model } from '../lib/air'
+import { known, leading, MODEL_NAMES, writeValue, type Model } from '../lib/air'
 import { useT, type Both } from '../lib/lang'
 import { useMotion } from '../lib/motion'
 import { particle } from '../lib/place'
@@ -9,7 +9,7 @@ import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Sky from '../scene/Sky'
 import { shownOf, useOwn } from '../stories/useHere'
-import { guess, PAGES, PLACES, readable, type Way } from './guess'
+import { guess, MENU, PAGES, PLACES, readable, type Way } from './guess'
 import { Steam } from './steam'
 import './missing.css'
 
@@ -19,8 +19,6 @@ const KINDS: Record<Way['kind'], Both> = {
   country: ['Country, year by year', '나라, 해마다'],
   page: ['Page', '화면'],
 }
-
-const MENU = PAGES.slice(0, 7)
 
 /** Every one with the names that `filterCities` looks at. */
 const ALL = [...PAGES, ...PLACES].map((way) => ({
@@ -34,12 +32,15 @@ const COVERED: Both = [
   'Where we have nothing to show, we cover the sky. ',
   '보여 드릴 것이 없으면 하늘을 덮어 둡니다. ',
 ]
-const behind = ([en, ko]: Both, value: string, model: Model): Both => [
-  `Wipe it to see ${en} at ${value} µg/m³ of PM2.5, by the latest ${MODEL_NAMES[model][0].toLowerCase()}. `,
-  `닦으면 최근 ${MODEL_NAMES[model][1]}의 초미세먼지 ${value} µg/m³로 그린 ${ko}${particle(ko, '이', '가')} 보입니다. `,
+const behind = ([en, ko]: Both, value: string, model: Model, isOld: boolean): Both => [
+  `Wipe it to see ${en} at ${value} µg/m³ of PM2.5, ` +
+    `by ${isOld ? 'an old' : 'the latest'} ${MODEL_NAMES[model][0].toLowerCase()}. `,
+  `닦으면 ${isOld ? '오래된' : '최근'} ${MODEL_NAMES[model][1]}의 초미세먼지 ${value} µg/m³로 ` +
+    `그린 ${ko}${particle(ko, '이', '가')} 보입니다. `,
 ]
 /** The most that it comes to, with what `Credit` says. Nothing moves when the value comes. */
-const [LONG_EN, LONG_KO] = behind(['Seoul', '부에노스아이레스'], '188', 'analysis')
+const [LONG_EN] = behind(['Seoul', ''], '188', 'analysis', false)
+const [, LONG_KO] = behind(['', '부에노스아이레스'], '188', 'analysis', true)
 const LONGEST: Both = [
   `${COVERED[0]}${LONG_EN}Jongmyo and Bukhansan, Seoul. Video from Pexels.`,
   `${COVERED[1]}${LONG_KO}AI로 만든 장면이며 실제 장소가 아닙니다.`,
@@ -89,12 +90,13 @@ export default function NoPage() {
   const text = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const [steam] = useState(() => new Steam())
-  const isWiped = useMotion((s) => s.moving.length > 0)
+  const canWipe = useMotion((s) => s.moving.length > 0)
 
   const own = useOwn()
   const picture = usePicture(own?.name[0])
   const shown = shownOf(own)
   const model = own && leading(own.said)
+  const isOld = !!(model && known(own.said[model])?.stale)
 
   useLayoutEffect(() => {
     const parts = [section, text, panel].map(({ current }) => current!)
@@ -140,7 +142,7 @@ export default function NoPage() {
         pane={steam}
         text={text}
         label={
-          shown && isWiped
+          shown && canWipe
             ? t(
                 'A covered sky, wiped clear in the middle. 404 stands behind the hills.',
                 '덮인 하늘의 가운데가 닦여 있고, 산 뒤에 404가 서 있습니다.',
@@ -157,10 +159,9 @@ export default function NoPage() {
         <p className="nx-ask-side nx-steady" data-longest={t(...LONGEST)}>
           <span>
             {t(...COVERED)}
-            {shown && model && isWiped && (
+            {shown && model && canWipe && (
               <>
-                {t(...behind(shown.name, writeValue(shown.pm25), model))}
-                {known(own.said[model])?.stale && <>{t(...OLD)} </>}
+                {t(...behind(shown.name, writeValue(shown.pm25), model, isOld))}
                 <Credit picture={picture} />
               </>
             )}

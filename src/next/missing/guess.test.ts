@@ -5,7 +5,7 @@ import { lostLinks } from '../about/leads'
 import { RECORD } from '../countries/record'
 import { dayOf } from '../lib/askedCity'
 import { SCREEN_PATHS } from '../routes'
-import { apart, guess, PAGES, PLACES, readable } from './guess'
+import { apart, guess, MENU, PAGES, PLACES, readable } from './guess'
 
 /** Where the address may have been meant to go. */
 const meant = (path: string) => {
@@ -24,6 +24,7 @@ describe('where an address may have been meant to go', () => {
     ['/methodolgy', '/methodology'],
     ['/trsut', '/trust'],
     ['/glosary', '/glossary'],
+    ['/flossary', '/glossary'],
     ['/metodolgy', '/methodology'],
     ['/soeul.html', city('Seoul')],
     // Other names for what we have.
@@ -53,10 +54,16 @@ describe('where an address may have been meant to go', () => {
     ['/papua-new-guinea', '/country/PG'],
     ['/guinea-bissau', '/country/GW'],
     ['/south-korea', '/country/KR'],
-    // The codes of countries, but only by themselves.
-    ['/kr', '/country/KR'],
+    // What people call a country, whatever a browser does.
     ['/usa', '/country/US'],
     ['/england', '/country/GB'],
+    ['/turkey', '/country/TR'],
+    // The codes of countries, but only by themselves: next to a name they are words or languages.
+    ['/kr', '/country/KR'],
+    ['/about/us', '/about'],
+    ['/de/today', '/today'],
+    ['/ja/tokyo', city('Tokyo')],
+    ['/%EC%98%A4%EB%8A%98/%EC%84%9C%EC%9A%B8', city('Seoul')],
     // As people write them in other scripts, and with accents or without.
     ['/%EC%84%9C%EC%9A%B8', city('Seoul')],
     ['/%EB%8C%80%ED%95%9C%EB%AF%BC%EA%B5%AD', '/country/KR'],
@@ -67,6 +74,7 @@ describe('where an address may have been meant to go', () => {
 
   it.each([
     '/xyz', '/test', '/task', '/search', '/en', '/pricing', '/2026/12/25/some-title', '/%E0%A4%A',
+    '/logo', '/some', '/no/such/thing', '/is/there', '/northern-ireland', '/new-mexico',
     '/', '',
   ])('makes nothing up for "%s"', (path) => expect(guess(path)).toBeNull())
 
@@ -89,7 +97,8 @@ describe('where an address may have been meant to go', () => {
 describe('the places and pages to choose from', () => {
   it('are all there is: the screens of the menu first', () => {
     const { today, map, countries, stories, trust, methods, about } = SCREEN_PATHS
-    expect(PAGES.slice(0, 7).map(({ to }) => to)).toEqual([
+    expect(PAGES.slice(0, MENU.length)).toEqual(MENU)
+    expect(MENU.map(({ to }) => to)).toEqual([
       today, map, countries, stories, trust, methods, about,
     ])
     expect(PLACES).toHaveLength(Object.keys(CITY_ALIASES).length + RECORD.countries.length)
@@ -136,6 +145,8 @@ describe('an address to read', () => {
     // What would look like something else, or like nothing, stays in its code.
     ['/a%20b%2Fc%3F', '/a%20b%2Fc%3F'],
     ['/%E2%80%AEcod.exe', '/%E2%80%AEcod.exe'],
+    // Letters, by Unicode, that nobody sees.
+    ['/a%E3%85%A4b%EF%BE%A0c%EF%B8%8F', '/a%E3%85%A4b%EF%BE%A0c%EF%B8%8F'],
     ['/100%25', '/100%25'],
     ['/%EC%84%9C%20%EC%9A%B8', '/서%20울'],
     // Cut in half a letter, or no code at all.

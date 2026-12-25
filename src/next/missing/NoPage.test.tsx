@@ -136,11 +136,13 @@ describe('the sky', () => {
 
   it('names the place and the model that it is drawn from, and says when the value is old', () => {
     be(TOKYO, { analysis: 'failed', forecast: estimate(8.25, { stale: true }) })
-    open('/x', 'ko')
+    open('/x')
+    expect(said('.nx-ask-side')).toContain('Wipe it to see Tokyo at 8.3 µg/m³ of PM2.5, by an old city forecast.')
+    act(() => useLang.setState({ lang: 'ko' }))
     expect(sky).toMatchObject({ picture: 'tokyo', pm25: 8.25 })
     expect(sky.label).toBe('덮인 하늘의 가운데가 닦여 있고, 산 뒤에 404가 서 있습니다.')
     expect(said('.nx-ask-side')).toMatch(
-      /^보여 드릴 것이 없으면 하늘을 덮어 둡니다\. 닦으면 최근 도시 예보의 초미세먼지 8\.3 µg\/m³로 그린 도쿄가 보입니다\. 오래된 값입니다\. 지금 공기와 다를 수 있습니다\. /,
+      /^보여 드릴 것이 없으면 하늘을 덮어 둡니다\. 닦으면 오래된 도시 예보의 초미세먼지 8\.3 µg\/m³로 그린 도쿄가 보입니다\. /,
     )
   })
 
@@ -165,15 +167,18 @@ describe('the sky', () => {
     )
     act(() => useLang.setState({ lang: 'ko' }))
     expect(room()).toBe(
-      '보여 드릴 것이 없으면 하늘을 덮어 둡니다. 닦으면 최근 모델 분석의 초미세먼지 188 µg/m³로 그린 부에노스아이레스가 보입니다. AI로 만든 장면이며 실제 장소가 아닙니다.',
+      '보여 드릴 것이 없으면 하늘을 덮어 둡니다. 닦으면 오래된 모델 분석의 초미세먼지 188 µg/m³로 그린 부에노스아이레스가 보입니다. AI로 만든 장면이며 실제 장소가 아닙니다.',
     )
     cleanup()
     for (const lang of ['en', 'ko'] as const) {
       for (const place of [SEOUL, TOKYO]) {
-        be(place)
-        open('/x', lang)
-        expect(said('.nx-ask-side').length).toBeLessThanOrEqual(room().length)
-        cleanup()
+        for (const stale of [false, true]) {
+          be(place, { analysis: estimate(22, { stale }) })
+          open('/x', lang)
+          expect(said('.nx-ask-side')).toContain('22')
+          expect(said('.nx-ask-side').length).toBeLessThanOrEqual(room().length)
+          cleanup()
+        }
       }
     }
   })
@@ -230,12 +235,15 @@ describe('wiping', () => {
     expect(watched).toEqual([])
   })
 
-  it('leaves one finger that goes down, and two, to the browser', () => {
+  it('leaves one finger that goes down, and two, to the browser, and marks no text', () => {
     open()
     // From the disk: Vitest leaves nothing of a sheet that a module imports.
     const sheet = document.head.appendChild(document.createElement('style'))
     sheet.textContent = readFileSync('src/next/missing/missing.css', 'utf8')
     expect(getComputedStyle(window_()).touchAction).toBe('pan-y pinch-zoom')
+    expect(getComputedStyle(part('.nx-sky')).userSelect).toBe('none')
+    // The address can still be copied.
+    expect(getComputedStyle(part('code')).userSelect).not.toBe('none')
     sheet.remove()
   })
 })

@@ -6,6 +6,7 @@ import {
   countryAt,
   countryName,
   countryNames,
+  wordsFor,
   fullCountryName,
   fullName,
   isNamed,
@@ -73,6 +74,8 @@ it.each([
   ['US', 'What it does to us'],
   ['NE', 'Nigeria: Heavy rains'],
   ['', 'Tanzania: Heavy rains'],
+  // A name that a reader may type does not tell a country in the news.
+  ['US', 'Latin America: Heavy rains'],
   ['IN', '인도네시아, 산불 연기에 덮이다'],
 ])('does not find "%s" in "%s"', (code, text) => {
   expect(isNamed(code, text)).toBe(false)
@@ -84,6 +87,13 @@ it('knows a country by its short and its long name, in both languages', () => {
   // A forecast with a broken code must not take the screen down.
   expect(countryNames('')).toEqual([])
   expect(countryName('')).toEqual(['', ''])
+})
+
+it('knows what else people call it', () => {
+  expect(wordsFor('US')).toEqual(['US', 'United States', '미국', '미국', 'USA', 'America'])
+  expect(wordsFor('TR')).toEqual(expect.arrayContaining(['Türkiye', 'Turkey', '터키']))
+  expect(wordsFor('JP')).toEqual(countryNames('JP'))
+  expect(wordsFor('')).toEqual([])
 })
 
 it('writes a country in full where it stands for itself', () => {

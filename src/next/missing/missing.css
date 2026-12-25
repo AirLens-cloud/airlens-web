@@ -11,6 +11,8 @@
 
 .nx-missing > .nx-sky {
   --horizon: calc(100cqh * 0.6);
+  -webkit-user-select: none;
+  user-select: none; /* or wiping with the button down would mark the text */
 }
 
 .nx-missing .nx-ask {

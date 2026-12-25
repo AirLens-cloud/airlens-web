@@ -83,6 +83,13 @@ describe('fetchReadings', () => {
     expect(warn).toHaveBeenCalledOnce()
   })
 
+  it('says so when there are readings, and not one that it can read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    file([row({ input_updated_at: undefined }), row({ observed_pm25: null })])
+    expect(await fetchReadings()).toBe('failed')
+    expect(warn).toHaveBeenCalledOnce()
+  })
+
   it.each([
     ['from any station', [row({ observed_pm25: null }), row({ observed_pm25: undefined })]],
     ['because it has no stations', []],

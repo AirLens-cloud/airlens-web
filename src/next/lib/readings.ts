@@ -56,7 +56,11 @@ export async function fetchReadings(): Promise<Readings | 'none' | 'failed'> {
         hours.set(hourMs, [...(hours.get(hourMs) ?? []), { lat, lon, pm25 }])
       }
     }
-    if (hours.size === 0) return 'none'
+    if (hours.size === 0) {
+      const isEmpty = predictions.every(({ observed_pm25: pm25 }) => pm25 == null)
+      if (!isEmpty) throw new Error('none of the readings can be read')
+      return 'none'
+    }
     // The hour of most of them. A few can be minutes ahead of all the others, and
     // one that has fallen silent keeps its last value in the file.
     const [[hourMs, stations]] = [...hours].sort(([, a], [, b]) => b.length - a.length)
