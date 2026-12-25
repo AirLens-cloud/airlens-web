@@ -81,6 +81,11 @@ it('shows those about air first, and says how they were picked', () => {
   expect([newsroom.textContent, newsroom.lang]).toEqual(['Mongabay', 'en'])
 })
 
+it('is said to be in Korean where it is', () => {
+  open([{ ...headline(0), title: '산을 덮은 연기' }])
+  expect(links()[0].lang).toBe('ko')
+})
+
 it('has the others by what the feed takes them for', () => {
   open()
   expect([...kinds()].map((one) => one.textContent)).toEqual([

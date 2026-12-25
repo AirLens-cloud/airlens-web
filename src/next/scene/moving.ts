@@ -11,6 +11,8 @@ import type { Frame } from './word'
 
 export interface Moving {
   play(playing: boolean): void
+  /** Whether there is anything of the film to see. It is not loaded before there is. */
+  film(seen: boolean): void
   /** There is something new to draw. */
   kick(): void
   destroy(): void
@@ -58,13 +60,14 @@ export function startMoving(
   let fits = false
   let playing = false
   let onScreen = true
+  let filming = true
   let time = 0
   let scale = 1
   let frame: Frame = [0, 0, 1, 1]
   let film: Film | null = null
 
   /** Without a word it would go on where nobody sees it. */
-  const playFilm = () => film?.play(playing && onScreen && !document.hidden)
+  const playFilm = () => film?.play(filming && playing && onScreen && !document.hidden)
 
   function fit() {
     const place = host.getBoundingClientRect()
@@ -84,7 +87,7 @@ export function startMoving(
       fits = true
       if (playing) {
         time += dt
-        if (!film && canFilm()) {
+        if (!film && filming && canFilm()) {
           film = openFilm(src, () => loop.kick())
           playFilm()
         }
@@ -149,6 +152,11 @@ export function startMoving(
   return {
     play(next) {
       playing = next
+      playFilm()
+      loop.kick()
+    },
+    film(seen) {
+      filming = seen
       playFilm()
       loop.kick()
     },

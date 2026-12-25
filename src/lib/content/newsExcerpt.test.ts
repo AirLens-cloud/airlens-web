@@ -9,8 +9,17 @@ describe('newsExcerpt', () => {
     )
   })
 
+  it('ends at the last whole word', () => {
+    const full = 'named after the local dialect of Marathi.'
+    expect(newsExcerpt('named after the local dia', null, full)).toBe('named after the local…')
+    expect(newsExcerpt('named after the local', null, full)).toBe('named after the local…')
+    // There is no other word before it.
+    expect(newsExcerpt('nam', null, full)).toBe('nam…')
+  })
+
   it('leaves a complete text alone', () => {
     expect(newsExcerpt('A whole sentence.', null, 'A whole sentence.')).toBe('A whole sentence.')
+    expect(newsExcerpt('And then…', null, 'And then…')).toBe('And then…')
   })
 
   it('falls back from English to Korean to the full text, and to null', () => {

@@ -23,7 +23,7 @@
   --nx-mist: 245 248 248; /* the same under dark text, where the scene is bright */
   --nx-smoky: #cfc6bb; /* the sky of the smoke, until its picture is there */
   --nx-wall: #b8bdbc; /* behind a story that is read in the room */
-  --nx-ember: #ffdeb8; /* the light that comes through it */
+  --nx-ember: #ffe3c2; /* the light that comes through it */
   --nx-soot: 20 17 14; /* the ground below it, and under text there */
   --nx-on-shade: #ffffff;
   --nx-bar: rgb(255 255 255 / 0.54);

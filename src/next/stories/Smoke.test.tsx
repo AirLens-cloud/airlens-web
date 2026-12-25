@@ -404,4 +404,16 @@ describe('The film of the smoke', () => {
     turnTo(false)
     expect([play, pause].flatMap(({ mock }) => mock.calls)).toEqual([])
   })
+
+  it('hears nothing more once the graphics have failed', async () => {
+    fakeGraphics()
+    render(<Stage />)
+    await pass(1)
+    act(() => void canvas()!.dispatchEvent(new Event('webglcontextlost')))
+    play.mockClear()
+    pause.mockClear()
+    act(() => useMotion.setState({ paused: true }))
+    act(() => useMotion.setState({ paused: false }))
+    expect([play, pause].flatMap(({ mock }) => mock.calls)).toEqual([])
+  })
 })

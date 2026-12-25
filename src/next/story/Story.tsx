@@ -19,7 +19,8 @@ import './story.css'
 /** A link in a story: out to the web, or to a page of ours. */
 function Lead({ name, to }: LinkProps) {
   if (isWeb(to)) return <a href={to}>{name}</a>
-  return /^\/(?!\/)/.test(to) ? <a href={href(to)}>{name}</a> : name
+  // A browser reads a backslash as a slash, and two of them lead to another site.
+  return /^\/(?![/\\])/.test(to) ? <a href={href(to)}>{name}</a> : name
 }
 
 /** Words with a hyphen stay whole on a line, unless a small phone has no room for them. */

@@ -60,6 +60,27 @@ it('can be paused from the header for as long as it is there', () => {
   expect(useMotion.getState().moving).toEqual([])
 })
 
+it('is lit all over, and the light changes slowly unless it is paused', () => {
+  const lights = () => [...document.querySelectorAll<HTMLElement>('.nx-room-light')]
+  const { rerender } = open()
+  expect(lights()).toEqual([])
+  const lit = (warmth: number) => (
+    <Room outside={null} sill="" warmth={warmth}>
+      <p>A story</p>
+    </Room>
+  )
+  rerender(lit(0))
+  expect(lights().map(({ style }) => style.opacity)).toEqual(['0', '0'])
+  rerender(lit(0.7))
+  expect(lights().map(({ style }) => style.opacity)).toEqual(['0.7', '0.7'])
+  // One is over the window and the wall, and the other over the desk. The text is in neither.
+  expect(find('.nx-room-back').contains(lights()[0])).toBe(true)
+  expect(find('.nx-room-desk').contains(lights()[1])).toBe(true)
+  expect(lights().map(({ dataset }) => dataset.still)).toEqual([undefined, undefined])
+  act(() => useMotion.getState().setPaused(true))
+  expect(lights().map(({ dataset }) => dataset.still)).toEqual(['true', 'true'])
+})
+
 it('stands still for a reader who asks for less motion', () => {
   still = true
   open()

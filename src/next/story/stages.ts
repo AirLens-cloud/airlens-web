@@ -21,15 +21,15 @@ export const STAGES: readonly Stage[] = [
   { name: ['clear air', '맑은 공기'], smoke: 0, squares: 0, stations: 0, haze: 0.06, warmth: 0 },
   { name: ['smoke and heat', '연기와 열기'], smoke: 1, squares: 0, stations: 0, haze: 0.1, warmth: 1 },
   {
-    name: ['what a wide model grid can tell', '넓은 격자로 아는 만큼'],
+    name: ['what a coarse grid tells', '넓은 격자로 아는 만큼'],
     smoke: 1,
     squares: 1,
     stations: 0,
     haze: 0.06,
-    warmth: 0.7,
+    warmth: 0.6,
   },
   {
-    name: ['what a few stations can tell', '몇 안 되는 지점이 아는 만큼'],
+    name: ['what a few stations tell', '몇 안 되는 지점이 아는 만큼'],
     smoke: 1,
     squares: 0,
     stations: 1,

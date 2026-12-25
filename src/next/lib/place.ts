@@ -31,6 +31,13 @@ export function countryNames(code: string): string[] {
   return /^[A-Z]{2}$/.test(code) ? REGIONS.map((names) => names.of(code) ?? code) : []
 }
 
+/** The words of a text, with a space around each. */
+const wordsOf = (text: string) => ` ${text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+
+/** Whether a text names a country, and does not only have its name in a longer word. */
+export const isNamed = (code: string, text: string) =>
+  countryNames(code).some((name) => wordsOf(text).includes(wordsOf(name)))
+
 /** "United Kingdom", "영국": how it is written where it stands for itself. */
 export function fullCountryName(code: string): Both {
   const [, en = code, , ko = code] = countryNames(code)

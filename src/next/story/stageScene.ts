@@ -91,7 +91,7 @@ export function startStages(
     haze: new Spring(0, 1.8),
   }
   const parts = Object.entries(springs) as [keyof typeof springs, Spring][]
-  let shown = false
+  let drawn = false
 
   const moving = startMoving(
     host,
@@ -101,6 +101,7 @@ export function startStages(
       pictures: { ...SMOKE_PICTURES, uClear: clear },
       film: SMOKE_FILM,
       draw({ painter, dt }) {
+        drawn = true
         const busy = parts.map(([, spring]) => spring.step(dt)).includes(true)
         painter.set('uSmoke', springs.smoke.value)
         painter.set('uSquares', springs.squares.value)
@@ -119,11 +120,10 @@ export function startStages(
       show(stage) {
         for (const [part, spring] of parts) {
           spring.target = stage[part]
-          // It begins as it is, wherever in the text that is.
-          if (!shown) spring.value = spring.target
+          // It begins with where in the text the reader is.
+          if (!drawn) spring.value = spring.target
         }
-        shown = true
-        moving.kick()
+        moving.film(stage.smoke > 0)
       },
     }
   )
