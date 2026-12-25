@@ -208,3 +208,220 @@ describe('MCP', () => {
     expect(body.error.code).toBe(-32700);
   });
 });
+
+// ── One read per snapshot file inside one /mcp request ───────────────────────
+
+const GRID_FILES = ['pm25', 'pm10', 'o3', 'no2', 'co'];
+const STATION_FILE = {
+  meta: { source: 'partial', generated_at: '2026-07-22T00:00:00Z' },
+  stations: [{ station_id: 'KR-SEOUL-001', lat: 37.5665, lon: 126.978 }],
+};
+
+/** All seven files, each grid with its own value so a mixed-up answer shows.
+ *  Returns the list of file paths read, one entry per read. */
+function stubAllFiles(): string[] {
+  const files: Record<string, unknown> = {
+    '/aq-data/predictions/grid_latest.json': PREDICTIONS,
+    '/aq-data/data_quality.json': STATION_FILE,
+  };
+  GRID_FILES.forEach((v, i) => {
+    files[`/aq-data/current-${v}-grid.json`] = {
+      ...GRID_PM25,
+      points: [{ lat: 37, lon: 127, value: i + 1 }],
+    };
+  });
+  const reads: string[] = [];
+  vi.stubGlobal('fetch', (input: string | URL | Request) => {
+    const path = new URL(String(input)).pathname;
+    reads.push(path);
+    return Promise.resolve(new Response(JSON.stringify(files[path]), { status: 200 }));
+  });
+  return reads;
+}
+
+function call(id: number, name: string, args: Record<string, unknown> = {}) {
+  return { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } };
+}
+
+const pollutant = (id: number, variable: string) =>
+  call(id, 'get_pollutant_at', { lat: 37, lon: 127, variable });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const payloadOf = (reply: any) => JSON.parse(reply.result.content[0].text);
+
+describe('MCP snapshot reads', () => {
+  it('a batch of 20 calls on one file reads it once; the next request reads again', async () => {
+    const reads = stubAllFiles();
+    const batch = Array.from({ length: 20 }, (_, i) => pollutant(i, 'pm25'));
+
+    const body = await readBody(await rpc(batch));
+    expect(reads).toHaveLength(1);
+    expect(body.map((r: { id: number }) => r.id)).toEqual(batch.map((c) => c.id));
+    for (const reply of body) expect(payloadOf(reply).nearest_cell.value).toBe(1);
+
+    await rpc(batch);
+    expect(reads).toHaveLength(2);
+  });
+
+  it('a batch over all seven files reads each once and keeps every answer its own', async () => {
+    const reads = stubAllFiles();
+    const one = [
+      ...GRID_FILES.map((v, i) => pollutant(i, v)),
+      call(5, 'get_city_predictions'),
+      call(6, 'get_city_prediction', { name: 'Seoul' }),
+      call(7, 'get_stations'),
+    ];
+    const batch = [...one, ...one.map((c) => ({ ...c, id: c.id + 10 }))];
+
+    const body = await readBody(await rpc(batch));
+    expect(reads).toHaveLength(7);
+    expect(new Set(reads).size).toBe(7);
+    for (const offset of [0, one.length]) {
+      GRID_FILES.forEach((v, i) => {
+        expect(payloadOf(body[offset + i]).variable).toBe(v);
+        expect(payloadOf(body[offset + i]).nearest_cell.value).toBe(i + 1);
+      });
+      expect(payloadOf(body[offset + 5]).cities[0].name).toBe('Seoul');
+      expect(payloadOf(body[offset + 6]).city.name).toBe('Seoul');
+      expect(payloadOf(body[offset + 7]).stations[0].station_id).toBe('KR-SEOUL-001');
+    }
+  });
+
+  it('a failed read errors every call that needed the file, and only that request', async () => {
+    let reads = 0;
+    vi.stubGlobal('fetch', () => {
+      reads += 1;
+      return Promise.resolve(
+        reads === 1
+          ? new Response('down', { status: 500 })
+          : new Response(JSON.stringify(GRID_PM25), { status: 200 }),
+      );
+    });
+    const batch = [pollutant(1, 'pm25'), pollutant(2, 'pm25'), pollutant(3, 'pm25')];
+
+    const failed = await rpc(batch);
+    expect(failed.status).toBe(200);
+    for (const reply of await readBody(failed)) expect(reply.result.isError).toBe(true);
+    expect(reads).toBe(1);
+
+    for (const reply of await readBody(await rpc(batch))) {
+      expect(reply.result.isError).toBeUndefined();
+    }
+    expect(reads).toBe(2);
+  });
+
+  it('/v1 routes read on every request', async () => {
+    const reads = stubAllFiles();
+    const get = () =>
+      worker.fetch(new Request('https://api.airlens.cloud/v1/grid/latest?variable=pm25'), env);
+    await get();
+    await get();
+    expect(reads).toHaveLength(2);
+  });
+});
+
+// ── Request body limit ───────────────────────────────────────────────────────
+
+const LIMIT = 65_536;
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+/** A ping padded to exactly `size` bytes of JSON. */
+function pingOfSize(size: number): string {
+  const make = (pad: string) =>
+    JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { pad } });
+  return make('a'.repeat(size - make('').length));
+}
+
+/** A body stream that reports how much was pulled from it and whether it was cancelled. */
+function countedBody(chunks: Iterable<Uint8Array>) {
+  const source = chunks[Symbol.iterator]();
+  const seen = { pulls: 0, bytes: 0, cancelled: false };
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        const next = source.next();
+        if (next.done) return controller.close();
+        seen.pulls += 1;
+        seen.bytes += next.value.byteLength;
+        controller.enqueue(next.value);
+      },
+      cancel() {
+        seen.cancelled = true;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return { stream, seen };
+}
+
+function post(body: BodyInit, headers: Record<string, string> = {}) {
+  return worker.fetch(
+    new Request('https://api.airlens.cloud/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body,
+      // Node requires this for a stream body.
+      duplex: 'half',
+    } as RequestInit),
+    env,
+  );
+}
+
+function* kilobytes(count: number) {
+  for (let i = 0; i < count; i += 1) yield new Uint8Array(1024).fill(32);
+}
+
+async function expectTooLarge(res: Response) {
+  expect(res.status).toBe(413);
+  expect(await readBody(res)).toEqual({
+    jsonrpc: '2.0',
+    id: null,
+    error: { code: -32600, message: `request body too large (max ${LIMIT} bytes)` },
+  });
+}
+
+describe('MCP body limit', () => {
+  it('a large Content-Length is refused without reading the body', async () => {
+    const { stream, seen } = countedBody(kilobytes(100));
+    await expectTooLarge(await post(stream, { 'Content-Length': String(LIMIT + 1) }));
+    expect(seen.pulls).toBe(0);
+  });
+
+  it.each([
+    ['without a length', {}],
+    ['larger than it says', { 'Content-Length': '10' }],
+  ])('a large body %s stops being read at the limit', async (_label, headers) => {
+    const { stream, seen } = countedBody(kilobytes(10_000));
+    await expectTooLarge(await post(stream, headers as Record<string, string>));
+    expect(seen.bytes).toBeLessThanOrEqual(LIMIT + 2048);
+    expect(seen.cancelled).toBe(true);
+  });
+
+  it('accepts a body of exactly 65,536 bytes and refuses one byte more', async () => {
+    const exact = pingOfSize(LIMIT);
+    expect(bytes(exact)).toHaveLength(LIMIT);
+    expect((await post(exact, { 'Content-Length': String(LIMIT) })).status).toBe(200);
+    expect((await post(countedBody([bytes(exact)]).stream)).status).toBe(200);
+    await expectTooLarge(await post(pingOfSize(LIMIT + 1)));
+  });
+
+  it('accepts a full batch of 20 tool calls', async () => {
+    stubAllFiles();
+    const res = await rpc(Array.from({ length: 20 }, (_, i) => pollutant(i, GRID_FILES[i % 5])));
+    expect(res.status).toBe(200);
+    expect(await readBody(res)).toHaveLength(20);
+  });
+
+  it('keeps multi-byte characters that are split between chunks', async () => {
+    const raw = bytes(JSON.stringify({ jsonrpc: '2.0', id: '서울-미세먼지', method: 'ping' }));
+    const oneByOne = Array.from(raw, (b) => Uint8Array.of(b));
+    const res = await post(countedBody(oneByOne).stream);
+    expect((await readBody(res)).id).toBe('서울-미세먼지');
+  });
+
+  it('an empty body is still a parse error', async () => {
+    const res = await post('');
+    expect(res.status).toBe(400);
+    expect((await readBody(res)).error.code).toBe(-32700);
+  });
+});
