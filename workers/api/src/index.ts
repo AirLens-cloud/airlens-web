@@ -15,7 +15,6 @@ import { resolveCors } from './cors';
 import { handleObservationSubmit, handleTrainingSampleSubmit } from './submissions';
 import { handleAdminObservationModerate, handleAdminObservationsList } from './admin';
 import { handleOpenMeteoProxy, type ProxyRoute } from './proxy';
-import { handleGoogleAqProxy } from './googleAq';
 
 export interface Env {
   /** D1 `airlens-db` — Track 2 migration target for runtime-write tables. */
@@ -50,15 +49,6 @@ export interface Env {
    * same as ACCESS_TEAM_DOMAIN/ACCESS_AUD.
    */
   ACCESS_ALLOWED_EMAILS?: string;
-  /**
-   * Google Air Quality API key (`currentConditions:lookup`) — Today
-   * "Instrument Sheet" PM2.5·GOOGLE cross-check cell (2026-08-26). Secret,
-   * set via `wrangler secret put Google_AQ_API` (never a `[vars]` entry —
-   * see wrangler.toml). Unset by default in test envs; `googleAq.ts` fails
-   * closed with 503 `google_aq_not_configured` while it's missing, same
-   * dormant-until-provisioned pattern as ACCESS_TEAM_DOMAIN above.
-   */
-  Google_AQ_API?: string;
 }
 
 interface HealthBody {
@@ -141,26 +131,6 @@ export async function handleRequest(request: Request, env: Env, ctx?: ExecutionC
       return Response.json({ error: 'method_not_allowed' }, { status: 405, headers: cors ?? undefined });
     }
     return handleOpenMeteoProxy(proxyRoute, request, env, ctx, cors);
-  }
-
-  // Google AQ passthrough (2026-08-26, Today "Instrument Sheet"). Separate
-  // branch from the open-meteo dispatcher above — this route calls a keyed
-  // upstream with its own POST-body translation and response shaping
-  // (googleAq.ts), not a same-shape GET passthrough like ProxyRoute's two
-  // entries, so it doesn't fit the proxyRouteByPath table. CORS/method
-  // handling stays symmetric with the open-meteo branch above.
-  if (url.pathname === '/api/proxy/google-aq') {
-    const cors = resolveCors(env, origin);
-    if (origin && !cors) {
-      return Response.json({ error: 'origin_forbidden' }, { status: 403 });
-    }
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: cors ?? undefined });
-    }
-    if (request.method !== 'GET') {
-      return Response.json({ error: 'method_not_allowed' }, { status: 405, headers: cors ?? undefined });
-    }
-    return handleGoogleAqProxy(request, env, ctx, cors);
   }
 
   const isSubmissionRoute = url.pathname === '/api/observations' || url.pathname === '/api/training-samples';

@@ -18,8 +18,8 @@ name: Deploy API Worker
 # Optional repo variables (names only; unset = /api/admin/* stays 503):
 #   ACCESS_TEAM_DOMAIN, ACCESS_AUD, ACCESS_ALLOWED_EMAILS
 #
-# Worker runtime secrets (TURNSTILE_SECRET_KEY, SUBMITTER_HASH_SECRET,
-# Google_AQ_API) live in the deployed Worker and are NOT touched by a deploy.
+# Worker runtime secrets (TURNSTILE_SECRET_KEY, SUBMITTER_HASH_SECRET) live in
+# the deployed Worker and are NOT touched by a deploy.
 on:
   push:
     branches: [main]
