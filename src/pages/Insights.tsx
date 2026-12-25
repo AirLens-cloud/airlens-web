@@ -18,6 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import AttHeadline from '../components/insights/AttHeadline'
+import { POLICY_COMPARISON_NOTICE } from '../content/policyComparison'
 import CountryCombobox from '../components/insights/CountryCombobox'
 import LaneCrossCheck from '../components/insights/LaneCrossCheck'
 import PolicyLimitBars from '../components/insights/PolicyLimitBars'
@@ -160,6 +161,9 @@ export default function Insights() {
 
         {/* 1 — headline */}
         <div className="fluid-enter" style={{ '--enter-i': 0 } as CSSProperties}>
+          {selected.summary.att !== null ? (
+            <p className="ins-caveat"><strong>{POLICY_COMPARISON_NOTICE}</strong></p>
+          ) : null}
           <AttHeadline
             countryName={selected.name}
             summary={selected.summary}

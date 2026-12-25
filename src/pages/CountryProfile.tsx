@@ -30,6 +30,7 @@ import {
   attReliability,
 } from '../api/policy'
 import { officialAnnualPm25 } from '../content/officialAnnualPm25'
+import { POLICY_COMPARISON_NOTICE } from '../content/policyComparison'
 import { loadCityCatalog, type WeatherCity } from '../lib/cityCatalog'
 import { WHO_PM25_ANNUAL_GUIDELINE } from '../lib/config/countryCenters'
 import type { CountryPanel } from '../types/policy'
@@ -94,7 +95,7 @@ function normalizeCode(code: string): string {
 
 const RELIABILITY_COPY: Record<string, string> = {
   reliable: 'Distinguishable from zero — read alongside its confidence interval.',
-  insignificant: 'A difference was not confirmed — the interval includes "no effect".',
+  insignificant: 'A difference was not confirmed — the interval includes zero.',
   unstable: 'The synthetic control diverged before treatment; this estimate is not trustworthy.',
   no_data: 'No estimate was produced.',
 }
@@ -392,6 +393,7 @@ function PolicyEvidence({ impact }: { impact: PolicyImpact }) {
   }
   return (
     <div className="cat-policy-evidence">
+      <p className="cat-note"><strong>{POLICY_COMPARISON_NOTICE}</strong></p>
       <p className="cat-value num">
         ATT {impact.att.toFixed(1)} µg/m³{' '}
         {impact.ci_low !== null && impact.ci_high !== null
