@@ -3,6 +3,7 @@
 // names people type, or country code without mutating the input list.
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { filterCities, loadCityCatalog, type WeatherCity } from './cityCatalog'
+import { clearResourceCache } from './resourceCache'
 
 const FIXTURE: WeatherCity[] = [
   { name: 'Seoul', lat: 37.5665, lon: 126.978, countryCode: 'KR' },
@@ -97,6 +98,7 @@ describe('loadCityCatalog', () => {
   }
 
   afterEach(() => {
+    clearResourceCache()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })

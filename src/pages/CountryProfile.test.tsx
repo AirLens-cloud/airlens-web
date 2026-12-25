@@ -8,6 +8,7 @@ import CountryProfile from './CountryProfile'
 import { resetCountryPanelCache } from '../api/countrySeries'
 import { resetPolicyIndexCache } from '../api/policy'
 import { POLICY_COMPARISON_NOTICE } from '../content/policyComparison'
+import { clearResourceCache } from '../lib/resourceCache'
 
 // Taiwan is in the policy list below but not here — the one country the
 // satellite-based panel does not cover that the site has other data for.
@@ -76,6 +77,7 @@ beforeEach(() => {
   vi.unstubAllGlobals()
   resetPolicyIndexCache()
   resetCountryPanelCache()
+  clearResourceCache()
 })
 
 afterEach(() => {
