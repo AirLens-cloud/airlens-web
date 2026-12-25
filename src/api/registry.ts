@@ -7,7 +7,7 @@
  * explicitly `[미확인]`/`부재` throughout). Rather than invent that artifact,
  * this module derives a live registry from the feeds this app already
  * fetches — `fetchGlobalGridSnapshot`/`fetchTimelineManifest`/`fetchFireFeed`/
- * `fetchWindField`/`fetchForecast` — and from the pipeline metadata
+ * `fetchWindField`/`loadForecast` — and from the pipeline metadata
  * (source/cadence/resolution/freshnessSlaH) `lib/config/globeOntology.ts`
  * already owns for the Globe's own layer picker. No status is a code
  * constant: each entry's `status`/`lastSuccess`/`coverage` comes from an
@@ -35,7 +35,7 @@ import { fetchGlobalGridSnapshot, DEFAULT_MAX_AGE_HOURS } from './gridSnapshot'
 import { fetchTimelineManifest } from './timeline'
 import { fetchFireFeed } from './fires'
 import { fetchWindField } from './weather'
-import { fetchForecast } from '../lib/today/forecastSource'
+import { loadForecast } from '../lib/today/forecastSource'
 import { feedPipeline, PHENOMENA, FIRE_FRESHNESS_SLA_H } from '../lib/config/globeOntology'
 
 const LICENSE_UNVERIFIED = 'Unverified — not documented in ATTRIBUTION.md'
@@ -197,8 +197,8 @@ const FEEDS: FeedDef[] = [
     cadence: '6h', // lib/today/forecastSource.ts header comment: cron refreshes this every 6h.
     freshnessSlaH: 12, // 2x cadence — same margin useDataHealth's pollStaleFactor applies.
     async probe() {
-      const payload = await fetchForecast()
-      if (!payload) throw new Error('forecast unavailable')
+      // Not `fetchForecast`: its shared copy would answer for a feed that is down.
+      const payload = await loadForecast()
       return {
         lastSuccess: payload.generated_at ?? null,
         coverage: `${payload.cities.length} cities (Open-Meteo CAMS deterministic forecast)`,

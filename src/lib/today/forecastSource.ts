@@ -8,6 +8,8 @@
  */
 import type { ForecastPayload } from '../../types/forecast'
 import { HF_LIVE_BASE } from '../config/dataSources'
+import { FEED_CACHE_TTL_MS } from '../config/feeds'
+import { readCached } from '../resourceCache'
 
 const FORECAST_SOURCES: string[] = [
   // 1. HF live-data repo — cron refreshes the CAMS forecast every 6h
@@ -25,8 +27,8 @@ const HOUR_MS = 3_600_000
 /**
  * The feed starts every city at 00:00 UTC of the day it was generated, so by
  * evening its first hour is most of a day old. Readers take `hourly[0]` as the
- * current hour, so the hours that have already ended are dropped here, once
- * for all of them. A city with no hour left keeps an empty series: readers
+ * current hour, so the hours that have already ended are dropped here, in one
+ * place for all of them. A city with no hour left keeps an empty series: readers
  * then show "unavailable", never an old hour as the current one.
  */
 export function fromCurrentHour(payload: ForecastPayload, nowMs: number): ForecastPayload {
@@ -40,12 +42,11 @@ export function fromCurrentHour(payload: ForecastPayload, nowMs: number): Foreca
 }
 
 /**
- * Fetch the forecast payload, cascading through FORECAST_SOURCES until one
- * returns a non-empty `cities` array. Returns null when every source fails —
- * the caller then renders an honest "unavailable" state, never fake data.
+ * Downloads the first of the sources with a non-empty `cities` array, as it was
+ * published. Throws when there is none.
  */
-export async function fetchForecast(): Promise<ForecastPayload | null> {
-  for (const src of FORECAST_SOURCES) {
+export async function loadForecast(sources = FORECAST_SOURCES): Promise<ForecastPayload> {
+  for (const src of sources) {
     if (!src || src.includes('undefined')) continue
     try {
       const res = await fetch(src, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
@@ -57,10 +58,29 @@ export async function fetchForecast(): Promise<ForecastPayload | null> {
       const contentType = res.headers?.get('content-type') ?? ''
       if (contentType.includes('text/html')) continue
       const json = (await res.json()) as ForecastPayload
-      if (json?.cities?.length) return fromCurrentHour(json, Date.now())
+      if (json?.cities?.length) return json
     } catch {
       continue
     }
   }
-  return null
+  throw new Error('forecast unavailable')
+}
+
+/**
+ * The forecast payload, or null when every source fails — the caller then
+ * renders an honest "unavailable" state, never fake data. The readers of a page
+ * share one download: the feed is sent without a cache rule, so the browser
+ * would ask for it again for each of them. The hours are cut per reader, not
+ * per download, so a shared copy never opens with an hour that has ended.
+ */
+export function fetchForecast(): Promise<ForecastPayload | null> {
+  const [live, ...bundled] = FORECAST_SOURCES
+  const current = (feed: ForecastPayload) => fromCurrentHour(feed, Date.now())
+  return (
+    readCached('forecast-feed', () => loadForecast([live]), FEED_CACHE_TTL_MS)
+      .then(current)
+      // Not kept: after one lost request the next reader is to try the live feed again.
+      .catch(() => loadForecast(bundled).then(current))
+      .catch(() => null)
+  )
 }

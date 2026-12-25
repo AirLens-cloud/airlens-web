@@ -4,7 +4,7 @@
  * The property under test: a poll that cannot reach a feed does not
  * overwrite what the previous successful poll established (ported from
  * `hooks/useDataHealth.ts`'s "last-good over fabricated-bad" rule).
- * `forecast` is used for this because its probe (`fetchForecast`) has no
+ * `forecast` is used for this because its probe (`loadForecast`) has no
  * module-level cache of its own — unlike the grid/fires feeds, a re-run
  * genuinely hits the mocked network again rather than returning stale
  * in-memory state from an unrelated module.

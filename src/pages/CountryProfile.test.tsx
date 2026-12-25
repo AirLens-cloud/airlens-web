@@ -7,6 +7,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import CountryProfile from './CountryProfile'
 import { resetCountryPanelCache } from '../api/countrySeries'
 import { resetPolicyIndexCache } from '../api/policy'
+import { clearResourceCache } from '../lib/resourceCache'
 
 // Taiwan is in the policy list below but not here — the one country the
 // satellite-based panel does not cover that the site has other data for.
@@ -72,6 +73,7 @@ beforeEach(() => {
   vi.unstubAllGlobals()
   resetPolicyIndexCache()
   resetCountryPanelCache()
+  clearResourceCache()
 })
 
 afterEach(() => {
