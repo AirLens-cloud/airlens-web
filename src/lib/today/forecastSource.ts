@@ -82,8 +82,8 @@ export function fetchForecast(): Promise<ForecastPayload | null> {
   return (
     readCached('forecast-feed', () => loadForecast([live]), FEED_CACHE_TTL_MS)
       .then(current)
-      // Not kept: after one lost request the next reader is to try the live feed again.
-      .catch(() => loadForecast(bundled).then(current))
+      // Shared but not kept: after one lost request the next reader is to try the live feed again.
+      .catch(() => readCached('forecast-copy', () => loadForecast(bundled), 0).then(current))
       .catch(() => null)
   )
 }

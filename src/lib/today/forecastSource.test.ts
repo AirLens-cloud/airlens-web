@@ -4,7 +4,7 @@
 // one (Tokyo, 2026-12-23: 84 shown while the current hour said 116).
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { fetchForecast, fromCurrentHour, loadForecast } from './forecastSource'
-import { clearResourceCache } from '../resourceCache'
+import { allHere, clearResourceCache } from '../resourceCache'
 import type { ForecastPayload } from '../../types/forecast'
 
 function payload(hours: Array<[time: string, pm25: number]>): ForecastPayload {
@@ -130,6 +130,27 @@ describe('fetchForecast', () => {
     const result = await fetchForecast()
     // Assert
     expect(result?.cities.map((c) => c.name)).toEqual(['Tokyo'])
+  })
+
+  it('shares the download of the bundled copy, which others wait for as for the live feed', async () => {
+    // Arrange: the copy takes longer than the answer that there is no live feed
+    let come = () => {}
+    const download = openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => {
+      if (isLive(url)) throw new Error('offline')
+      await new Promise<void>((goOn) => (come = goOn))
+      return json(bundled)
+    }))
+    const here = vi.fn()
+    // Act
+    const both = Promise.all([fetchForecast(), fetchForecast()])
+    void allHere().then(here)
+    await new Promise((goOn) => setTimeout(goOn, 250))
+    // Assert
+    expect(here).not.toHaveBeenCalled()
+    come()
+    for (const read of await both) expect(read?.generated_at).toBe(bundled.generated_at)
+    expect(download).toHaveBeenCalledTimes(2)
+    await vi.waitFor(() => expect(here).toHaveBeenCalledOnce())
   })
 
   it('does not keep the bundled copy: the next reader tries the live feed again', async () => {

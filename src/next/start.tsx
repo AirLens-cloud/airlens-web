@@ -11,9 +11,9 @@ import type { ScreenCode, ScreenProps } from './screens'
 const PATIENCE_MS = 100
 
 export function start(place: ComponentProps<typeof App>['place'], code: Promise<ScreenCode>): void {
-  keptLetters()
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-  startLang(visit?.type === 'back_forward')
+  // The letters of the other language would still have to come, and hold up the values.
+  if (startLang(visit?.type === 'back_forward')) keptLetters()
   const screen = place.kind === 'screen' ? place : undefined
   scrollBack(visit?.type, screen?.part)
   if (screen?.screen === 'today') void showAsked()
@@ -33,7 +33,11 @@ export function start(place: ComponentProps<typeof App>['place'], code: Promise<
     )
   // Most often it is here before React is. Not with lazy(): that would say it waits all the same,
   // and React takes no such words away before 0.3 s.
-  const late = window.setTimeout(() => show(), PATIENCE_MS)
+  const late = window.setTimeout(() => {
+    // The words from the server say more, if they show by now (plain/plain.css).
+    const words = document.querySelector('.nx-plain')
+    if (!words || getComputedStyle(words).visibility === 'hidden') show()
+  }, PATIENCE_MS)
   void code
     .then(
       ({ default: page }) => page,

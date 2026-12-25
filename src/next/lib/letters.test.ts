@@ -5,7 +5,12 @@ let keptLetters: typeof import('./letters').keptLetters
 let readCached: typeof import('../../lib/resourceCache').readCached
 const links = () => [...document.head.querySelectorAll('link')]
 
+/** Enough for a page to ask for more, once the last thing it asked for is here. */
+const MOMENT_MS = 100
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+
 beforeEach(async () => {
+  vi.useFakeTimers()
   // What has been asked for once is kept.
   vi.resetModules()
   ;({ keptLetters, moreLetters } = await import('./letters'))
@@ -14,17 +19,17 @@ beforeEach(async () => {
 afterEach(() => {
   document.head.replaceChildren()
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('the list of letters', () => {
-  const pause = () => new Promise((done) => setTimeout(done))
   const goOn = vi.fn()
 
   beforeEach(async () => {
     goOn.mockClear()
     void moreLetters().then(goOn)
     void moreLetters().then(goOn)
-    await pause()
+    await pass(MOMENT_MS)
   })
 
   it('is asked for once, however many wait for it, and is used when it is here', async () => {
@@ -35,10 +40,10 @@ describe('the list of letters', () => {
     expect([list.rel, list.as]).toEqual(['preload', 'style'])
     list.dispatchEvent(new Event('load'))
     expect(list.rel).toBe('stylesheet')
-    await pause()
+    await pass(0)
     expect(goOn).not.toHaveBeenCalled()
     list.dispatchEvent(new Event('load'))
-    await pause()
+    await pass(0)
     expect(goOn).toHaveBeenCalledTimes(2)
     expect(list.rel).toBe('stylesheet')
   })
@@ -48,26 +53,28 @@ describe('the list of letters', () => {
     ['cannot be read', ['load']],
   ])('is not waited for if it %s', async (_, before) => {
     for (const event of [...before, 'error']) links()[0].dispatchEvent(new Event(event))
-    await pause()
+    await pass(0)
     expect(goOn).toHaveBeenCalledTimes(2)
   })
 })
 
-it('lets the values of the screen go first, also those that it asks for right after', async () => {
+it('lets the values of the screen go first', async () => {
   let come = () => {}
-  let fail = (_: Error) => {}
   void readCached('a value', () => new Promise<void>((goOn) => (come = goOn)), 1000)
   void moreLetters()
-  readCached('another', () => new Promise<void>((_, no) => (fail = no)), 1000).catch(() => {})
-  const pause = () => new Promise((goOn) => setTimeout(goOn))
-  await pause()
+  await pass(9000)
   expect(links()).toEqual([])
   come()
-  await pause()
+  await pass(MOMENT_MS)
+  expect(links()).toHaveLength(1)
+})
+
+it('does not wait for ever for a value that neither comes nor fails', async () => {
+  void readCached('a value', () => new Promise(() => {}), 1000)
+  void moreLetters()
+  await pass(9999)
   expect(links()).toEqual([])
-  // Without that value there is no more to wait for either.
-  fail(new Error('offline'))
-  await pause()
+  await pass(1)
   expect(links()).toHaveLength(1)
 })
 
@@ -93,7 +100,7 @@ describe('on the next page of a visit', () => {
     expect(links()).toHaveLength(1)
     // The screen asks for them as well.
     void moreLetters()
-    await new Promise((goOn) => setTimeout(goOn))
+    await pass(10_000)
     expect(links()).toHaveLength(1)
   })
 

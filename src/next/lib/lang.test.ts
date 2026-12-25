@@ -59,6 +59,16 @@ describe('language', () => {
     expect(current()).toBe('/next')
   })
 
+  it('tells whether the last page was in this language too', () => {
+    expect(startLang()).toBe(true)
+    open('/next?lang=ko')
+    expect(startLang()).toBe(false)
+    open('/next/today')
+    expect(startLang()).toBe(true)
+    open('/next?lang=en')
+    expect(startLang()).toBe(false)
+  })
+
   it('ignores a language it does not have', () => {
     open('/next?lang=fr')
     startLang()

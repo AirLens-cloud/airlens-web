@@ -33,10 +33,15 @@ it('takes the place of the words from the server', async () => {
   expect(screen.getAllByText('Nothing here')).toHaveLength(1)
 })
 
-it('looks for letters that the browser kept, before the code of the screen is there', async () => {
+it.each([
+  ['looks for letters that the browser kept, before the code of the screen is there', 'ko', 1],
+  ['looks for none after a page in another language, whose letters are not these', 'en', 0],
+])('%s', async (_, last, times) => {
   vi.mocked(keptLetters).mockClear()
+  chosen = last
+  window.history.replaceState(null, '', '/next/nowhere?lang=ko')
   await act(async () => start({ kind: 'missing' }, new Promise(() => {})))
-  expect(keptLetters).toHaveBeenCalledOnce()
+  expect(keptLetters).toHaveBeenCalledTimes(times)
 })
 
 it('opens in the language of the address, and in the last one chosen when it comes back', async () => {
@@ -127,6 +132,21 @@ describe('the code of the screen', () => {
     expect(screen.getByText('Nothing here')).toBeDefined()
     await pass(1000)
     expect(screen.queryByText('Loading…')).toBeNull()
+  })
+
+  it.each([
+    ['says that it is waited for where the words from the server do not show', 'hidden', 'Loading…'],
+    ['leaves the words from the server until then, if they show', 'visible', 'What it is about'],
+  ])('%s', async (_, visibility, words) => {
+    document.getElementById('root')!.innerHTML =
+      `<div class="nx-plain" style="visibility: ${visibility}">What it is about</div>`
+    let come = (_: ScreenCode) => {}
+    await act(async () => start({ kind: 'missing' }, new Promise((goOn) => (come = goOn))))
+    await pass(1000)
+    expect(root()).toContain(words)
+    await act(async () => come({ default: Page }))
+    expect(root()).toContain('Nothing here')
+    expect(root()).not.toContain(words)
   })
 
   it('takes the place of the words that it is waited for as soon as it is there', async () => {

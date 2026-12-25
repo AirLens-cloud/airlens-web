@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { moreLetters } from '../lib/letters'
 import { loadWordFont, placeWord, type Ink, type Room } from './word'
 
@@ -62,17 +62,33 @@ describe('placeWord', () => {
 })
 
 describe('loadWordFont', () => {
-  it('waits for the list of the letters, without which the browser knows of none to load', async () => {
-    let come = () => {}
-    vi.mocked(moreLetters).mockReturnValue(new Promise((goOn) => (come = goOn)))
-    const load = vi.fn(async () => [])
+  const load = vi.fn(async () => [])
+  beforeEach(() => {
+    load.mockClear()
     Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
-    const loaded = loadWordFont('서울')
-    await Promise.resolve()
-    expect(load).not.toHaveBeenCalled()
-    come()
-    await loaded
-    expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"Wanted Sans Variable"'), '서울')
-    Reflect.deleteProperty(document, 'fonts')
   })
+  afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
+
+  it.each(['서울', 'Łódź'])(
+    'waits for the list of the letters for %s, without which the browser knows of none to load',
+    async (word) => {
+      let come = () => {}
+      vi.mocked(moreLetters).mockReturnValue(new Promise((goOn) => (come = goOn)))
+      const loaded = loadWordFont(word)
+      await Promise.resolve()
+      expect(load).not.toHaveBeenCalled()
+      come()
+      await loaded
+      expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"Wanted Sans Variable"'), word)
+    },
+  )
+
+  it.each(['Seoul 3 PM', 'Côte d’Ivoire', '2025', ''])(
+    'has the letters of %s from the first piece of the font, and waits for no list',
+    async (word) => {
+      vi.mocked(moreLetters).mockReturnValue(new Promise(() => {}))
+      await loadWordFont(word)
+      expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"First letters"'), word)
+    },
+  )
 })
