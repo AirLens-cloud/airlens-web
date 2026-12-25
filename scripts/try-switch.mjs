@@ -110,7 +110,7 @@ try {
   }
   // The glossary is a part of the methods, and the news of the stories.
   ok('their titles differ', new Set(titles.values()).size === pages.length - 2, new Set(titles.values()).size)
-  for (const at of ['/nowhere', '/country/XX', '/legal/nothing', '/air/', '/none.js', '/ads.txt', '/example.com']) {
+  for (const at of ['/nowhere', '/country/XX', '/legal/nothing', '/air/', '/none.js', '/example.com']) {
     const answer = await ask(at)
     const text = await answer.text()
     const head = await ask(at, { method: 'HEAD' })
@@ -125,7 +125,7 @@ try {
     ok(`${at} is not there, and is no page`, answer.status === 404 && !page, `${answer.status} ${header(answer, 'content-type')} ${header(answer, 'cache-control')}`)
   }
   const files = {
-    '/robots.txt': 'text/plain', '/llms.txt': 'text/plain', '/manifest.json': 'application/json', '/favicon.svg': 'image/svg',
+    '/robots.txt': 'text/plain', '/ads.txt': 'text/plain', '/llms.txt': 'text/plain', '/manifest.json': 'application/json', '/favicon.svg': 'image/svg',
     '/og-image.png': 'image/png', '/icon-512.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/sitemap.xml': 'application/xml', '/edge-geo': 'application/json',
     ...(built && {
       [`/${start}`]: 'javascript', '/textures/earth-bump.png': 'image/png', '/data/pm25-latest.v1.ndjson': '',
