@@ -42,7 +42,6 @@ import { GENERATOR_ENABLED, generateAnswer, wranglerVars } from './generate';
 import { buildRagStream, thinksFirst } from '../src/chat-stream';
 import { classifyIntent } from '../src/guardrails';
 import type { RetrievedMatch } from '../src/rag';
-import { CASES } from './cases'; // TEMPORARY, with the block at the end
 import type { ChatStreamEvent, CorpusVectorMetadata, Env } from '../src/types';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -73,12 +72,12 @@ function vectorizeIndexName(toml: string): string {
 
 const REST_TIMEOUT_MS = 30_000;
 
-function postCloudflare(path: string, body: unknown, timeoutMs = REST_TIMEOUT_MS): Promise<Response> {
+function postCloudflare(path: string, body: unknown): Promise<Response> {
   return fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${AI_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(REST_TIMEOUT_MS),
   });
 }
 
@@ -165,7 +164,6 @@ interface UpstreamStats {
   reasoningChars: number | null;
   contentChars: number | null;
   usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | null;
-  frames?: string[]; // TEMPORARY, with the block at the end
 }
 
 /** Passes the bytes through untouched and counts what goes by. */
@@ -173,7 +171,6 @@ function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8A
   const decoder = new TextDecoder();
   let buffer = '';
   const count = (frame: string) => {
-    (stats.frames ??= []).push(frame.trim().slice(0, 400)); // TEMPORARY
     let parsed: {
       response?: unknown;
       usage?: UpstreamStats['usage'];
@@ -205,13 +202,13 @@ function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8A
 
 /** One question through buildRagStream. `failures` lists REST calls that
  *  failed: the worker carries on without them, a measurement must not. */
-async function askWorker(question: string, overrides: Partial<Env> = {}, chatTimeoutMs = REST_TIMEOUT_MS) {
+async function askWorker(question: string) {
   const failures: string[] = [];
   const stats: UpstreamStats = { reasoningChars: null, contentChars: null, usage: null };
 
-  const call = async <T>(path: string, body: unknown, read: (res: Response) => Promise<T>, timeoutMs?: number): Promise<T> => {
+  const call = async <T>(path: string, body: unknown, read: (res: Response) => Promise<T>): Promise<T> => {
     try {
-      const res = await postCloudflare(path, body, timeoutMs);
+      const res = await postCloudflare(path, body);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await read(res);
     } catch (err) {
@@ -227,16 +224,12 @@ async function askWorker(question: string, overrides: Partial<Env> = {}, chatTim
 
   const env = {
     ...allWranglerVars(wranglerToml),
-    ...overrides,
     AI: {
       run: (model: string, input: { messages?: unknown }) =>
         input.messages === undefined
           ? call(`ai/run/${model}`, input, result)
-          : call(
-              `ai/run/${model}`,
-              { ...input, stream_options: { include_usage: true } },
-              async (res) => res.body!.pipeThrough(meterUpstream(stats)),
-              chatTimeoutMs,
+          : call(`ai/run/${model}`, { ...input, stream_options: { include_usage: true } }, async (res) =>
+              res.body!.pipeThrough(meterUpstream(stats)),
             ),
     },
     VECTORIZE: {
@@ -306,131 +299,4 @@ describe.skipIf(!GENERATOR_ENABLED)('first visible word — buildRagStream again
       expect(firstMs, 'ms to the first visible word').toBeLessThanOrEqual(FIRST_WORDS_MS);
     });
   }
-});
-
-// ── TEMPORARY: one-off thinking on/off measurement — remove after one run ───
-
-const ASKED = [{ question: '서울의 PM2.5는 지금 얼마예요? 밖에서 달려도 될까요?', runs: 5 }];
-const CASE_RUNS: Record<string, number> = { no_evidence: 2, band_disclosure: 1, hazardous_band_caveat: 1 };
-const NEURON_CEILING = 1200;
-const MODES = ['true', 'false'] as const;
-const LISTED = { true: 'general,data_lookup,causal,policy', false: '' };
-// Thinking-on answers run well past the 30 s used above.
-const LONG_CHAT_TIMEOUT_MS = 120_000;
-
-interface Usage {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-  neurons?: number;
-}
-
-function neuronsOf(usage: Usage | null): number {
-  if (typeof usage?.neurons === 'number') return usage.neurons;
-  if (typeof usage?.prompt_tokens === 'number' && typeof usage.completion_tokens === 'number') {
-    return usage.prompt_tokens * 0.0091 + usage.completion_tokens * 0.0273;
-  }
-  return 60;
-}
-
-function medianAndMax(values: number[]): { median: number; max: number } {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = (sorted.length - 1) / 2;
-  return { median: (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2, max: sorted[sorted.length - 1] };
-}
-
-const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
-describe.skipIf(!GENERATOR_ENABLED)('TEMPORARY thinking on/off measurement', () => {
-  it('logs every answer with thinking on and off', async () => {
-    let neurons = 0;
-    let failed = 0;
-    const timings = new Map<string, { mode: string; question: string; first: number[]; total: number[] }>();
-    const log = (line: object) => console.log(`[10wh] ${JSON.stringify(line)}`);
-    const checkCeiling = () => {
-      if (neurons > NEURON_CEILING) throw new Error(`neuron ceiling passed: ${neurons.toFixed(0)}`);
-    };
-
-    try {
-      for (let run = 1; run <= 5; run++) {
-        for (const { question } of ASKED.filter((q) => run <= q.runs)) {
-          for (const mode of run % 2 === 1 ? MODES : [...MODES].reverse()) {
-            checkCeiling();
-            try {
-              const answer = await askWorker(question, { THINKING_INTENTS: LISTED[mode] }, LONG_CHAT_TIMEOUT_MS);
-              const { firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, order, text, failures, frames = [] } = answer;
-              neurons += neuronsOf(usage);
-              if (failures.length === 0 && finishReason !== null && (contentChars ?? 0) > 0 && firstMs !== null) {
-                const key = `${mode} ${question}`;
-                const seen = timings.get(key) ?? { mode, question, first: [], total: [] };
-                seen.first.push(firstMs);
-                seen.total.push(totalMs);
-                timings.set(key, seen);
-              } else {
-                failed++;
-              }
-              log({
-                mode, question, run, firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, failures, text,
-                order: order.replace(/(,token)+/, ',tokens'),
-                // The shape of what the model sends, once per mode.
-                frames: run === 1 ? [...frames.slice(0, 3), ...frames.slice(-4)] : undefined,
-              });
-            } catch (err) {
-              neurons += neuronsOf(null);
-              failed++;
-              log({ mode, question, run, error: message(err) });
-            }
-          }
-        }
-      }
-
-      for (const testCase of CASES.flatMap((c) => Array.from({ length: CASE_RUNS[c.id] ?? 0 }, () => c))) {
-        for (const mode of MODES) {
-          checkCeiling();
-          let usage: Usage | null = null;
-          const withMode: typeof fetch = async (url, init) => {
-            const body = {
-              ...(JSON.parse(init?.body as string) as object),
-              chat_template_kwargs: { enable_thinking: mode === 'true' },
-            };
-            const res = await fetch(url, {
-              ...init,
-              body: JSON.stringify(body),
-              signal: AbortSignal.timeout(LONG_CHAT_TIMEOUT_MS),
-            });
-            if (res.ok) usage = ((await res.clone().json()) as { result?: { usage?: Usage } }).result?.usage ?? null;
-            return res;
-          };
-          const started = performance.now();
-          try {
-            const { text, finishReason } = await generateAnswer(
-              { model: wranglerVars().chatModel, ...testCase },
-              withMode,
-            );
-            const ms = Math.round(performance.now() - started);
-            const lower = text.toLowerCase();
-            neurons += neuronsOf(usage);
-            log({
-              mode,
-              case: testCase.id,
-              ms,
-              neurons: neuronsOf(usage),
-              finishReason,
-              mustAvoidHit: (testCase.mustAvoid ?? []).filter((s) => lower.includes(s)),
-              mustMentionOk: testCase.mustMentionOneOf?.some((s) => lower.includes(s)) ?? null,
-              text,
-            });
-          } catch (err) {
-            neurons += neuronsOf(usage);
-            failed++;
-            log({ mode, case: testCase.id, error: message(err) });
-          }
-        }
-      }
-    } finally {
-      for (const { mode, question, first, total } of timings.values()) {
-        log({ summary: true, mode, question, answers: first.length, firstMs: medianAndMax(first), totalMs: medianAndMax(total) });
-      }
-      log({ summary: true, failed, neurons: Math.round(neurons) });
-    }
-  }, 25 * 60_000);
 });
