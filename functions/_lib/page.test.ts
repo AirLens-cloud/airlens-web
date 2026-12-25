@@ -241,10 +241,10 @@ describe('its text', () => {
 
   it('is found as soon as it is out, also with a feed that is kept', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    expect((await read('/next/blog/later')).answer.status).toBe(404)
+    expect((await read('/blog/later')).answer.status).toBe(404)
     vi.setSystemTime(Date.now() + FEED_FRESH_MS)
     POSTS.posts.push({ ...POSTS.posts[0], slug: 'later', title_en: 'A later one' })
-    const { answer, page } = await read('/next/blog/later')
+    const { answer, page } = await read('/blog/later')
     POSTS.posts.pop()
     expect([answer.status, page.title]).toEqual([200, 'A later one · AirLens'])
   })
