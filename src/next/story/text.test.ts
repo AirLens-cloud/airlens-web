@@ -122,6 +122,12 @@ describe('the sources of a story', () => {
     ])
   })
 
+  it('have the names that came with their addresses', () => {
+    const bodyEn = `See [this](${PAGE}) and [that](https://science.example/1).`
+    const sourceRefs = [data('https://science.example/1', 'The study'), data(PAGE, 'The report')]
+    expect(english({ bodyEn, sourceRefs }).sources.map(({ name }) => name)).toEqual(['The report', 'The study'])
+  })
+
   it('go by the whole name in an address, not by a part of it', () => {
     const bodyEn = `See [this](${PAGE}) and [that](https://news.example/smoke?page=2).`
     const sourceRefs = [news('smoke', 'Smoke'), news('else', 'Something else')]
@@ -136,7 +142,7 @@ describe('the sources of a story', () => {
   })
 
   it.each([
-    ['page', data(`${PAGE}?id=7`, 'The report'), `${PAGE}?id=7`],
+    ['page', data(`${PAGE}?utm_source=rss`, 'The report'), `${PAGE}?utm_source=rss`],
     ['article', news('gone', 'Gone'), '/news/gone'],
   ])('are the one %s that came with it where it links to nothing', (_, ref, to) => {
     expect(english({ sourceRefs: [ref] }).sources).toEqual([{ name: ref.label, to }])
@@ -164,9 +170,16 @@ describe('a link to our page about an article', () => {
     expect(linked(more)).toEqual([`See [the report](${PAGE}).`, [PAGE]])
   })
 
-  it('keeps what an address cannot do without', () => {
-    const page = `https://news.example/${slug}?id=7`
-    expect(linked({ bodyKo: `[보도](${page}&utm_source=rss)를 보세요.` })[1]).toEqual([page])
+  it.each([
+    ['?utm_source=rss&utm_medium=rss&utm_campaign=a', ''],
+    ['?utm_source=rss&#038;utm_medium=rss', ''],
+    ['?id=7&utm_source=rss&utm_medium=rss', '?id=7'],
+    ['?utm_source=rss&utm_medium=rss&id=7', '?id=7'],
+    ['?utm_source=rss&id=7&utm_medium=rss&page=2', '?id=7&page=2'],
+    ['?id=7&page=2', '?id=7&page=2'],
+  ])('goes without the marks for counting, but with all that an address needs: %s', (end, kept) => {
+    const page = `https://news.example/${slug}`
+    expect(linked({ bodyKo: `[보도](${page}${end})를 보세요.` })[1]).toEqual([page + kept])
   })
 
   it('leads to the one article that we looked up', () => {

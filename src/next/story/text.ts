@@ -56,6 +56,13 @@ function partsOf(body: string, title: string): Part[] {
   return parts.filter(({ heading, text }) => heading || text.trim())
 }
 
+/** An address without the marks for counting that a feed reader puts behind it. */
+const plain = (to: string) =>
+  to
+    .replace(/#.*/, '')
+    .replace(/([?&])(?:utm_[^&]*(?:&|$))+/g, '$1')
+    .replace(/[?&]$/, '')
+
 /** Where the articles are that a story links to. Our page about one is gone once 400 newer ones
     are in: the story stays, and has the address of the article itself in another place. */
 function originals({ heroImage, bodyKo, bodyEn, sourceRefs }: BlogPost) {
@@ -65,8 +72,7 @@ function originals({ heroImage, bodyKo, bodyEn, sourceRefs }: BlogPost) {
     ...sourceRefs.map(({ ref }) => ref),
   ]
     .filter(isWeb)
-    // Some come from a feed reader, with marks of its own at the end.
-    .map((to) => to.replace(/[?&]utm_.*|#.*/, ''))
+    .map(plain)
   return (slug: string) => known.find((to) => isAt(to, slug)) ?? FOUND[slug]
 }
 
