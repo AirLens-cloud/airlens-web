@@ -1,6 +1,13 @@
 /** What we can tell, what works and what does not yet: for the About screen and the assistant. */
 import type { Both } from '../lib/lang'
 
+/** Over the lists. */
+export const HEADINGS = {
+  cannot: ['What we can’t tell you', '알려 드리지 못하는 것'],
+  works: ['What works today', '지금 되는 것'],
+  missing: ['Not finished yet', '아직 안 된 것'],
+} satisfies Record<string, Both>
+
 /** What no value here can say. */
 export const CANNOT: [what: Both, why: Both][] = [
   [

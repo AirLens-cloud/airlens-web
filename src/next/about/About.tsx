@@ -18,7 +18,7 @@ import { HEADS } from '../titles'
 import Documents from './Documents'
 import Questions from './Questions'
 import { useSplit } from './split'
-import { CANNOT, CHECKED, FREE, MISSING, RANGES, WORKS } from './state'
+import { CANNOT, CHECKED, FREE, HEADINGS, MISSING, RANGES, WORKS } from './state'
 import './about.css'
 
 /** Only once the first screen has its value: on a slow connection the file would hold that up. */
@@ -104,7 +104,7 @@ export default function About({ params }: ScreenProps) {
               )}
             </div>
             <div className="nx-about-cannot">
-              <h2>{t('What we can’t tell you', '알려 드리지 못하는 것')}</h2>
+              <h2>{t(...HEADINGS.cannot)}</h2>
               <ul>
                 {CANNOT.map(([what, why]) => (
                   <li key={what[0]}>
@@ -118,7 +118,7 @@ export default function About({ params }: ScreenProps) {
         </section>
         <section className="nx-halves nx-about-state">
           <div className="nx-about-can">
-            <h2>{t('What works today', '지금 되는 것')}</h2>
+            <h2>{t(...HEADINGS.works)}</h2>
             <ul>
               {WORKS.map(([to, name, about]) => (
                 <li key={to}>
@@ -131,7 +131,7 @@ export default function About({ params }: ScreenProps) {
             </ul>
           </div>
           <div className="nx-about-cannot">
-            <h2>{t('Not finished yet', '아직 안 된 것')}</h2>
+            <h2>{t(...HEADINGS.missing)}</h2>
             <ul>
               <li>
                 <h3>{t(...RANGES[0])}</h3>

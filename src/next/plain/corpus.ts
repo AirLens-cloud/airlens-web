@@ -7,7 +7,7 @@
  */
 import { QUESTIONS } from '../about/asked'
 import { MODELS } from '../about/models'
-import { CANNOT, FREE, MISSING, RANGES, WORKS } from '../about/state'
+import { CANNOT, FREE, HEADINGS, MISSING, RANGES, WORKS } from '../about/state'
 import { DOCS } from '../about/texts'
 import type { Both } from '../lib/lang'
 import { WORDS } from '../methods/glossary'
@@ -110,27 +110,15 @@ export const corpus = (): CorpusChunk[] => [
     ),
   ),
   ...(Object.keys(DOCS) as DocumentId[]).flatMap(documentChunks),
-  chunk(
-    'about',
-    'works',
-    '/about',
-    ['What works today', '지금 되는 것'],
-    ...WORKS.map(([, name, about]) => line(name, about)),
-  ),
+  chunk('about', 'works', '/about', HEADINGS.works, ...WORKS.map(([, name, about]) => line(name, about))),
   chunk(
     'about',
     'roadmap',
     '/about',
-    ['Not finished yet', '아직 안 된 것'],
+    HEADINGS.missing,
     ...[RANGES, ...MISSING].map(([name, about]) => line(name, about)),
   ),
-  chunk(
-    'about',
-    'cannot',
-    '/about',
-    ['What we can’t tell you', '알려 드리지 못하는 것'],
-    ...CANNOT.map(([name, why]) => line(name, why)),
-  ),
+  chunk('about', 'cannot', '/about', HEADINGS.cannot, ...CANNOT.map(([name, why]) => line(name, why))),
   chunk('about', 'principles', '/about', ...FREE),
   chunk('about', 'api', '/trust#api', API, API_ABOUT, line(['The API spec', 'API 규격'], same(API_SPEC))),
   chunk(

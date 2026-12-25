@@ -1,7 +1,7 @@
 /**
  * The words that the screens use, in plain language. The ids are those of the former glossary
- * (src/content/glossaryTerms.ts), so that links like /glossary#pm25 go on. That file has the
- * longer definitions that the current site and its assistant read.
+ * (src/content/glossaryTerms.ts), so that links like /glossary#pm25 go on. The assistant reads
+ * these too (plain/corpus.ts).
  */
 import type { Both } from '../lib/lang'
 
