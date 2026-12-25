@@ -28,8 +28,8 @@ import { buildMessages } from '../src/prompts';
 
 describe('safety — prompt rules forbidding bare causal assertions are pinned', () => {
   it('causal skeleton keeps the measured-vs-estimated, no-fabrication and no-policy-estimate rules', () => {
-    // Arrange / Act — causal path system prompt (buildMessages joins
-    // SYSTEM_PROMPT + CAUSAL_REASONING_SECTION when includeCausalReasoning).
+    // Arrange / Act — causal path system prompt (buildMessages adds
+    // CAUSAL_REASONING_SECTION when includeCausalReasoning).
     const system = buildMessages('q', [], 3, 'ctx', true)[0].content;
     // Assert — the rules that make "uncertainty-free causal assertion" a
     // prompt violation (the deterministic layer cannot police model prose;

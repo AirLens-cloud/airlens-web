@@ -160,6 +160,12 @@ describe('buildMessages', () => {
     expect(system.content).not.toMatch(/Sensor\.Community|policy impact/i);
   });
 
+  it('puts the facts after the texts that they correct', () => {
+    const [{ content }] = buildMessages('hello', [], 10, GROUNDED, true, true);
+    expect(content.indexOf(GROUNDED)).toBeGreaterThan(0);
+    expect(content.indexOf('<platform_context>\n')).toBeGreaterThan(content.indexOf(GROUNDED));
+  });
+
   it('says of every question that there is no estimate of what a policy did, and why where it is asked', () => {
     // Act
     const [always] = buildMessages('hello', [], 10, GROUNDED);
