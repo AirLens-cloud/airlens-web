@@ -472,3 +472,11 @@
     font-size: var(--nx-fs-label);
   }
 }
+
+/* The text needs more lines here, and its card leaves the stations less room. */
+@media (max-width: 360px) {
+  .nx-how .nx-how-holes {
+    --center: clamp(22cqh, 50cqh - 150px, 35cqh);
+    --along: clamp(18cqh, 50cqh - 180px, 25cqh);
+  }
+}
