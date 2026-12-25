@@ -99,8 +99,8 @@ export default function NoPage() {
   function onPointerMove(event: PointerEvent<HTMLElement>) {
     // Whoever is on the way to a link is not wiping.
     if ((event.target as Element).closest('a, .nx-missing-panel')) return steam.lift()
-    const { left, top } = event.currentTarget.getBoundingClientRect()
-    steam.rub(event.clientX - left, event.clientY - top, event.timeStamp)
+    const { top } = event.currentTarget.getBoundingClientRect()
+    steam.rub(event.clientX, event.clientY - top, event.timeStamp)
   }
 
   function find(query: string) {

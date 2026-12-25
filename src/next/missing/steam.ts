@@ -58,7 +58,6 @@ export class Steam implements Pane {
     this.room = room
     this.touched = 0
     this.stays.fill(0)
-    this.wipe()
   }
 
   step(dt: number): boolean {

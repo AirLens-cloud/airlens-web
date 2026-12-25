@@ -151,10 +151,18 @@ describe('the hand of the reader', () => {
   })
 
   it('may go off the window, and come before its size is known', () => {
-    steam.rub(-50, -50, 0)
-    steam.rub(1500, 950, 100)
+    steam.rub(-30, 450, 0)
+    steam.rub(1470, 850, 300)
     steam.step(0)
-    expect(clearAt(1400, 880)).toBeGreaterThan(0)
+    expect(clearAt(10, 450)).toBeGreaterThan(0.5)
+    expect(clearAt(1430, 850)).toBeGreaterThan(0.5)
+    // Not on the other side of it.
+    expect(clearAt(1430, 450)).toBe(0)
+    expect(clearAt(10, 850)).toBe(0)
+    steam.rub(700, -900, 600)
+    steam.rub(700, 1800, 700)
+    steam.step(0)
+    expect(clearAt(700, 10)).toBeGreaterThan(1)
     steam = new Steam()
     steam.rub(100, 60, 0)
     steam.step(0)

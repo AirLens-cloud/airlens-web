@@ -24,6 +24,8 @@ describe('where an address may have been meant to go', () => {
     ['/methodolgy', '/methodology'],
     ['/trsut', '/trust'],
     ['/glosary', '/glossary'],
+    ['/metodolgy', '/methodology'],
+    ['/soeul.html', city('Seoul')],
     // Other names for what we have.
     ['/about-us', '/about'],
     ['/contact', '/about'],
@@ -32,6 +34,8 @@ describe('where an address may have been meant to go', () => {
     ['/api/v1', '/trust#api'],
     ['/docs', '/trust#api'],
     ['/help', '/about#faq'],
+    ['/faqs', '/about#faq'],
+    ['/cities', '/globe'],
     ['/chat', '/methodology#ask'],
     ['/privacy-policy', '/legal/privacy'],
     ['/terms-of-service', '/legal/terms'],
@@ -42,6 +46,7 @@ describe('where an address may have been meant to go', () => {
     ['/map/seoul', city('Seoul')],
     ['/usa/new-york', city('New York')],
     ['/mexico-city', city('Mexico City')],
+    ['/kuwait-city', '/country/KW'],
     ['/insights/mexico', '/country/MX'],
     ['/air-quality/delhi', city('Delhi')],
     // The longer name, where one holds another.
@@ -60,10 +65,10 @@ describe('where an address may have been meant to go', () => {
     ['/cote-divoire', '/country/CI'],
   ])('%s: %s', (path, to) => expect(meant(path)).toBe(to))
 
-  it.each(['/xyz', '/test', '/search', '/en', '/pricing', '/2026/12/25/some-title', '/%E0%A4%A', '/', ''])(
-    'makes nothing up for "%s"',
-    (path) => expect(guess(path)).toBeNull(),
-  )
+  it.each([
+    '/xyz', '/test', '/task', '/search', '/en', '/pricing', '/2026/12/25/some-title', '/%E0%A4%A',
+    '/', '',
+  ])('makes nothing up for "%s"', (path) => expect(guess(path)).toBeNull())
 
   it.each(['/login', '/wp-login.php', '/sign-up', '/account/settings', '/admin'])(
     'knows that %s is about an account',
@@ -127,6 +132,7 @@ describe('an address to read', () => {
     ['/today/soeul', '/today/soeul'],
     ['/%EC%84%9C%EC%9A%B8', '/서울'],
     ['/s%C3%A3o-paulo', '/são-paulo'],
+    ['/%E0%A4%A6%E0%A4%BF%E0%A4%B2%E0%A5%8D%E0%A4%B2%E0%A5%80', '/दिल्ली'],
     // What would look like something else, or like nothing, stays in its code.
     ['/a%20b%2Fc%3F', '/a%20b%2Fc%3F'],
     ['/%E2%80%AEcod.exe', '/%E2%80%AEcod.exe'],

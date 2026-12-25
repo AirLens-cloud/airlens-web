@@ -34,7 +34,7 @@ const legal = (id: DocumentId, words: string) =>
 /** The first seven are those that the screen lists. */
 export const PAGES: Way[] = [
   screen('today', 'air quality forecast weather hourly now camera 예보 날씨 시간별'),
-  screen('map', 'maps worldmap globe earth world wind fires wildfire smoke 지구본 세계 바람 산불'),
+  screen('map', 'maps globe earth world city cities wind fires wildfire smoke 지구본 세계 도시 바람 산불'),
   screen('countries', 'country insights ranking analytics averages 나라 국가 순위 연평균'),
   screen('stories', 'story blog news article articles dispatch 뉴스 기사 소식 블로그'),
   screen('trust', 'data sources status 자료 출처'),
@@ -44,7 +44,7 @@ export const PAGES: Way[] = [
   page('/trust#api', ['Open API', '공개 API'], 'api datasets developers docs mcp 개발'),
   page('/glossary', ['Glossary', '용어'], 'aqi pm25 pm10 ozone dqss 뜻'),
   page('/methodology#ask', ['Ask a question', '물어보기'], 'ask chat chatbot assistant 채팅 질문'),
-  page('/about#faq', ['Questions people ask', '자주 묻는 질문'], 'faq help support 도움말'),
+  page('/about#faq', ['Questions people ask', '자주 묻는 질문'], 'faq faqs help support 도움말'),
   legal('privacy', 'policy cookies cookie gdpr'),
   legal('terms', 'legal tos'),
   legal('ai-disclaimer', 'disclaimer'),
@@ -152,7 +152,7 @@ const ACCOUNT = /\b(log ?in|sign ?(in|up)|auth|account|profile|password|register
 export function guess(path: string): { way: Way; gone: boolean } | 'account' | null {
   const old = matchLegacyRedirect(path)
   const parts = partsOf(old?.target ?? path)
-  if (old?.kind === 'explain' || parts.some((part) => ACCOUNT.test(part))) return 'account'
+  if (parts.some((part) => ACCOUNT.test(part))) return 'account'
   const ways = parts.map(nearest)
   for (const kind of KINDS) {
     const way = ways.find((one) => one?.kind === kind)

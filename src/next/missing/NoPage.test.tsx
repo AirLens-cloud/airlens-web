@@ -116,7 +116,7 @@ describe('what it says about the address', () => {
     open('/next/report/scenario')
     expect(meant()![0]).toMatch(/^We no longer have this page/)
     cleanup()
-    open('/nextreport/scenario')
+    open('/nextseoul')
     expect(meant()).toBeNull()
   })
 })
@@ -143,12 +143,13 @@ describe('the sky', () => {
   })
 
   it.each([
-    ['without a value', () => be(SEOUL, { analysis: 'failed', forecast: 'failed' })],
-    ['while nobody knows where the reader is', () => be(null)],
-    ['where nothing can be drawn', () => useMotion.setState({ moving: [] })],
-  ])('stays covered %s, and does not ask to be wiped', (_when, set) => {
+    ['without a value', () => be(SEOUL, { analysis: 'failed', forecast: 'failed' }), null],
+    ['while nobody knows where the reader is', () => be(null), null],
+    ['where nothing can be drawn', () => useMotion.setState({ moving: [] }), 22],
+  ])('stays covered %s, and does not ask to be wiped', (_when, set, pm25) => {
     set()
     open()
+    expect(sky.pm25).toBe(pm25)
     expect(sky.label).toBe('A covered sky.')
     expect(said('.nx-ask-side')).toBe('Where we have nothing to show, we cover the sky.')
   })
@@ -165,7 +166,7 @@ describe('wiping', () => {
   it('is told where on the window the hand is, and when', () => {
     open()
     const rub = vi.spyOn(sky.pane as Steam, 'rub')
-    vi.spyOn(window_(), 'getBoundingClientRect').mockReturnValue({ left: 0, top: -40 } as DOMRect)
+    vi.spyOn(window_(), 'getBoundingClientRect').mockReturnValue({ top: -40 } as DOMRect)
     move(part('.nx-sky'), 300, 200, 1234)
     // Text is no reason to stop.
     move(screen.getByRole('heading', { level: 1 }), 310, 90, 1250)
