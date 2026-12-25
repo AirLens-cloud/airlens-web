@@ -58,8 +58,9 @@ const READ_DEADLINE_MS = 3_000
 
 /** What `read` delivers, or null when it takes too long, the same as a failed read. */
 async function inTime<T>(ctx: Ctx, read: Promise<T | null>): Promise<T | null> {
-  // A slow read may still finish after the page has gone out. The feeds then
-  // stay in memory, and the next visitor gets the filled page.
+  // A slow read may still finish after the page has gone out (the runtime allows
+  // 30 s). The news and blog feeds are then kept in memory, and the next visitor
+  // of this isolate gets the filled page. Country files are not kept.
   ctx.waitUntil(read)
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<null>((resolve) => {
@@ -92,8 +93,9 @@ export const countryHandler: Handler = async (ctx) => {
   const code = param(ctx, 'code')
   const shell = await fetchShell(ctx)
   if (!code) return shell
-  // Both files or neither: without the figures this page would give a reason for
-  // their absence ("insufficient control countries") that may not be true.
+  // Plain when either file is late: filled in without figures that are only late,
+  // this page would give another reason for their absence ("insufficient control
+  // countries").
   const data = await inTime(ctx, fetchCountryData(code))
   if (!data) return shell
   return renderSeoShell(shell, countryPageSeo(data.registry, data.impact))
