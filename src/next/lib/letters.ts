@@ -38,6 +38,7 @@ export function moreLetters(): Promise<void> {
 /**
  * After another page in this language nearly all of them are still in the browser, as is the piece
  * that next.html asks for at once: next to nothing of it came over the line. Then they need not wait.
+ * If they are gone all the same, or never came, the values are a little later, and nothing is lost.
  */
 export function keptLetters(): void {
   const files = performance.getEntriesByType('resource') as PerformanceResourceTiming[]

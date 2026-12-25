@@ -286,6 +286,21 @@ describe('Sky with graphics', () => {
     expect(bare()).toBeNull()
   })
 
+  it('writes the name anew if its letters are here only after it', async () => {
+    const { pen } = fakeGraphics()
+    let come = () => {}
+    vi.mocked(document.fonts.load).mockReturnValueOnce(new Promise((goOn) => (come = () => goOn([]))))
+    render(<Stage pm25={40} />)
+    await pass(14)
+    expect(canvas()).not.toBeNull()
+    expect(pen.fillText).not.toHaveBeenCalled()
+    await pass(6)
+    expect(pen.fillText).toHaveBeenCalledOnce()
+    come()
+    await pass(6)
+    expect(pen.fillText).toHaveBeenCalledTimes(2)
+  })
+
   it('loads picture and letters once, however often the view changes meanwhile', async () => {
     decode = () => new Promise((loaded) => setTimeout(loaded, 1000))
     fakeGraphics()

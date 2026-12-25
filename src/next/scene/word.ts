@@ -46,11 +46,23 @@ const font = (size: number) =>
 /** One that is not in the first piece of the font. Every page has that at once (styles/base.css). */
 const OTHER = /[^ -ÿ\u2000-\u209f]/
 
-/** Korean comes in many small font files: this fetches the ones `word` needs. */
-export async function loadWordFont(word: string): Promise<void> {
-  if (OTHER.test(word)) await moreLetters()
-  // Without them the name is drawn in the system font.
-  await document.fonts.load(font(100), word).catch(() => {})
+/** The longest that a name waits for its letters (ms). A line can stall without an error. */
+const PATIENCE_MS = 15_000
+
+/**
+ * Korean comes in many small font files: this fetches the ones `word` needs, and has it drawn. If
+ * they take too long it is drawn in the system font, and once more when they come.
+ */
+export async function loadWordFont(word: string, draw: () => void): Promise<void> {
+  const late = setTimeout(draw, PATIENCE_MS)
+  try {
+    if (OTHER.test(word)) await moreLetters()
+    await document.fonts.load(font(100), word)
+  } catch {
+    // There are none to come: the system font it is.
+  }
+  clearTimeout(late)
+  draw()
 }
 
 /** Draws `word` on `canvas` at `scale` pixels per CSS pixel; returns where it goes. */

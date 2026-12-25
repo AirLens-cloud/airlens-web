@@ -114,7 +114,7 @@ export function startSmoke(
       ...moving,
       write(next) {
         asked = next
-        void loadWordFont(next).then(() => {
+        void loadWordFont(next, () => {
           // The font of a word that came later may have been here first.
           if (next !== asked) return
           word = next
