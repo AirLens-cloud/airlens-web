@@ -91,7 +91,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
         <section className="nx-story-next">
           <h2>{t('More from other newsrooms', '다른 매체의 소식 더 보기')}</h2>
           <ul className="nx-rows">
-            {others.slice(0, 3).map(({ slug, url, title, newsroom, publishedMs }) => (
+            {others.map(({ slug, url, title, newsroom, publishedMs }) => (
               <li key={slug}>
                 <a href={url} lang={langOf(title)}>
                   {title}

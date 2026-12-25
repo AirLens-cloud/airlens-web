@@ -127,6 +127,7 @@
 }
 
 .nx-meaning {
+  min-height: 7em; /* a level, a line of advice and two more: the panel does not grow for them */
   color: var(--nx-ink-soft);
   font-size: var(--nx-fs-small);
   line-height: 1.45;

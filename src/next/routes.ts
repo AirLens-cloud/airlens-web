@@ -99,13 +99,16 @@ const SCREENS: Route<Place>[] = [
   ),
 ]
 
-/** Pages of the current site that became a part of another screen. */
+/** Pages of the current site that became a part of another screen, and two addresses that never
+    were: visitors have looked for the documents there. */
 const FOLDED = [
   { from: '/data-sources', to: '/trust#sources' },
   { from: '/datasets', to: '/trust#api' },
   { from: '/research', to: '/methodology#papers' },
   { from: '/learn', to: '/methodology#reading' },
   { from: '/faq', to: '/about#faq' },
+  { from: '/privacy', to: '/legal/privacy' },
+  { from: '/terms', to: '/legal/terms' },
 ]
 
 const PREVIEW = /^\/next(?=\/|$)/

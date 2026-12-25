@@ -448,7 +448,7 @@ const PAGES: Record<
         ({ id, name, what, short }) => html`
 <dt id="${id}">${t(...name)}</dt><dd>${t(...what)} ${t(...short)}</dd>`,
       )}</dl>
-<h2>${t('Reading a value', '값을 읽을 때')}</h2>
+<h2 id="reading">${t('Reading a value', '값을 읽을 때')}</h2>
 <dl>${NOTES.map(
         ({ id, name, text, short }) => html`
 <dt id="${id}">${t(...name)}</dt><dd>${t(...text)} ${t(...short)}</dd>`,

@@ -167,6 +167,27 @@ describe('First screen', () => {
     expect(sky()).toBe('A landscape with haze drawn from a PM2.5 value of 20.')
   })
 
+  it('leaves what is there in its place when the other value comes in', () => {
+    const last = () => [...document.querySelector('.nx-meaning p:last-child')!.childNodes]
+    open(analysis(8), LOADING)
+    const [room, doubt] = last() as [HTMLElement, Text]
+    // Out of sight, on the line that this will be on.
+    expect(room.textContent).toBe('')
+    expect(room.dataset.longest).toBe('The two models are within 5 of each other.')
+    expect(doubt.data).toBe('This model gives no range or quality score.')
+
+    vi.mocked(useTodayCams).mockReturnValue(forecast(10))
+    act(() => useLocationChoiceStore.setState({ denied: true })) // whatever draws it anew
+    expect(last()).toEqual([room, doubt])
+    expect(room.children).toHaveLength(1)
+    expect(room.children[0].textContent).toBe('The two models are within 5 of each other. ')
+    expect(room.dataset.longest).toBeUndefined()
+    cleanup()
+    // No more than an advice is there a comparison for an old value.
+    open(analysis(8, 60), LOADING)
+    expect((last()[0] as HTMLElement).dataset.longest).toBeUndefined()
+  })
+
   it('draws the haze, and explains the air, from the value the reader picks', () => {
     const frame = analysis(8)
     frame.tenths[IN_TOKYO] = 120

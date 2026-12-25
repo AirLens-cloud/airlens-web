@@ -1,0 +1,14 @@
+/* A corner that nothing else uses, above whatever is there (frames.ts). */
+.nx-frames {
+  position: fixed;
+  z-index: 100;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: var(--nx-fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--nx-paper);
+  background: var(--nx-ink);
+  pointer-events: none;
+}

@@ -118,13 +118,13 @@ async function loadNewsFeed(): Promise<{ articles: NewsArticle[]; refTime: strin
       return null
     }
     const payload = (await res.json()) as unknown
-    const rows: unknown[] = Array.isArray(payload)
-      ? payload
-      : isRecord(payload) && Array.isArray(payload.articles)
-        ? (payload.articles as unknown[])
-        : []
+    const rows: unknown = isRecord(payload) ? payload.articles : payload
+    if (!Array.isArray(rows)) {
+      logger.warn('news feed has another shape')
+      return null
+    }
     const articles = rows
-      .filter((r): r is RawNewsRow => isRecord(r))
+      .filter((r: unknown): r is RawNewsRow => isRecord(r))
       .map(mapRow)
       .filter((a): a is NewsArticle => a !== null)
       .sort(byPublishedDesc)

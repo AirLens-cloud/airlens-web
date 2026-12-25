@@ -5,6 +5,7 @@ import { __resetNewsFeedCache } from '../../api/news'
 import { clearResourceCache } from '../../lib/resourceCache'
 import { useAnalysis } from '../lib/analysis'
 import { useLang } from '../lib/lang'
+import { lookUpArticle } from '../lib/lookup'
 import { useAir } from '../lib/useAir'
 import type Sky from '../scene/Sky'
 import Article from './Article'
@@ -90,6 +91,21 @@ describe('an article', () => {
     expect(article().textContent).toContain('AirLens did not write or check them.')
     expect(linksOf(article())[0]).toEqual(['Read it at The Guardian', 'https://news.example/smoke'])
     expect(ask).toHaveBeenCalledOnce()
+  })
+
+  it('is there at once if the server has put it into the page', async () => {
+    ask.mockImplementation(async () => Response.json({ articles: [row('smoke'), row('soot', { title: 'Soot' })] }))
+    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
+    given.textContent = JSON.stringify(await lookUpArticle('smoke'))
+    document.head.append(given)
+    __resetNewsFeedCache()
+    ask.mockReset()
+    render(<Article params={{ slug: 'smoke' }} />)
+    expect(title().textContent).toBe('Smoke over the hills')
+    expect(more()[0]).toEqual(['Soot', 'https://news.example/soot'])
+    await act(async () => {})
+    given.remove()
+    expect(ask).not.toHaveBeenCalled()
   })
 
   it('is the one of the address, also after another', async () => {

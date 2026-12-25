@@ -1,10 +1,12 @@
 /** Our own stories, in the language of the page. */
-import { fetchBlogFeed, fetchBlogPostBySlug } from '../../api/blog'
+import { useState } from 'react'
+import { fetchBlogFeed } from '../../api/blog'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import type { BlogFeedResult } from '../../types/blog'
-import { daysIn, inLang } from './feeds'
+import { daysIn, headingIn, inLang } from './feeds'
 import { useLang, type Both } from './lang'
+import { lookUpStory, readGiven, type StoryLookup } from './lookup'
 
 /** Why there is no story to show. */
 function without(feed: BlogFeedResult | null): Both {
@@ -26,29 +28,25 @@ export function useStories() {
   }
 }
 
-async function loadStory(slug: string) {
-  const found = await fetchBlogPostBySlug(slug)
-  // They all came in one file: this asks for nothing more.
-  return { found, feed: found.status === 'unavailable' ? found : await fetchBlogFeed() }
-}
-
-/** One of them whole, and the others to go on with. */
+/** One of them whole, and two others to go on with. */
 export function useStory(slug: string) {
   const lang = useLang((s) => s.lang)
-  const loaded = useCachedResource<Awaited<ReturnType<typeof loadStory>> | null>(
+  const [given] = useState(readGiven<StoryLookup>)
+  const loaded = useCachedResource(
     `story:${slug}`,
-    () => loadStory(slug),
+    async () => given ?? lookUpStory(slug),
     FEED_CACHE_TTL_MS,
-    null,
+    given,
   )
-  const { found, feed } = loaded ?? {}
+  const found = loaded?.found
+  const others = (loaded?.others ?? []).flatMap((post) => {
+    const heading = headingIn(post, lang)
+    return heading ? { slug: post.slug, heading, publishedMs: Date.parse(post.publishedAt ?? '') } : []
+  })
   return {
     status: found?.status ?? 'loading',
     post: found?.status === 'found' ? found.post : undefined,
-    others:
-      feed?.status === 'ready'
-        ? feed.posts.filter((post) => post.slug !== slug).flatMap((post) => inLang(post, lang))
-        : [],
+    others: others.slice(0, 2),
     writeDay: daysIn(lang),
   }
 }

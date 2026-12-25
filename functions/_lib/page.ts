@@ -3,10 +3,16 @@
  * of the address that was asked for. So a search engine, a shared link and a browser without
  * scripts get what a reader sees, and an address that leads nowhere is a 404.
  */
-import { fetchBlogFeed, fetchBlogPostBySlug } from '../../src/api/blog'
-import { fetchArticleBySlug, fetchDispatchFeed } from '../../src/api/news'
+import { fetchBlogFeed } from '../../src/api/blog'
+import { fetchDispatchFeed } from '../../src/api/news'
 import { ldScriptJson } from '../../src/lib/seo/jsonld'
 import type { Lang } from '../../src/next/lib/lang'
+import {
+  lookUpArticle,
+  lookUpStory,
+  type ArticleLookup,
+  type StoryLookup,
+} from '../../src/next/lib/lookup'
 import { html } from '../../src/next/plain/html'
 import { plainOf, type Found, type Plain } from '../../src/next/plain/pages'
 import { resolve, type Place } from '../../src/next/routes'
@@ -34,23 +40,30 @@ declare const HTMLRewriter: new () => Rewriter
 
 type Shown = Exclude<Place, { kind: 'moved' }>
 
+interface Texts extends Found {
+  /** For the screen, so that it does not have to ask again. */
+  given?: StoryLookup | ArticleLookup
+}
+
 /** Fills in the texts that a page is about. One that cannot be read is left out. */
-async function read({ screen, params: { slug } }: Shown & { kind: 'screen' }, found: Found) {
+async function read({ screen, params: { slug } }: Shown & { kind: 'screen' }, texts: Texts) {
   if (screen === 'story') {
-    const answer = await fetchBlogPostBySlug(slug)
-    if (answer.status !== 'unavailable') found.story = answer.status === 'found' ? answer.post : null
+    const given = await lookUpStory(slug)
+    if (given.found.status === 'unavailable') return
+    texts.story = given.found.status === 'found' ? given.found.post : null
+    texts.given = given
   } else if (screen === 'article') {
-    const answer = await fetchArticleBySlug(slug)
-    if (answer.status !== 'unavailable') {
-      found.article = answer.status === 'found' ? answer.article : null
-    }
+    const given = await lookUpArticle(slug)
+    if (given.found.status === 'unavailable') return
+    texts.article = given.found.status === 'found' ? given.found.article : null
+    texts.given = given
   } else if (screen === 'stories') {
     await Promise.all([
       fetchBlogFeed().then((feed) => {
-        if (feed.status === 'ready') found.stories = feed.posts
+        if (feed.status === 'ready') texts.stories = feed.posts
       }),
       fetchDispatchFeed().then((feed) => {
-        if (feed.status === 'ready') found.articles = feed.articles
+        if (feed.status === 'ready') texts.articles = feed.articles
       }),
     ])
   }
@@ -59,10 +72,10 @@ async function read({ screen, params: { slug } }: Shown & { kind: 'screen' }, fo
 /** How long a page waits for them. It goes out without them then, and the screen asks again. */
 export const PATIENCE_MS = 1500
 
-async function find(place: Shown, waitUntil: Ctx['waitUntil']): Promise<Found> {
-  const found: Found = {}
-  if (place.kind === 'missing') return found
-  const reading = read(place, found)
+async function find(place: Shown, waitUntil: Ctx['waitUntil']): Promise<Texts> {
+  const texts: Texts = {}
+  if (place.kind === 'missing') return texts
+  const reading = read(place, texts)
   // Too late for this reader, they are there for the next one: both feeds are kept for a while.
   waitUntil(reading)
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -71,15 +84,19 @@ async function find(place: Shown, waitUntil: Ctx['waitUntil']): Promise<Found> {
   })
   await Promise.race([reading, enough])
   clearTimeout(timer)
-  return found
+  return texts
 }
 
 /** The screens that open with a value of now. The others open with a text, which should not have
     to share the line with the values, and ask for those themselves. */
-const OF_NOW = new Set(['home', 'today', 'map', 'trust', 'methods', 'about', 'missing'])
+const OF_NOW = new Set(['home', 'today', 'map', 'trust', 'methods', 'missing'])
+
+/** Or Cloudflare hides our address from whoever has no scripts, and adds one that uncovers it:
+    https://developers.cloudflare.com/waf/tools/scrape-shield/email-address-obfuscation/ */
+const openly = (words: string) => `<!--email_off-->${words}<!--/email_off-->`
 
 /** Texts and attributes are escaped here, and what goes in as HTML has been (plain/html.ts). */
-function fill(start: Response, plain: Plain, name: string, lang: Lang): Response {
+function fill(start: Response, plain: Plain, name: string, lang: Lang, given: Texts['given']) {
   const title = withSite(plain.title)
   const names = {
     'meta[name="description"]': plain.about,
@@ -94,6 +111,7 @@ function fill(start: Response, plain: Plain, name: string, lang: Lang): Response
   const added = [
     ...plain.others.map(([to, url]) => html`<link rel="alternate" hreflang="${to}" href="${url}">`.text),
     ...plain.facts.map((fact) => `<script type="application/ld+json">${ldScriptJson(fact)}</script>`),
+    given ? `<script type="application/json" id="given">${ldScriptJson({ ...given })}</script>` : '',
   ]
 
   const rewriter = new HTMLRewriter()
@@ -101,7 +119,7 @@ function fill(start: Response, plain: Plain, name: string, lang: Lang): Response
     .on('title', { element: (words) => words.setInnerContent(title) })
     .on('link[rel="canonical"]', { element: (link) => link.setAttribute('href', plain.url) })
     .on('head', { element: (head) => head.append(added.join(''), { html: true }) })
-    .on('#root', { element: (root) => root.setInnerContent(plain.body, { html: true }) })
+    .on('#root', { element: (root) => root.setInnerContent(openly(plain.body), { html: true }) })
   for (const [selector, content] of Object.entries(names)) {
     rewriter.on(selector, { element: (meta) => meta.setAttribute('content', content) })
   }
@@ -132,17 +150,15 @@ export const pagesFrom =
     if (place.kind === 'missing') {
       // It can be a file, or an address of public/_redirects. For all others the start page comes.
       const file = await next()
-      const isStart =
-        file.headers.get('content-type')?.includes('text/html') &&
-        file.headers.get('etag') === start.headers.get('etag')
-      if (!isStart) return file
+      const isPage = file.ok && file.headers.get('content-type')?.includes('text/html')
+      if (!isPage || (await file.clone().text()) !== (await start.clone().text())) return file
     }
 
     try {
       const lang = searchParams.get('lang') === 'ko' ? 'ko' : 'en'
-      const found = await find(place, waitUntil)
+      const { given, ...found } = await find(place, waitUntil)
       const plain = plainOf(place, { ...found, lang, path: pathname, city: searchParams.get('city') })
-      return fill(start, plain, place.kind === 'screen' ? place.screen : place.kind, lang)
+      return fill(start, plain, place.kind === 'screen' ? place.screen : place.kind, lang, given)
     } catch (error) {
       // The screen does without all this.
       console.error('No words for the page:', error)

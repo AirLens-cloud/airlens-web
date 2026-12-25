@@ -132,7 +132,7 @@ function Reading({ slug, here }: ReadingProps) {
         <section className="nx-story-next">
           <h2>{t('Read next', '이어서 읽을 글')}</h2>
           <ul className="nx-rows">
-            {others.slice(0, 2).map(({ slug, heading, publishedMs }) => (
+            {others.map(({ slug, heading, publishedMs }) => (
               <li key={slug}>
                 <a href={href(`/blog/${slug}`)}>{heading}</a>
                 <span>{!Number.isNaN(publishedMs) && writeDay(publishedMs)}</span>

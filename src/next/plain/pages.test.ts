@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { BlogPost } from '../../types/blog'
 import type { NewsArticle } from '../../types/news'
@@ -109,7 +111,7 @@ describe('every page', () => {
     // Without scripts there is nobody to ask.
     const named = new Set(links.filter((to) => to !== '/methodology#ask'))
     expect(named.size).toBeGreaterThan(5)
-    for (const to of [...named, '/about#faq']) {
+    for (const to of [...named, '/about#faq', '/methodology#reading']) {
       const { pathname, hash } = new URL(to, 'https://airlens.cloud')
       expect(ask(pathname).page.getElementById(hash.slice(1)), to).not.toBeNull()
     }
@@ -478,4 +480,19 @@ it('knows that an address leads nowhere', () => {
   expect(ask('/nothing').page.querySelectorAll('p')).toHaveLength(0)
   // It is not to be taken for one of another site.
   expect(ask('https://airlens.cloud//evil.example/x').url).toBe('https://airlens.cloud//evil.example/x')
+})
+
+it('does not make a browser load the web font', () => {
+  const style = document.createElement('style')
+  style.textContent = ['styles/base.css', 'plain/plain.css']
+    .map((file) => readFileSync(`src/next/${file}`, 'utf8'))
+    .join('')
+  document.head.append(style)
+  document.body.innerHTML = write('/about?lang=ko').body
+  for (const words of document.querySelectorAll('.nx-plain, .nx-plain *')) {
+    expect(getComputedStyle(words).fontFamily).toBe('system-ui, sans-serif')
+  }
+  document.body.replaceChildren()
+  expect(getComputedStyle(document.body).fontFamily).toContain('Wanted Sans')
+  style.remove()
 })

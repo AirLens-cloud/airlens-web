@@ -1,5 +1,8 @@
-/* The words that the server puts on every page (pages.ts), until the screen takes their place. */
+/* The words that the server puts on every page (pages.ts), until the screen takes their place.
+   They are in a font of the device. A browser loads the web font for hidden words too, and in
+   Korean that is 300 KB, ahead of the code of the screen. */
 .nx-plain {
+  font-family: system-ui, sans-serif;
   max-width: 44em;
   margin-inline: auto;
   padding: 32px var(--nx-gutter);

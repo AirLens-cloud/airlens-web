@@ -39,6 +39,10 @@ beforeEach(() => {
     return screen === 'map' ? map.promise : Promise.resolve()
   }
   vi.doMock('./screens', () => ({ LATER: new Proxy({}, { get: code }) }))
+  vi.doMock('./frames', () => {
+    asked.push('the frames')
+    return {}
+  })
 })
 
 describe('the start', () => {
@@ -73,6 +77,18 @@ describe('the start', () => {
     expect(early.map(({ as, crossOrigin, href }) => [as, crossOrigin, href])).toEqual(
       files.map((file) => ['fetch', 'anonymous', file]),
     )
+  })
+
+  it('asks for no text that the server has put into the page', async () => {
+    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
+    document.head.append(given)
+    await open('/next/blog/a-story')
+    expect(document.head.querySelector('link')).toBeNull()
+  })
+
+  it('counts the frames only where the address asks for that', async () => {
+    await open('/next/globe?fps')
+    await vi.waitFor(() => expect(asked).toContain('the frames'))
   })
 
   it('goes on when that code does not come', async () => {
