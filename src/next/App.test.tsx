@@ -27,6 +27,7 @@ vi.mock('./story/Story', () => ({
 vi.mock('./story/Article', () => ({
   default: ({ params }: ScreenProps) => <h1>Their article: {params.slug}</h1>,
 }))
+vi.mock('./missing/NoPage', () => ({ default: () => <h1>Nothing here</h1> }))
 vi.mock('./about/About', () => ({
   default: ({ params }: ScreenProps) => <h1>Our document: {params.doc}</h1>,
 }))
@@ -46,6 +47,7 @@ beforeAll(async () => {
     import('./story/Story'),
     import('./story/Article'),
     import('./about/About'),
+    import('./missing/NoPage'),
   ])
 })
 
@@ -69,10 +71,13 @@ describe('App', () => {
     cleanup()
     open('map')
     expect(document.title).toBe('Map · AirLens')
-    cleanup()
+  })
+
+  it('says so where there is none', async () => {
     useLang.setState({ lang: 'ko' })
     render(<App place={{ kind: 'missing' }} />)
     expect(document.title).toBe('없는 페이지 · AirLens')
+    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeDefined()
   })
 
   it.each([

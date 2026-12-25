@@ -7,8 +7,9 @@ export interface ScreenProps {
 }
 
 /** The code of every screen but the first, which would have to wait for it. */
-export const LATER: Partial<
-  Record<Screen, () => Promise<{ default: ComponentType<ScreenProps> }>>
+export const LATER: Record<
+  Exclude<Screen, 'home'> | 'missing',
+  () => Promise<{ default: ComponentType<ScreenProps> }>
 > = {
   today: () => import('./today/Today'),
   map: () => import('./map/WorldMap'),
@@ -20,4 +21,5 @@ export const LATER: Partial<
   trust: () => import('./trust/Trust'),
   methods: () => import('./methods/Methods'),
   about: () => import('./about/About'),
+  missing: () => import('./missing/NoPage'),
 }

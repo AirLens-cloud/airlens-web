@@ -1,6 +1,6 @@
 import { filterCities } from '../../lib/cityCatalog'
 import { useLang, useT, type Both } from '../lib/lang'
-import { countryNames } from '../lib/place'
+import { wordsFor } from '../lib/place'
 import Find from '../place/Find'
 import { latest, writeAverage, type Country } from './record'
 
@@ -22,7 +22,7 @@ export default function FindCountry({ countries, label, averages, onPick }: Find
       country,
       name: t(...country.name),
       countryCode: country.code,
-      aliases: countryNames(country.code),
+      aliases: wordsFor(country.code),
     }))
     const found = filterCities(
       named.sort((a, b) => a.name.localeCompare(b.name, lang)),

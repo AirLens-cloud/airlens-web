@@ -1,11 +1,15 @@
 import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore } from '../store/locationChoiceStore'
-import { useLang } from './lib/lang'
+import { useLang, useT } from './lib/lang'
 import { start } from './start'
 
-// Their code is not needed here.
-vi.mock('./screens', () => ({ LATER: {} }))
+/** Any of the screens. */
+const Page = () => <p>{useT()('Nothing here', '없습니다')}</p>
+vi.mock('./screens', () => {
+  const page = async () => ({ default: Page })
+  return { LATER: { today: page, map: page, methods: page, missing: page } }
+})
 
 let chosen: string | null = null
 
@@ -21,13 +25,13 @@ afterEach(() => vi.unstubAllGlobals())
 it('opens in the language of the address, and in the last one chosen when it comes back', async () => {
   window.history.replaceState(null, '', '/next/nowhere?lang=ko')
   await act(async () => start({ kind: 'missing' }))
-  expect(screen.getByText('이 주소에는 페이지가 없습니다.')).toBeDefined()
+  expect(screen.getByText('없습니다')).toBeDefined()
 
   // Another page of the site was left in English; Back brings this one out of memory.
   chosen = 'en'
   const back = Object.assign(new Event('pageshow'), { persisted: true })
   await act(async () => window.dispatchEvent(back))
-  expect(screen.getByText('There is no page at this address.')).toBeDefined()
+  expect(screen.getByText('Nothing here')).toBeDefined()
 })
 
 it('keeps the language when Back only leads to another place on the page', async () => {
@@ -39,12 +43,12 @@ it('keeps the language when Back only leads to another place on the page', async
   window.history.replaceState(null, '', '/next/nowhere?lang=ko')
   const back = () => act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
   await back()
-  expect(screen.getByText('There is no page at this address.')).toBeDefined()
+  expect(screen.getByText('Nothing here')).toBeDefined()
   expect(window.location.href).toBe('http://localhost:3000/next/nowhere')
   // What is chosen in another tab is not for this one: a link to a place on it does the same.
   chosen = 'ko'
   await back()
-  expect(screen.getByText('There is no page at this address.')).toBeDefined()
+  expect(screen.getByText('Nothing here')).toBeDefined()
   // And the other way round.
   act(() => useLang.getState().choose('ko'))
   window.history.replaceState(null, '', '/next/nowhere')

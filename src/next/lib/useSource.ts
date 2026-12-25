@@ -2,9 +2,10 @@ import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
 import { MODEL_NAMES, otherCity, writeAge, type Estimate, type Model, type Silence } from './air'
 import { useLang, useT, type Both } from './lang'
 
-export const WHY_SILENT: Record<Silence, Both> = {
+export const WHY_SILENT: Record<Silence | 'none', Both> = {
   loading: ['Loading…', '불러오는 중…'],
   failed: ['Could not be loaded', '불러오지 못함'],
+  none: ['None for now', '지금은 없음'],
   'beyond-scale': ['Off our scale, so not used', '눈금을 벗어나 쓰지 않음'],
   'too-far': [`None within ${ADVICE_RADIUS_KM} km`, `${ADVICE_RADIUS_KM}km 안에 없음`],
   'no-hour': ['No value for this hour', '지금 시각의 값 없음'],

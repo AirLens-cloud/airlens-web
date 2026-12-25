@@ -4,7 +4,7 @@ import { startLoop, type Pace } from './loop'
 import { createPainter, isPhone, sharpness } from './painter'
 import { loseFootage, PICTURES, type PictureName } from './pictures'
 import { FRAGMENT } from './shader'
-import { SkyState, type View } from './skyState'
+import { LIFTED, SkyState, type View } from './skyState'
 import { Spring } from './spring'
 import { drawWord, loadWordFont, type Frame } from './word'
 
@@ -144,6 +144,9 @@ export function startScene(
     const aside = state.view!.aside?.()
     set('uCover', aside === undefined ? state.cover.value : 1)
     set('uAside', (aside ?? 0) * scale * (1 - state.cover.value))
+    const { pane } = state.view!
+    set('uSteamed', pane ? 1 : 0)
+    if (pane) painter!.fill('uWiped', pane.columns, pane.wiped)
     // Without a word there is no picture of one either.
     set('uInk', state.word ? state.ink.value : 0)
     set('uTime', time)
@@ -180,6 +183,8 @@ export function startScene(
       word: !!words.get(lettersOf(view)),
     })
     if (!state.picture) return 'still'
+    // Before that there is nothing behind it to be seen.
+    if (state.cover.value < LIFTED && view.pane?.step(playing ? dt : Infinity)) moving = true
     const last = edges
     // The page may be done with these slices, or have others, while the view still goes
     // under its cover: they stay where they were.
@@ -239,6 +244,8 @@ export function startScene(
   resizing.observe(text)
 
   function onPointerMove(event: PointerEvent) {
+    // Whoever wipes a window wants to see that, also while the scene is paused.
+    if (state.view?.pane) loop.kick()
     if (!playing || event.pointerType !== 'mouse') return
     pointer.x.target = event.clientX / window.innerWidth - 0.5
     pointer.y.target = event.clientY / window.innerHeight - 0.5

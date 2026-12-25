@@ -435,6 +435,7 @@ describe('where a source has nothing', () => {
     ['the forecast is for the city next to it', 3, { cams: forecast(HOURS, { cityName: 'Incheon' }) }],
     ['the forecast is about to end', 3, { cams: forecast([20, 21]) }],
     ['the readings failed', 4, { measured: 'failed' }],
+    ['there are no readings for now', 4, { measured: 'none' }],
     ['no station is near', 4, { measured: readings() }],
     ['the ranges failed', 5, { ranges: 'failed' }],
     ['the ranges are over', 5, { ranges: band([[0, 31, 74]]) }],

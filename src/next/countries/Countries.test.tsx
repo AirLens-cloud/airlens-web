@@ -308,6 +308,8 @@ describe('the search', () => {
     expect(options()).toEqual(['Finland4.6'])
     type('korea')
     expect(options()).toEqual(['South Korea26'])
+    type('uae') // nobody's here
+    expect(options()).toEqual([])
     type('jp')
     fireEvent.keyDown(field(), { key: 'Enter' })
     expect(says()).toEqual(['Japan', '13 µg/m³'])

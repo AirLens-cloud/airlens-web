@@ -85,6 +85,7 @@ describe('City search', () => {
     ['한국', ['Busan', 'Seoul']],
     ['united k', ['London']],
     ['uk', ['London']],
+    ['britain', ['London']],
     ['  ', ['Busan', 'Chengdu', 'London', 'Seoul', 'Tokyo']],
   ])('finds by "%s", in either language', async (query, found) => {
     await open()

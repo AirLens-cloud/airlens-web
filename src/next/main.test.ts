@@ -34,14 +34,11 @@ beforeEach(() => {
     asked.push('the rest')
     return rest.promise
   })
-  vi.doMock('./screens', () => ({
-    LATER: {
-      map: () => {
-        asked.push('the map')
-        return map.promise
-      },
-    },
-  }))
+  const code = (_: object, screen: string) => () => {
+    asked.push(`the ${screen}`)
+    return screen === 'map' ? map.promise : Promise.resolve()
+  }
+  vi.doMock('./screens', () => ({ LATER: new Proxy({}, { get: code }) }))
 })
 
 describe('the start', () => {
@@ -87,12 +84,13 @@ describe('the start', () => {
   })
 
   it.each([
-    ['/next', { kind: 'screen', screen: 'home', params: {} }],
-    ['/next/nowhere', { kind: 'missing' }],
-  ])('asks for no other screen at %s', async (address, place) => {
+    ['/next', { kind: 'screen', screen: 'home', params: {} }, ['the rest']],
+    // That there is nothing is a screen as well.
+    ['/next/nowhere', { kind: 'missing' }, ['the missing', 'the rest']],
+  ])('asks for what there is to see at %s, and for no more', async (address, place, parts) => {
     await open(address)
     rest.come({ start })
     await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith(place))
-    expect(asked).toEqual(['the rest'])
+    expect(asked).toEqual(parts)
   })
 })
