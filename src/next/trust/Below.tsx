@@ -1,7 +1,7 @@
 import { useT, type Both } from '../lib/lang'
 import { href } from '../routes'
 import Service from '../shell/Service'
-import { API, API_SPEC, PATHS } from './api'
+import { API, API_ABOUT, API_SPEC, PATHS } from './api'
 import Sources from './Sources'
 
 /** Where the same questions are taken further. */
@@ -35,10 +35,10 @@ export default function Below() {
       <Service
         id="api"
         title={t(...API)}
-        lead={t(
-          'It is read-only and does not have the city forecast. Each response says what its values cannot tell you. The table above has the terms of each source. One address can ask 120 times a minute.',
-          '읽기만 할 수 있고, 도시 예보는 들어 있지 않습니다. 응답마다 그 값이 알려 주지 못하는 것이 함께 옵니다. 출처마다의 이용 조건은 위의 표에 있습니다. 주소 하나에서 1분에 120번까지 부를 수 있습니다.',
-        )}
+        lead={`${t(...API_ABOUT)} ${t(
+          'The table above has the terms of each source.',
+          '출처마다의 이용 조건은 위의 표에 있습니다.',
+        )}`}
       >
         <dl className="nx-paths">
           {PATHS.map(([path, about]) => (

@@ -41,10 +41,10 @@ function vectorizeIndexName(toml: string): string {
 interface RetrievalCase {
   q: string;
   /** Vectorize vector id this question should retrieve — the exact
-   *  `${category}:${slug}` scheme scripts/build-corpus.mjs assigns (e.g.
+   *  `${category}:${slug}` scheme of src/next/plain/corpus.ts (e.g.
    *  `methodology:aqi-conversion`, `faq:value-not-showing`), not a keyword
-   *  guess. src/next/plain/corpus.test.ts checks that the site still has
-   *  a text under each of them. */
+   *  guess. The test next to that file checks that it still has a text
+   *  under each of them. */
   expectedId: string;
 }
 

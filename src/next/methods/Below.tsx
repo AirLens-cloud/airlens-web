@@ -5,7 +5,7 @@ import { href } from '../routes'
 import Boundary from '../shell/Boundary'
 import WhenNear from '../shell/WhenNear'
 import Ask from './Ask'
-import { KINDS, NOTES } from './kinds'
+import { KINDS, NOTES, WAYS } from './kinds'
 import Words from './Words'
 import './below.css'
 
@@ -19,13 +19,8 @@ export default function Below() {
     <>
       <section id="nature-overview" className="nx-wrap nx-section">
         <div className="nx-section-head">
-          <h2>{t('Seven ways a value can come about', '값이 생기는 일곱 가지 길')}</h2>
-          <p className="nx-lead">
-            {t(
-              'Every number here is one of these. Only the first kind was measured.',
-              '여기 있는 숫자는 모두 이 가운데 하나입니다. 잰 값은 첫 번째뿐입니다.',
-            )}
-          </p>
+          <h2>{t(...WAYS[0])}</h2>
+          <p className="nx-lead">{t(...WAYS[1])}</p>
         </div>
         <div className="nx-kinds">
           <div aria-hidden="true">

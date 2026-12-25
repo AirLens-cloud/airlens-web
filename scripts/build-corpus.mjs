@@ -5,8 +5,8 @@
  *
  * The texts are made of the files that the pages themselves are made of (src/next/plain/corpus.ts,
  * which has the tests), so the two cannot say different things. Run this again whenever those
- * change. An id stays with its text, so a run writes over what the last one wrote. What is gone
- * from the pages has to be deleted by its id (workers/assistant/README.md, "Removed entries").
+ * change: it writes over what the last run wrote. When, and what to delete by hand after it:
+ * workers/assistant/README.md, "Refresh" and "Removed entries".
  *
  * Usage:
  *   ADMIN_REINDEX_SECRET=... npm run build-corpus -- [worker-url]

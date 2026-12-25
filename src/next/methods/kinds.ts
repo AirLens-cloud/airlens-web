@@ -14,7 +14,14 @@ export interface Kind {
   seen?: [to: string, name: Both]
 }
 
-/** How a value can come about. */
+export const WAYS: [name: Both, about: Both] = [
+  ['Seven ways a value can come about', '값이 생기는 일곱 가지 길'],
+  [
+    'Every number here is one of these. Only the first kind was measured.',
+    '여기 있는 숫자는 모두 이 가운데 하나입니다. 잰 값은 첫 번째뿐입니다.',
+  ],
+]
+
 export const KINDS: Kind[] = [
   {
     id: 'nature-observation',

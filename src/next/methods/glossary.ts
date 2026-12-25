@@ -5,12 +5,11 @@
  */
 import type { Both } from '../lib/lang'
 
-export interface Word {
-  /** None where kinds.ts has a text with the same one: the links lead there. */
-  id?: string
-  name: Both
-  means: Both
-}
+export type Word = { name: Both; means: Both } & (
+  | { id: string; under?: undefined }
+  /** One that kinds.ts says more about, under this id: the links lead there. */
+  | { id?: undefined; under: string }
+)
 
 export const WORDS: [group: Both, words: Word[]][] = [
   [
@@ -142,6 +141,7 @@ export const WORDS: [group: Both, words: Word[]][] = [
         ],
       },
       {
+        under: 'nature-policy',
         name: ['Policy record', '정책 기록'],
         means: [
           'A fact about a rule, such as its name and the year it began.',
@@ -202,6 +202,7 @@ export const WORDS: [group: Both, words: Word[]][] = [
         ],
       },
       {
+        under: 'dqss',
         name: ['Score of a station (DQSS)', '관측 지점의 점수(DQSS)'],
         means: [
           'From 0 to 100: how far the data of a station can be trusted. Only in our API.',
@@ -275,6 +276,7 @@ export const WORDS: [group: Both, words: Word[]][] = [
     ['Policy effects', '정책 효과'],
     [
       {
+        under: 'sdid',
         name: ['Synthetic difference-in-differences (SDID)', '합성 이중차분(SDID)'],
         means: [
           'A way to ask what a policy changed: compare a country with a blend of others that moved like it before the policy.',

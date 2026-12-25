@@ -339,7 +339,7 @@ function splitLastUserMessage(messages: unknown): { lastUserMessage: string; his
 }
 
 /** Hard ceilings on one reindex request — an operator-triggered corpus of
- *  ~110 real chunks (scripts/build-corpus.mjs) sits nowhere near either
+ *  ~120 real chunks (scripts/build-corpus.mjs) sits nowhere near either
  *  limit; both exist to bound the blast radius of a compromised or
  *  misconfigured caller (embedding-cost abuse, oversized Vectorize
  *  metadata). MAX_CHUNK_TEXT_CHARS is well under bge-m3's own input-token

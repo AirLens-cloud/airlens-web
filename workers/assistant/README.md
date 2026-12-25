@@ -163,18 +163,20 @@ The buffer is drained by a collector in the `airlens-data` repository; see [`e2-
 ## Retrieval corpus
 
 - **Index.** Vectorize index `airlens-assistant-corpus`, 1024 dimensions, cosine metric (the native size of `bge-m3`). It is created once with `npx wrangler vectorize create airlens-assistant-corpus --dimensions=1024 --metric=cosine`.
-- **Sources.** The words of the pages themselves, in English and Korean, as `src/next/plain/corpus.ts` cuts them into pieces: the Methods page and its glossary, the questions people ask, the model card, the documents and the API. Chunk ids are stable (`<category>:<name>`), so a re-run overwrites in place instead of accumulating duplicates.
-- **Refresh.** From the repository root:
+- **Sources.** The words of the pages themselves, in English and Korean, as `src/next/plain/corpus.ts` cuts them into pieces: the Methods page and its glossary, the questions people ask, the model card and the documents, what works and what does not yet, and the API. Chunk ids are stable (`<category>:<name>`), so a re-run overwrites in place instead of accumulating duplicates.
+- **Refresh.** From the repository root, with its packages installed (`npm ci`):
 
   ```bash
   ADMIN_REINDEX_SECRET=<secret> npm run build-corpus -- [worker-url]
   ```
 
-  `worker-url` defaults to `http://localhost:8787` (`wrangler dev`). The script refuses to run without the secret and posts the chunks in batches of 80. CI never runs it; an operator runs it against the deployed Worker, after deploying it: the Worker cuts off what is longer than its `EXCERPT_CHARS`.
-- **Removed entries.** A refresh only upserts (`reindexChunks` in `src/rag.ts` calls `VECTORIZE.upsert`), and nothing in this Worker deletes vectors. When a text is gone from the pages, its vector therefore stays in the index: the assistant can still retrieve and cite it. Delete such ids with Vectorize's delete-by-id command. It acts on the live index, so an operator runs it. An index built before the pages of 2026-12 has these eight:
+  `worker-url` defaults to `http://localhost:8787` (`wrangler dev`). The script refuses to run without the secret and posts the chunks in batches of 80. CI never runs it; an operator runs it against the deployed Worker.
+  - Before it: deploy the Worker, which cuts off what is longer than its `EXCERPT_CHARS`. The pages under `src/next` have to have the plain addresses, because the chunks lead to those.
+  - After it: re-run the last "Assistant PR gates (live)" of `main` in GitHub Actions. It asks the new index whether it finds the right chunks, and the model whether it still finishes its answers.
+- **Removed entries.** A refresh only upserts (`reindexChunks` in `src/rag.ts` calls `VECTORIZE.upsert`), and nothing in this Worker deletes vectors. When a text is gone from the pages, its vector therefore stays in the index: the assistant can still retrieve and cite it. The paragraphs of a document and the models of the model card are numbered, so when there are fewer of them, the last numbers are the ones that stay. Delete such ids with Vectorize's delete-by-id command. It acts on the live index, so an operator runs it. Of all ids up to 2026-12, only two have no text under them any more:
 
   ```bash
-  npx wrangler vectorize delete-vectors airlens-assistant-corpus --ids about:principles about:roadmap faq:open-bundle faq:what-is-lab glossary:dqss glossary:nature-policy glossary:sdid methodology:nature-overview
+  npx wrangler vectorize delete-vectors airlens-assistant-corpus --ids faq:open-bundle faq:what-is-lab
   ```
 - **Endpoint.** `POST /api/admin/reindex` needs `ADMIN_REINDEX_SECRET` in the `x-admin-secret` header. It accepts at most 500 chunks per request. Each chunk needs a non-empty `id`, `text` (at most 4000 characters), `source_title`, a `source_url` that is http(s) or a same-origin path, and a `category` of `methodology`, `faq`, `glossary`, `about`, `legal` or `static`. The Worker embeds in batches of up to 100 and answers `{ "indexed": n, "batches": m }`. Without the `VECTORIZE` binding it fails with an error instead of indexing nothing.
 - **Papers are not in it.** `src/content/literature.ts` has chunks of them, which this Worker never took (their category is not in the list above). They also describe the methods of an earlier AirLens.

@@ -204,8 +204,8 @@ export default function Ask() {
             <h2>{t('Ask a question', '물어보기')}</h2>
             <p className="nx-lead">
               {t(
-                'An AI model answers from an earlier version of these texts and, for some questions, from our estimates. It can take a minute or more, and it can be wrong. Where it differs from this page, the page is right.',
-                'AI 모델이 이 글들의 예전 판을 읽고 답합니다. 질문에 따라 AirLens의 추정값도 함께 봅니다. 1분 넘게 걸리기도 하고, 틀릴 수도 있습니다. 답이 이 화면과 다르면 화면이 맞습니다.',
+                'An AI model answers from a copy of these texts, which can be older than the page, and for some questions from our estimates. It can take a minute or more, and it can be wrong. Where it differs from this page, the page is right.',
+                'AI 모델이 이 글들의 사본을 읽고 답합니다. 사본은 이 화면보다 오래된 것일 수 있습니다. 질문에 따라 AirLens의 추정값도 함께 봅니다. 1분 넘게 걸리기도 하고, 틀릴 수도 있습니다. 답이 이 화면과 다르면 화면이 맞습니다.',
               )}
             </p>
           </div>

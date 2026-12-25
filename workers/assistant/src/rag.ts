@@ -7,8 +7,8 @@ import type { ChatCitationWire, CorpusChunk, CorpusVectorMetadata, Env } from '.
 const EMBED_BATCH_LIMIT = 100;
 
 /** The model gets this much of a chunk. The longest that src/next/plain/corpus.ts makes has just
- *  under 800, and half a statement can say the opposite of the whole. */
-const EXCERPT_CHARS = 800;
+ *  under 1,000, and half a statement can say the opposite of the whole. */
+const EXCERPT_CHARS = 1000;
 
 /**
  * Embeds a batch of strings with the configured Workers AI embedding model

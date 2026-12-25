@@ -3,6 +3,11 @@ import type { Both } from '../lib/lang'
 
 export const API: Both = ['A public API, no key needed', '열쇠 없이 쓰는 공개 API']
 
+export const API_ABOUT: Both = [
+  'It is read-only and does not have the city forecast. Each response says what its values cannot tell you. One address can ask 120 times a minute.',
+  '읽기만 할 수 있고, 도시 예보는 들어 있지 않습니다. 응답마다 그 값이 알려 주지 못하는 것이 함께 옵니다. 주소 하나에서 1분에 120번까지 부를 수 있습니다.',
+]
+
 export const API_SPEC = 'https://api.airlens.cloud/v1/openapi.json'
 
 /** What the API has, by the end of its address, and whose it is. */
