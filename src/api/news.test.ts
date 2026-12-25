@@ -50,6 +50,14 @@ describe('fetchDispatchFeed', () => {
     expect(result.status).toBe('unavailable')
   })
 
+  it('returns unavailable when the file is something else', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const body of [{ error: 'busy' }, null, 'busy']) {
+      mockFetch({ ok: true, body })
+      expect((await fetchDispatchFeed()).status).toBe('unavailable')
+    }
+  })
+
   it('returns empty (not unavailable) when the feed loads with zero rows', async () => {
     mockFetch({ ok: true, body: { articles: [] } })
     const result = await fetchDispatchFeed()

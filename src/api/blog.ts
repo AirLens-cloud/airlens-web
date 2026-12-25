@@ -206,13 +206,13 @@ async function loadBlogFeed(): Promise<BlogPost[] | null> {
       return null
     }
     const payload = (await res.json()) as unknown
-    const rows: unknown[] = Array.isArray(payload)
-      ? payload
-      : isRecord(payload) && Array.isArray(payload.posts)
-        ? (payload.posts as unknown[])
-        : []
+    const rows: unknown = isRecord(payload) ? payload.posts : payload
+    if (!Array.isArray(rows)) {
+      logger.warn('blog feed has another shape')
+      return null
+    }
     const posts = rows
-      .filter((r): r is RawBlogRow => isRecord(r))
+      .filter((r: unknown): r is RawBlogRow => isRecord(r))
       .map(mapPost)
       .filter((p): p is BlogPost => p !== null)
       .sort(byPublishedDesc)

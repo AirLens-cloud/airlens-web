@@ -32,10 +32,12 @@ if (place.kind === 'moved') {
     // If it does not come, App says so.
     LATER[screen]().catch(() => {})
     const text = TEXTS[screen]
-    if (text) {
+    // The server puts a single story into the page, if it can read it in time (lib/lookup.ts).
+    if (text && !document.getElementById('given')) {
       const early = { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: text }
       document.head.append(Object.assign(document.createElement('link'), early))
     }
   }
   void import('./start').then(({ start }) => start(place))
+  if (new URLSearchParams(window.location.search).has('fps')) void import('./frames')
 }

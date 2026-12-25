@@ -42,10 +42,14 @@ export interface Story {
   byAi: boolean
 }
 
+/** Its title, if it was written in this language. */
+export const headingIn = (post: Pick<BlogPostSummary, 'title' | 'titleEn'>, lang: Lang) =>
+  lang === 'ko' ? post.title : post.titleEn
+
 /** None where it was not written in this language. */
 export function inLang(post: BlogPostSummary, lang: Lang): Story[] {
-  const { slug, title, titleEn, dek, dekKo, dekEn, topic, publishedAt, writtenBy } = post
-  const heading = lang === 'ko' ? title : titleEn
+  const { slug, dek, dekKo, dekEn, topic, publishedAt, writtenBy } = post
+  const heading = headingIn(post, lang)
   if (!heading) return []
   return [
     {

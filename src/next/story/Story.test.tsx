@@ -9,6 +9,7 @@ import type { Estimate, Estimates } from '../lib/air'
 import { useAnalysis, type Frame } from '../lib/analysis'
 import { useForecast } from '../lib/forecast'
 import { useLang } from '../lib/lang'
+import { lookUpStory } from '../lib/lookup'
 import { useAir } from '../lib/useAir'
 import type Sky from '../scene/Sky'
 import { PLACES, SMOKY } from '../stories/places'
@@ -237,6 +238,58 @@ describe('a story', () => {
   it('is followed by nothing where it is the only one', async () => {
     await open(NOWHERE)
     expect(next()).toBeNull()
+  })
+})
+
+describe('a story that the server has put into the page', () => {
+  /** What it puts there, for what the feed has. */
+  async function give(slug: string, rows: object[]) {
+    ask.mockImplementation(async () => Response.json({ posts: rows }))
+    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
+    given.textContent = JSON.stringify(await lookUpStory(slug))
+    document.head.append(given)
+    __resetBlogFeedCache()
+    ask.mockReset()
+  }
+  afterEach(() => document.getElementById('given')!.remove())
+
+  it('is there at once, in both languages, and the feed is not asked for', async () => {
+    await give(NOWHERE, [row(NOWHERE), row('korean', { title_en: null }), row('another'), row('third')])
+    render(<Story params={{ slug: NOWHERE }} />)
+    expect(title().textContent).toBe(`The title of ${NOWHERE}`)
+    expect(document.title).toBe(`The title of ${NOWHERE} · AirLens`)
+    expect(linksOf(next()!)).toEqual([
+      ['The title of another', '/blog/another'],
+      ['The title of third', '/blog/third'],
+      ['All stories', '/blog'],
+    ])
+    act(() => useLang.setState({ lang: 'ko' }))
+    await act(async () => {})
+    expect(title().textContent).toBe(`${NOWHERE} 제목`)
+    expect(article().textContent).toContain('첫 문단입니다.')
+    // The newest two in this language, though three have come.
+    expect(linksOf(next()!)).toEqual([
+      ['korean 제목', '/blog/korean'],
+      ['another 제목', '/blog/another'],
+      ['모든 글', '/blog'],
+    ])
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('is not taken for the one at another address', async () => {
+    const rows = [row(NOWHERE), row('another')]
+    await give(NOWHERE, rows)
+    await open('another', rows)
+    expect(title().textContent).toBe('The title of another')
+    expect(linksOf(next()!)[0]).toEqual([`The title of ${NOWHERE}`, `/blog/${NOWHERE}`])
+    expect(ask).toHaveBeenCalledOnce()
+  })
+
+  it('makes up no day for one without: 1970 is not one', async () => {
+    await give(NOWHERE, [row(NOWHERE), row('another', { published_at: null })])
+    render(<Story params={{ slug: NOWHERE }} />)
+    expect(next()!.querySelector('li')!.textContent).toBe('The title of another')
+    await act(async () => {})
   })
 })
 

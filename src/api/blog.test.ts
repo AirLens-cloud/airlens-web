@@ -44,9 +44,22 @@ describe('fetchBlogFeed', () => {
     expect((await fetchBlogFeed()).status).toBe('unavailable')
   })
 
+  it('returns unavailable when the file is something else', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const body of [{ error: 'busy' }, null, 'busy']) {
+      mockFetch({ ok: true, body })
+      expect((await fetchBlogFeed()).status).toBe('unavailable')
+    }
+  })
+
   it('returns empty when the feed loads with zero posts', async () => {
     mockFetch({ ok: true, body: { posts: [], count: 0 } })
     expect((await fetchBlogFeed()).status).toBe('empty')
+  })
+
+  it('takes a bare list for a feed as well', async () => {
+    mockFetch({ ok: true, body: [REAL_POST] })
+    expect(await fetchBlogFeed()).toMatchObject({ status: 'ready', posts: [{ slug: REAL_POST.slug }] })
   })
 
   it('returns ready with a mapped post using the real feed shape', async () => {

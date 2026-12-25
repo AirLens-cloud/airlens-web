@@ -87,7 +87,7 @@ class Rewriter {
   }
 }
 
-let next: ReturnType<typeof vi.fn<() => Promise<Response>>>
+let next: ReturnType<typeof vi.fn<(request: Request) => Promise<Response>>>
 let file: ReturnType<typeof vi.fn<(address: string) => Promise<Response>>>
 let kept: Promise<unknown>[]
 
@@ -117,8 +117,10 @@ beforeEach(() => {
   __resetBlogFeedCache()
   __resetNewsFeedCache()
   kept = []
-  // Where there is no file, Pages answers with the start page.
-  next = vi.fn(async () => start())
+  // Where there is no file, Pages answers with the start page, or with only its headers.
+  next = vi.fn(async ({ method }: Request) =>
+    method === 'HEAD' ? new Response(null, { headers: start().headers }) : start(),
+  )
   file = vi.fn(async () => start())
   vi.stubGlobal('HTMLRewriter', Rewriter)
   feeds()
@@ -152,6 +154,13 @@ describe('a page', () => {
     expect(file.mock.calls).toEqual([['https://airlens.cloud/next']])
   })
 
+  it('keeps Cloudflare from hiding our mail address', async () => {
+    const { page } = await read('/next/about')
+    const root = page.getElementById('root')!
+    expect(root.innerHTML).toMatch(/^<!--email_off--><div class="nx-plain">[^]+<\/div><!--\/email_off-->$/)
+    expect(root.querySelector('a[href="mailto:joy@airlens.cloud"]')).not.toBeNull()
+  })
+
   it('is listed at its plain address', async () => {
     const { meta } = await read('/today')
     expect(meta('robots')).toBe('index, follow, max-image-preview:large')
@@ -169,6 +178,7 @@ describe('a page', () => {
     expect((await read('/next/today')).preloads).toBe(2)
     expect((await read('/next/nothing')).preloads).toBe(2)
     expect((await read('/next/country/KR')).preloads).toBe(0)
+    expect((await read('/next/about')).preloads).toBe(0)
     expect((await read('/next/blog/smoke')).preloads).toBe(0)
   })
 
@@ -199,6 +209,32 @@ describe('its text', () => {
     ])
   })
 
+  it('is there for the screen as well, which then asks for no feed', async () => {
+    POSTS.posts[0].body_en = '</script><img src=x>'
+    const { page } = await read('/next/blog/smoke')
+    POSTS.posts[0].body_en = 'Body'
+    const given = page.querySelector('head > script#given')!
+    expect(given.getAttribute('type')).toBe('application/json')
+    // The code of the page comes after it.
+    const code = page.querySelector('script[type="module"]')!
+    expect(given.compareDocumentPosition(code)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(page.querySelector('img')).toBeNull()
+    expect(JSON.parse(given.textContent)).toMatchObject({
+      found: { status: 'found', post: { slug: 'smoke', bodyKo: '본문', bodyEn: '</script><img src=x>' } },
+      others: [],
+    })
+    const givenAt = async (address: string) => {
+      const [text] = [...(await read(address)).page.querySelectorAll('#given')].map((e) => e.textContent)
+      return text && JSON.parse(text)
+    }
+    expect(await givenAt('/next/news/haze')).toMatchObject({ found: { article: { slug: 'haze' } } })
+    // That there is none can be old news, so the screen has a look of its own.
+    expect(await givenAt('/next/blog/none')).toBeUndefined()
+    expect(await givenAt('/next/news/none')).toBeUndefined()
+    expect(await givenAt('/next/blog')).toBeUndefined()
+    expect(await givenAt('/next/today')).toBeUndefined()
+  })
+
   it('is a 404 where a feed has nothing of that name', async () => {
     for (const address of ['/next/blog/none', '/next/news/none', '/next/country/XX']) {
       const { answer, meta } = await read(address)
@@ -222,6 +258,7 @@ describe('its text', () => {
     ]) {
       const { answer, page } = await read(address)
       expect([answer.status, page.title]).toEqual([200, title])
+      expect(page.querySelector('#given')).toBeNull()
     }
   })
 
@@ -263,16 +300,20 @@ describe('an address', () => {
     expect(answer.status).toBe(404)
     expect(page.title).toBe('There is no page here · AirLens')
     expect(meta('robots')).toBe('noindex')
+    // Also for whoever only asks whether it is there.
+    expect((await ask('/next/nothing', 'HEAD')).status).toBe(404)
   })
 
   it('of a file, or one that Pages itself leads on, is left to Pages', async () => {
     for (const other of [
-      new Response('User-agent: *', { headers: { 'content-type': 'text/plain', etag: '"start"' } }),
-      new Response('Another page', { headers: { ...HTML, etag: '"other"' } }),
+      new Response(START, { headers: { 'content-type': 'text/plain' } }),
+      new Response('Another page', { headers: HTML }),
+      new Response(START, { headers: HTML, status: 500 }),
       Response.redirect('https://airlens.cloud/today', 301),
     ]) {
       next.mockResolvedValueOnce(other)
       expect(await ask('/robots.txt')).toBe(other)
+      expect(other.bodyUsed).toBe(false)
     }
   })
 

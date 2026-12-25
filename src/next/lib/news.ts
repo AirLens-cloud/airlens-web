@@ -1,9 +1,11 @@
 /** What other newsrooms write about the environment, in their own words. */
-import { fetchArticleBySlug, fetchDispatchFeed } from '../../api/news'
+import { useState } from 'react'
+import { fetchDispatchFeed } from '../../api/news'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import type { DispatchFeedResult } from '../../types/news'
 import { toHeadline } from './feeds'
+import { lookUpArticle, readGiven, type ArticleLookup } from './lookup'
 
 /** The newest first. */
 export function useNews() {
@@ -14,27 +16,20 @@ export function useNews() {
   }
 }
 
-async function loadArticle(slug: string) {
-  const found = await fetchArticleBySlug(slug)
-  // They all came in one file: this asks for nothing more.
-  return { found, feed: found.status === 'unavailable' ? found : await fetchDispatchFeed() }
-}
-
-/** One of them, and the others about air. */
+/** One of them, and three others about air. */
 export function useArticle(slug: string) {
-  const loaded = useCachedResource<Awaited<ReturnType<typeof loadArticle>> | null>(
+  const [inPage] = useState(readGiven<ArticleLookup>)
+  const given = inPage?.slug === slug ? inPage : null
+  const loaded = useCachedResource(
     `article:${slug}`,
-    () => loadArticle(slug),
+    async () => given ?? lookUpArticle(slug),
     FEED_CACHE_TTL_MS,
-    null,
+    given,
   )
-  const { found, feed } = loaded ?? {}
+  const found = loaded?.found
   return {
     status: found?.status ?? 'loading',
     article: found?.status === 'found' ? found.article : undefined,
-    others:
-      feed?.status === 'ready'
-        ? feed.articles.flatMap(toHeadline).filter((one) => one.aboutAir && one.slug !== slug)
-        : [],
+    others: loaded?.others ?? [],
   }
 }

@@ -78,6 +78,11 @@ describe('resolve', () => {
     expect(at('/data-sources#openaq')).toEqual({ kind: 'moved', to: '/trust#sources' })
   })
 
+  it('leads to the documents from where visitors have looked for them', () => {
+    expect(at('/privacy?lang=ko')).toEqual({ kind: 'moved', to: '/legal/privacy?lang=ko' })
+    expect(at('/terms')).toEqual({ kind: 'moved', to: '/legal/terms' })
+  })
+
   it('stays inside /next while the screens are being built', () => {
     expect(at('/next')).toMatchObject({ kind: 'screen', screen: 'home' })
     expect(at('/next/')).toMatchObject({ kind: 'screen', screen: 'home' })
