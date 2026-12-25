@@ -8,7 +8,9 @@ const ago = (ms: number): Both => [writeAge(ms, 'en'), writeAge(ms, 'ko')]
 /** What the forecast says of now. `null` where it has nothing to say of it. */
 type Hour = Pick<Estimate, 'ageMs'> | 'failed' | null
 
-function writeAnalysis(frame: Frame | 'loading' | 'failed', now: number): Both {
+type Analysis = Pick<Frame, 'ms'> | 'loading' | 'failed'
+
+function writeAnalysis(frame: Analysis, now: number): Both {
   if (typeof frame === 'string') {
     return ['The model analysis could not be loaded.', '모델 분석은 불러오지 못했습니다.']
   }
@@ -38,11 +40,7 @@ function writeForecast(hour: Hour): Both {
 
 /** An analysis is of some hours ago. A forecast is of now, from a copy that we fetched before.
     Without an `hour` there is no word of it: for where only the analysis is shown. */
-export function writeTimes(
-  frame: Frame | 'loading' | 'failed',
-  hour: Hour | undefined,
-  now: number,
-): Both {
+export function writeTimes(frame: Analysis, hour: Hour | undefined, now: number): Both {
   const [analysis, analysisKo] = writeAnalysis(frame, now)
   if (hour === undefined) return [analysis, analysisKo]
   const [forecast, forecastKo] = writeForecast(hour)

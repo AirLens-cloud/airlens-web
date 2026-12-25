@@ -48,6 +48,11 @@ describe('resolve', () => {
     expect(at('/methodology')).toEqual({ kind: 'screen', screen: 'methods', params: {} })
   })
 
+  it('opens the stories at those from elsewhere for the address of the former news page', () => {
+    expect(at('/dispatch')).toEqual({ kind: 'screen', screen: 'stories', params: {}, part: 'elsewhere' })
+    expect(at('/blog')).toEqual({ kind: 'screen', screen: 'stories', params: {} })
+  })
+
   it('opens the country page for a link to one country', () => {
     expect(at('/insights?country=kr')).toEqual({ kind: 'moved', to: '/country/KR' })
     expect(at('/insights?country=../x')).toMatchObject({ kind: 'screen', screen: 'countries' })

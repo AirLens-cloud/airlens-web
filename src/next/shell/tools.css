@@ -67,3 +67,12 @@
   padding-right: 40px;
   appearance: none;
 }
+
+/* How many there are. Without a query it can say nothing, and then takes no room. */
+.nx-found {
+  color: var(--nx-ink-soft);
+}
+
+.nx-found:not(:empty) {
+  margin-top: 20px;
+}

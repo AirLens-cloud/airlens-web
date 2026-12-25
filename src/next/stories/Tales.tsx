@@ -1,5 +1,12 @@
 import { useNow } from '../../hooks/useNow'
-import { analysisAt, known, MODEL_NAMES, type Estimate, type Silence } from '../lib/air'
+import {
+  analysisAt,
+  HOUR_MS,
+  known,
+  MODEL_NAMES,
+  type Estimate,
+  type Silence,
+} from '../lib/air'
 import { useAnalysis } from '../lib/analysis'
 import { dayOf } from '../lib/askedCity'
 import { forecastFor, useForecast } from '../lib/forecast'
@@ -29,7 +36,7 @@ export default function Tales({ stories, writeDay }: TalesProps) {
     if (!followed) return 'failed'
     if (typeof forecast === 'string') return forecast
     const city = forecast.cities.find((one) => one.name === name[0])
-    return city ? forecastFor(forecast, city, now) : 'failed'
+    return city ? forecastFor(forecast, city, now) : 'no-hour'
   }
   const rows = stories.map((story): { story: Story; here?: Here } => {
     const place = PLACES[story.slug]
@@ -57,6 +64,11 @@ export default function Tales({ stories, writeDay }: TalesProps) {
       : forecast === 'failed'
         ? forecast
         : (hours.find((one) => one !== null) ?? null)
+  // Until the values are in, this only takes up the room of what it says on most days. Else it
+  // would push down what is below it.
+  const times = waits
+    ? writeTimes({ ms: now - 12 * HOUR_MS }, hours.length === 0 ? undefined : { ageMs: 3 * HOUR_MS }, now)
+    : writeTimes(frame, hour, now)
 
   return (
     <section id="ours" className="nx-wrap nx-section nx-tales">
@@ -118,11 +130,10 @@ export default function Tales({ stories, writeDay }: TalesProps) {
           ))}
         </ul>
       </div>
-      {waits && <div className="nx-wait" />}
-      {!waits && air.length > 0 && (
-        <p>
+      {air.length > 0 && (
+        <p data-covered={waits || undefined}>
           {t('Values are in µg/m³. ', '단위는 µg/m³입니다. ')}
-          {t(...writeTimes(frame, hour, now))}{' '}
+          {t(...times)}{' '}
           {isOld &&
             t(
               'Some of these values are old. The air may be different now. ',

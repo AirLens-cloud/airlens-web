@@ -64,7 +64,7 @@ const SCREENS: Route<Place>[] = [
   screenAt('/insights', 'countries'),
   screenAt('/country/:code', 'country'),
   screenAt('/blog', 'stories'),
-  screenAt('/dispatch', 'stories'),
+  screenAt('/dispatch', 'stories', 'elsewhere'),
   screenAt('/blog/:slug', 'story'),
   screenAt('/news/:slug', 'story'),
   screenAt('/trust', 'trust'),

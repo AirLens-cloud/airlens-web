@@ -35,8 +35,8 @@ it('goes on to the next hour where one has no value', () => {
 })
 
 it('has nothing to say once it has run out', () => {
-  expect(forecastFor(MADE, seoul(), at('14:00:00'))).toBe('failed')
-  expect(forecastFor(MADE, seoul([]), at('12:00:00'))).toBe('failed')
+  expect(forecastFor(MADE, seoul(), at('14:00:00'))).toBe('no-hour')
+  expect(forecastFor(MADE, seoul([]), at('12:00:00'))).toBe('no-hour')
 })
 
 it('is old after two days, and when nobody knows its age', () => {

@@ -15,7 +15,7 @@
 import { HF_LIVE_BASE } from '../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
-import { htmlToPlainText } from '../components/content/htmlToText'
+import { htmlToPlainText } from '../lib/content/htmlToText'
 import type { ArticleLookupResult, DispatchFeedResult, EditorialTrust, NewsArticle } from '../types/news'
 
 const NEWS_FEED_URL = `${HF_LIVE_BASE}/news-data/articles.json`

@@ -22,11 +22,11 @@ export function forecastFor(
   { generated_at }: Pick<ForecastPayload, 'generated_at'>,
   { name, hourly }: Pick<ForecastCity, 'name' | 'hourly'>,
   nowMs: number,
-): Estimate | 'failed' {
+): Estimate | 'no-hour' {
   const hour = hourly.find(
     ({ time, pm25 }) => Date.parse(time) + HOUR_MS > nowMs && Number.isFinite(pm25),
   )
-  if (!hour) return 'failed'
+  if (!hour) return 'no-hour'
   const ageMs = ageAt(generated_at, nowMs)
   return { pm25: hour.pm25, tier: tierFromPm25(hour.pm25), ageMs, stale: staleAt(false, ageMs), city: name }
 }
