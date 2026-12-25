@@ -75,6 +75,9 @@ try {
   const leads = {
     '/next': '/', '/next/': '/', '/next/today?city=seoul&lang=ko': '/today?city=seoul&lang=ko', '/next/blog/x': '/blog/x',
     '/ko': '/?lang=ko', '/ko/country/KR': '/country/KR?lang=ko', '/old': '/', '/old.html': '/old', '/index.html': '/',
+    '/ko/insights?country=kr': '/insights?country=kr&lang=ko', '/ko/today?city=seoul': '/today?city=seoul&lang=ko',
+    '//example.com': '/example.com', '/next//example.com/a': '/next/example.com/a', '/ko//example.com': '/ko/example.com',
+    '//today': '/today', '/today//': '/today/', '/country//KR': '/country/KR',
     '/policy': '/insights', '/analytics?lang=ko': '/insights?lang=ko', '/insights?country=kr': '/country/KR',
     '/camera': '/today', '/weather': '/today?tab=conditions', '/data-sources': '/trust#sources', '/datasets': '/trust#api',
     '/research': '/methodology#papers', '/learn': '/methodology#reading', '/our-story': '/about', '/faq': '/about#faq',
@@ -107,7 +110,7 @@ try {
   }
   // The glossary is a part of the methods, and the news of the stories.
   ok('their titles differ', new Set(titles.values()).size === pages.length - 2, new Set(titles.values()).size)
-  for (const at of ['/nowhere', '/country/XX', '/legal/nothing', '/air/', '/none.js']) {
+  for (const at of ['/nowhere', '/country/XX', '/legal/nothing', '/air/', '/none.js', '/ads.txt', '/example.com']) {
     const answer = await ask(at)
     const text = await answer.text()
     const head = await ask(at, { method: 'HEAD' })
