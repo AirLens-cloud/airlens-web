@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { placeWord, type Ink, type Room } from './word'
+import { describe, expect, it, vi } from 'vitest'
+import { moreLetters } from '../lib/letters'
+import { loadWordFont, placeWord, type Ink, type Room } from './word'
+
+vi.mock('../lib/letters', () => ({ moreLetters: vi.fn() }))
 
 /** Measured from Wanted Sans Bold in Chrome. */
 const INK = {
@@ -55,5 +58,21 @@ describe('placeWord', () => {
     expect(placeWord('Seoul', INK.Seoul, { ...PHONE, top: 400 }).size).toBe(0)
     // No room to speak of: a smudge on the ridge is not a name.
     expect(placeWord('Seoul', INK.Seoul, { ...PHONE, top: PHONE.ridge - 10 }).size).toBe(0)
+  })
+})
+
+describe('loadWordFont', () => {
+  it('waits for the list of the letters, without which the browser knows of none to load', async () => {
+    let come = () => {}
+    vi.mocked(moreLetters).mockReturnValue(new Promise((goOn) => (come = goOn)))
+    const load = vi.fn(async () => [])
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
+    const loaded = loadWordFont('서울')
+    await Promise.resolve()
+    expect(load).not.toHaveBeenCalled()
+    come()
+    await loaded
+    expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"Wanted Sans Variable"'), '서울')
+    Reflect.deleteProperty(document, 'fonts')
   })
 })

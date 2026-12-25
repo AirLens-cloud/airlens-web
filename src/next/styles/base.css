@@ -1,4 +1,19 @@
 /* What every redesigned screen starts from: reset, type, focus and motion. */
+
+/* The piece of the font with the Latin letters, digits and signs. next.html has it loaded at once,
+   so it has a name of its own and waits for no list. All others come later, under the name of the
+   font (lib/letters.ts). */
+@font-face {
+  font-family: 'First letters';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 1000;
+  src: url('/fonts/wanted-sans/woff2/WantedSansVariable.split.90.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6-02C7, U+02D0-02DD, U+2000-209F,
+    U+20A0-20CF, U+2122, U+2190-2199, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 *,
 *::before,
 *::after {
@@ -20,7 +35,7 @@ body {
   overflow-x: clip;
   background: var(--nx-paper);
   color: var(--nx-ink);
-  font-family: 'Wanted Sans Variable', system-ui, sans-serif;
+  font-family: 'Wanted Sans Variable', 'First letters', system-ui, sans-serif;
   font-size: var(--nx-fs-body);
   font-weight: 450;
   line-height: 1.6;

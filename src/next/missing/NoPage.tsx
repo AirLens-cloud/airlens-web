@@ -12,6 +12,7 @@ import { shownOf, useOwn } from '../stories/useHere'
 import { HEADS } from '../titles'
 import { guess, MENU, PAGES, PLACES, readable, type Way } from './guess'
 import { Steam } from './steam'
+import '../scene/stage.css'
 import './missing.css'
 
 /** What stands beside a name in the list, as a city and a country can share one. */

@@ -28,6 +28,10 @@ export const SNAPSHOT_CDN_BASE: string =
 export const HF_LIVE_BASE: string =
   import.meta.env?.VITE_HF_LIVE_BASE ?? 'https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main';
 
+/** The PM2.5 of now: the model's newest analysis of the whole world, and the city forecasts. */
+export const ANALYSIS_URL: string = `${HF_LIVE_BASE}/aq-data/timeline/pm25-latest.v1.ndjson`;
+export const FORECAST_URL: string = `${HF_LIVE_BASE}/aq-data/forecast.json`;
+
 /** Our own stories, and the articles of other newsrooms. */
 export const BLOG_FEED_URL: string = `${HF_LIVE_BASE}/blog-data/posts.json`;
 export const NEWS_FEED_URL: string = `${HF_LIVE_BASE}/news-data/articles.json`;

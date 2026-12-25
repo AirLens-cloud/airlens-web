@@ -66,9 +66,8 @@
     <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/forecast.json" crossorigin />
 
     <!-- Piece 90 holds the Latin letters, digits and units every page needs.
-         The browser fetches the Korean pieces only when a page uses them. -->
+         The others come once there is something to read (src/next/lib/letters.ts). -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/wanted-sans/woff2/WantedSansVariable.split.90.woff2" crossorigin />
-    <link rel="stylesheet" href="/fonts/wanted-sans/WantedSansVariable.css" />
   </head>
   <body>
     <div id="root"></div>

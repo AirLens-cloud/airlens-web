@@ -32,6 +32,12 @@ export const NOT_KEPT: Both = [
   '목록에는 새로 나온 기사만 둡니다. 기사를 낸 매체에는 남아 있을 수 있습니다.',
 ]
 
+/** What a list tells of a story. */
+export type Listed = Pick<
+  BlogPostSummary,
+  'slug' | 'title' | 'titleEn' | 'dek' | 'dekKo' | 'dekEn' | 'topic' | 'publishedAt' | 'writtenBy'
+>
+
 export interface Story {
   slug: string
   heading: string
@@ -47,7 +53,7 @@ export const headingIn = (post: Pick<BlogPostSummary, 'title' | 'titleEn'>, lang
   lang === 'ko' ? post.title : post.titleEn
 
 /** None where it was not written in this language. */
-export function inLang(post: BlogPostSummary, lang: Lang): Story[] {
+export function inLang(post: Listed, lang: Lang): Story[] {
   const { slug, dek, dekKo, dekEn, topic, publishedAt, writtenBy } = post
   const heading = headingIn(post, lang)
   if (!heading) return []

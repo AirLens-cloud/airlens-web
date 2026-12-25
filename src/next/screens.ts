@@ -6,11 +6,13 @@ export interface ScreenProps {
   params: Record<string, string>
 }
 
-/** The code of every screen but the first, which would have to wait for it. */
-export const LATER: Record<
-  Exclude<Screen, 'home'> | 'missing',
-  () => Promise<{ default: ComponentType<ScreenProps> }>
-> = {
+export interface ScreenCode {
+  default: ComponentType<ScreenProps>
+}
+
+/** Each has its own code, and its own styles. None may count on those of another. */
+export const SCREENS: Record<Screen | 'missing', () => Promise<ScreenCode>> = {
+  home: () => import('./home/Home'),
   today: () => import('./today/Today'),
   map: () => import('./map/WorldMap'),
   countries: () => import('./countries/Countries'),

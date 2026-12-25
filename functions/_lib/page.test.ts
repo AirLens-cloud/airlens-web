@@ -231,8 +231,11 @@ describe('its text', () => {
     // That there is none can be old news, so the screen has a look of its own.
     expect(await givenAt('/next/blog/none')).toBeUndefined()
     expect(await givenAt('/next/news/none')).toBeUndefined()
-    expect(await givenAt('/next/blog')).toBeUndefined()
     expect(await givenAt('/next/today')).toBeUndefined()
+    // A list needs no text of a story, which is most of the feed.
+    const { status, posts } = await givenAt('/next/blog')
+    expect([status, posts]).toEqual(['ready', [expect.objectContaining({ slug: 'smoke' })]])
+    expect(posts[0]).not.toHaveProperty('bodyKo')
   })
 
   it('is a 404 where a feed has nothing of that name', async () => {

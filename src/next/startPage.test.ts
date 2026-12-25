@@ -52,6 +52,23 @@ describe('start page of the redesign', () => {
     expect(early.map((link) => link.getAttribute('crossorigin'))).toEqual(['', ''])
   })
 
+  it('has the letters that every page needs at once, and leaves the others for later', () => {
+    const [early] = page('next.html').querySelectorAll('link[rel="preload"][as="font"]')
+    const rules = (css: string) =>
+      [...read(css).matchAll(/@font-face \{[^}]*url\(["']([^"']+)["']\)[^}]*unicode-range:([^;]+);/g)].map(
+        ([, file, letters]) => ({ file: file.split('/').pop(), letters: letters.replace(/\s+/g, ' ').trim() }),
+      )
+    const [first, ...none] = rules('src/next/styles/base.css')
+    expect(none).toEqual([])
+    expect(early.getAttribute('href')).toContain(first.file)
+    // As the list has it, or some letters would be in neither.
+    const list = rules('public/fonts/wanted-sans/WantedSansVariable.css')
+    expect(list).toContainEqual(first)
+    for (const { file } of list) expect(fs.existsSync(path.join(ROOT, `public/fonts/wanted-sans/woff2/${file}`))).toBe(true)
+    // The list comes with lib/letters.ts.
+    expect(page('next.html').querySelector('link[rel="stylesheet"]')).toBeNull()
+  })
+
   it('loads nothing from a company that its privacy text does not name', () => {
     // Every one of them sees the reader's address (about/texts.ts). The current page has its
     // fonts from Google, as src/content/legal.ts says. This one has its own.

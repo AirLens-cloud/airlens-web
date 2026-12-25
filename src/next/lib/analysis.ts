@@ -1,6 +1,6 @@
 /** The PM2.5 of the model over the whole world: its newest analysis, or a file of many times. */
 import { useCachedResource } from '../../hooks/useCachedResource'
-import { HF_LIVE_BASE } from '../../lib/config/dataSources'
+import { ANALYSIS_URL } from '../../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import { logger } from '../../lib/logger'
 
@@ -9,7 +9,7 @@ import { logger } from '../../lib/logger'
  * current site reads a file six times this size, which can be a run behind the map.
  */
 const SOURCES = [
-  `${HF_LIVE_BASE}/aq-data/timeline/pm25-latest.v1.ndjson`,
+  ANALYSIS_URL,
   // As it was when this site was built (scripts/prefetch-fallback-data.mjs).
   '/data/pm25-latest.v1.ndjson',
 ]

@@ -6,6 +6,8 @@ import { fakeGraphics } from '../scene/fakes'
 import { startMoving } from '../scene/moving'
 import Smoke from './Smoke'
 
+vi.mock('../lib/letters', () => ({ moreLetters: async () => {} }))
+
 /** What the observers of the scene are told: on or off the screen, and a new size. */
 let show: (isIntersecting: boolean) => void
 let resize: () => void
@@ -231,6 +233,7 @@ describe('Smoke', () => {
     )
     const { rerender } = render(<Stage word="연기" />)
     rerender(<Stage word="Smoke" />)
+    await pass(0)
     fonts['Smoke']()
     await pass(1)
     fonts['연기']()

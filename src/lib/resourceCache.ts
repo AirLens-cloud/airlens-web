@@ -44,6 +44,11 @@ export async function readCached<T>(
   return p as Promise<T>
 }
 
+/** When everything that has been asked for so far is here, or has failed. */
+export async function allHere(): Promise<void> {
+  await Promise.allSettled(inflight.values())
+}
+
 /** Test seam — drops every cached value and in-flight handle. */
 export function clearResourceCache(): void {
   cache.clear()

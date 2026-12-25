@@ -1,13 +1,27 @@
 /**
- * One story or one article whole, and the few to go on with. Either feed is a single file with
- * all of them in it, and a title should not wait for that. So the server looks it up as well and
- * puts what it finds into the page (functions/_lib/page.ts).
+ * One story or one article whole, and the few to go on with, or the list of all stories. Either
+ * feed is a single file with all of them whole, and a title should not wait for that. So the
+ * server looks it up as well and puts what it finds into the page (functions/_lib/page.ts).
  */
 import { fetchBlogFeed, fetchBlogPostBySlug } from '../../api/blog'
 import { fetchArticleBySlug, fetchDispatchFeed } from '../../api/news'
 import type { BlogPostLookupResult, BlogPostSummary } from '../../types/blog'
 import type { ArticleLookupResult } from '../../types/news'
-import { headingIn, toHeadline, type Headline } from './feeds'
+import { headingIn, toHeadline, type Headline, type Listed } from './feeds'
+
+export interface StoryList {
+  status: 'ready'
+  posts: Listed[]
+}
+
+/** The stories without their texts, which are nine tenths of the feed. */
+export const listOf = (posts: Listed[]): StoryList => ({
+  status: 'ready',
+  posts: posts.map(
+    ({ slug, title, titleEn, dek, dekKo, dekEn, topic, publishedAt, writtenBy }) =>
+      ({ slug, title, titleEn, dek, dekKo, dekEn, topic, publishedAt, writtenBy }),
+  ),
+})
 
 export interface StoryLookup {
   slug: string
@@ -49,7 +63,7 @@ export async function lookUpArticle(slug: string): Promise<ArticleLookup> {
 
 /** What the server has put into the page. Nothing if it could not read the feed in time, or did
     not find it there. */
-export function readGiven<T extends StoryLookup | ArticleLookup>(): T | null {
+export function readGiven<T extends StoryList | StoryLookup | ArticleLookup>(): T | null {
   const given = document.getElementById('given')
   return given && (JSON.parse(given.textContent) as T)
 }

@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { __resetBlogFeedCache } from '../../api/blog'
+import { __resetBlogFeedCache, fetchBlogFeed } from '../../api/blog'
 import { clearResourceCache } from '../../lib/resourceCache'
 import { useLang } from '../lib/lang'
+import { listOf } from '../lib/lookup'
 import type Smoke from './Smoke'
 import Stories from './Stories'
 import type Tales from './Tales'
@@ -190,6 +191,33 @@ describe('Stories', () => {
     expect(status()).toBe('There are none in English yet.')
     expect(lead()).toBeNull()
     expect(list).toBeUndefined()
+  })
+})
+
+describe('the stories that the server has put into the page', () => {
+  afterEach(() => document.getElementById('given')!.remove())
+
+  it('are there at once, and look the same as those of the feed, which is not asked for', async () => {
+    const view = await open()
+    const [before, others] = [view.container.innerHTML, list]
+    const feed = await fetchBlogFeed()
+    if (feed.status !== 'ready') throw new Error(feed.status)
+    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
+    given.textContent = JSON.stringify(listOf(feed.posts))
+    document.head.append(given)
+    cleanup()
+    clearResourceCache()
+    __resetBlogFeedCache()
+    vi.mocked(fetch).mockClear()
+    list = undefined
+    const { container } = render(<Stories />)
+    // Nothing has been waited for.
+    expect([container.innerHTML, list]).toEqual([before, others])
+    await act(async () => {})
+    expect([container.innerHTML, list]).toEqual([before, others])
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(lead()!.textContent).toContain(`요약 ${SMOKY}`)
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
 

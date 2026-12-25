@@ -3,13 +3,15 @@ import { useState } from 'react'
 import { fetchBlogFeed } from '../../api/blog'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
-import type { BlogFeedResult } from '../../types/blog'
+import type { BlogFeedReady, BlogFeedResult } from '../../types/blog'
 import { daysIn, headingIn, inLang } from './feeds'
 import { useLang, type Both } from './lang'
-import { lookUpStory, readGiven, type StoryLookup } from './lookup'
+import { lookUpStory, readGiven, type StoryList, type StoryLookup } from './lookup'
+
+type Feed = StoryList | Exclude<BlogFeedResult, BlogFeedReady>
 
 /** Why there is no story to show. */
-function without(feed: BlogFeedResult | null): Both {
+function without(feed: Feed | null): Both {
   if (!feed) return ['Loading…', '불러오는 중…']
   return feed.status === 'unavailable'
     ? ['The stories could not be loaded.', '글을 불러오지 못했습니다.']
@@ -19,7 +21,13 @@ function without(feed: BlogFeedResult | null): Both {
 /** The newest first. Without any, `why` says why. */
 export function useStories() {
   const lang = useLang((s) => s.lang)
-  const feed = useCachedResource<BlogFeedResult | null>('stories', fetchBlogFeed, FEED_CACHE_TTL_MS, null)
+  const [given] = useState(readGiven<StoryList>)
+  const feed = useCachedResource<Feed | null>(
+    'stories',
+    async () => given ?? fetchBlogFeed(),
+    FEED_CACHE_TTL_MS,
+    given,
+  )
   return {
     status: feed?.status ?? 'loading',
     stories: feed?.status === 'ready' ? feed.posts.flatMap((post) => inLang(post, lang)) : [],

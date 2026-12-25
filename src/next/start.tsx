@@ -1,11 +1,15 @@
-import { StrictMode, type ComponentProps } from 'react'
+import { StrictMode, type ComponentProps, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { showAsked } from './lib/askedCity'
 import { keepLang, startLang } from './lib/lang'
 import { scrollBack } from './lib/scrollBack'
+import type { ScreenCode, ScreenProps } from './screens'
 
-export function start(place: ComponentProps<typeof App>['place']): void {
+/** How long the page can stay empty for the code of the screen, before it says that it waits. */
+const PATIENCE_MS = 100
+
+export function start(place: ComponentProps<typeof App>['place'], code: Promise<ScreenCode>): void {
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
   startLang(visit?.type === 'back_forward')
   const screen = place.kind === 'screen' ? place : undefined
@@ -17,9 +21,26 @@ export function start(place: ComponentProps<typeof App>['place']): void {
   })
   // Or only a place on this page, and the address that this had then.
   window.addEventListener('popstate', keepLang)
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <App place={place} />
-    </StrictMode>,
-  )
+
+  const root = createRoot(document.getElementById('root')!)
+  const show = (page?: ComponentType<ScreenProps>) =>
+    root.render(
+      <StrictMode>
+        <App place={place} page={page} />
+      </StrictMode>,
+    )
+  // Most often it is here before React is. Not with lazy(): that would say it waits all the same,
+  // and React takes no such words away before 0.3 s.
+  const late = window.setTimeout(() => show(), PATIENCE_MS)
+  void code
+    .then(
+      ({ default: page }) => page,
+      (error: unknown) => () => {
+        throw error
+      },
+    )
+    .then((page) => {
+      window.clearTimeout(late)
+      show(page)
+    })
 }
