@@ -163,17 +163,23 @@ The buffer is drained by a collector in the `airlens-data` repository; see [`e2-
 ## Retrieval corpus
 
 - **Index.** Vectorize index `airlens-assistant-corpus`, 1024 dimensions, cosine metric (the native size of `bge-m3`). It is created once with `npx wrangler vectorize create airlens-assistant-corpus --dimensions=1024 --metric=cosine`.
-- **Sources.** The content files the site itself renders (`src/content/methodologySections.ts`, `faq.ts`, `glossaryTerms.ts`, `aboutState.ts`, `legal.ts`) plus `literature.ts`. Chunk ids are stable (`<category>:<slug>`), so a re-run overwrites in place instead of accumulating duplicates.
-- **Refresh.** From the repository root:
+- **Sources.** The words of the pages themselves, in English and Korean, as `src/next/plain/corpus.ts` cuts them into pieces: the Methods page and its glossary, the questions people ask, the model card and the documents, what works and what does not yet, and the API. Chunk ids are stable (`<category>:<name>`), so a re-run overwrites in place instead of accumulating duplicates.
+- **Refresh.** From the repository root, with its packages installed (`npm ci`):
 
   ```bash
-  ADMIN_REINDEX_SECRET=<secret> node --experimental-strip-types scripts/build-corpus.mjs [worker-url]
+  ADMIN_REINDEX_SECRET=<secret> npm run build-corpus -- [worker-url]
   ```
 
-  This needs Node 22.6 or newer. `worker-url` defaults to `http://localhost:8787` (`wrangler dev`). The script refuses to run without the secret and posts the chunks in batches of 80. CI never runs it; an operator runs it against the deployed Worker.
-- **Removed entries.** A refresh only upserts (`reindexChunks` in `src/rag.ts` calls `VECTORIZE.upsert`), and nothing in this Worker deletes vectors. When a content file drops an entry, its vector therefore stays in the index: the assistant can still retrieve and cite it, and the citation's `source_url` can point at an anchor that no longer exists. Delete such ids separately with Vectorize's delete-by-id command, `npx wrangler vectorize delete-vectors airlens-assistant-corpus --ids <id> [<id> ...]` (`npx wrangler vectorize delete-vectors --help` lists the options). It acts on the live index, so an operator runs it. The two Lab-related FAQ entries removed in 2026-10, `faq:what-is-lab` and `faq:open-bundle`, stay in an index built before that removal until their ids are deleted this way.
+  `worker-url` defaults to `http://localhost:8787` (`wrangler dev`). The script refuses to run without the secret and posts the chunks in batches of 80. CI never runs it; an operator runs it against the deployed Worker.
+  - Before it: deploy the Worker, which cuts off what is longer than its `EXCERPT_CHARS`. The pages under `src/next` have to have the plain addresses, because the chunks lead to those.
+  - After it: ask the new index whether it finds the right chunks, and the model whether it still finishes its answers. For 30 days, the last "Assistant PR gates (live)" of `main` can be re-run in GitHub Actions. Otherwise run it here, with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_WORKERS_AI_TOKEN` set: `npx vitest run eval/retrieval.eval.test.ts eval/generation-smoke.eval.test.ts`.
+- **Removed entries.** A refresh only upserts (`reindexChunks` in `src/rag.ts` calls `VECTORIZE.upsert`), and nothing in this Worker deletes vectors. When a text is gone from the pages, its vector therefore stays in the index: the assistant can still retrieve and cite it. The parts of a document and the models of the model card are numbered, so when there are fewer of them, the last numbers are the ones that stay. Delete such ids with Vectorize's delete-by-id command. It acts on the live index, so an operator runs it. Of all ids up to 2026-12, only two have no text under them any more:
+
+  ```bash
+  npx wrangler vectorize delete-vectors airlens-assistant-corpus --ids faq:open-bundle faq:what-is-lab
+  ```
 - **Endpoint.** `POST /api/admin/reindex` needs `ADMIN_REINDEX_SECRET` in the `x-admin-secret` header. It accepts at most 500 chunks per request. Each chunk needs a non-empty `id`, `text` (at most 4000 characters), `source_title`, a `source_url` that is http(s) or a same-origin path, and a `category` of `methodology`, `faq`, `glossary`, `about`, `legal` or `static`. The Worker embeds in batches of up to 100 and answers `{ "indexed": n, "batches": m }`. Without the `VECTORIZE` binding it fails with an error instead of indexing nothing.
-- **Known gap.** `literature.ts` labels its chunks `category: 'literature'`, which is not in the list above (nor in `CorpusChunkCategory` in `src/types.ts`). The endpoint validates every chunk before it embeds anything, so a single such chunk fails the whole request with 400, not just that chunk. `scripts/build-corpus.mjs` stops at the first failed batch, and with the current content its first batch of 80 already contains literature chunks, so a run indexes nothing. Until the Worker accepts `literature` or the script leaves those chunks out, the script cannot refresh the corpus.
+- **Papers are not in it.** `src/content/literature.ts` has chunks of them, which this Worker never took (their category is not in the list above). They also describe the methods of an earlier AirLens.
 - **At query time.** The Worker embeds the question with `EMBEDDING_MODEL` and asks the index for the `RAG_TOP_K` nearest chunks. Each vector carries its chunk's `source_title`, `source_url`, `category` and an excerpt, which become the citation cards and the grounded-context block. Without `VECTORIZE`, or when the query fails, retrieval returns nothing and the assistant answers without citations.
 
 ## Evaluation

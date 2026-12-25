@@ -44,7 +44,7 @@ import { isWeb } from '../lib/isWeb'
 import type { Both, Lang } from '../lib/lang'
 import { askAbout, cityName, fullCountryName, isNamed, slugOf } from '../lib/place'
 import { WORDS } from '../methods/glossary'
-import { KINDS, NOTES } from '../methods/kinds'
+import { KINDS, NOTES, WAYS } from '../methods/kinds'
 import {
   DOCUMENT_NAMES,
   href,
@@ -446,7 +446,7 @@ const PAGES: Record<
     HEADS.methods,
     ({ t }) => [
       html`
-<h2>${t('How a value can come about', '값이 생기는 길')}</h2>
+<h2 id="nature-overview">${t(...WAYS[0])}</h2>
 <dl>${KINDS.map(
         ({ id, name, what, short }) => html`
 <dt id="${id}">${t(...name)}</dt><dd>${t(...what)} ${t(...short)}</dd>`,

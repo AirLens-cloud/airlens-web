@@ -6,7 +6,9 @@ import type { ChatCitationWire, CorpusChunk, CorpusVectorMetadata, Env } from '.
  *  this. */
 const EMBED_BATCH_LIMIT = 100;
 
-const EXCERPT_CHARS = 300;
+/** The model gets this much of a chunk. All that src/next/plain/corpus.ts makes are shorter, and its
+ *  test keeps them so: half a statement can say the opposite of the whole. */
+const EXCERPT_CHARS = 1000;
 
 /**
  * Embeds a batch of strings with the configured Workers AI embedding model

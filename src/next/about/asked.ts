@@ -16,6 +16,8 @@ export const writeOthers = (city?: Both, one = '', other = ''): Both => [
 ]
 
 export interface Question {
+  /** What the assistant's index has it under (plain/corpus.ts). */
+  id: string
   ask: Both
   answer: Both
   ways: [to: string, name: Both][]
@@ -27,6 +29,7 @@ const MAIL = 'joy@airlens.cloud'
 
 export const QUESTIONS: Question[] = [
   {
+    id: 'value-not-showing',
     ask: ['Why is there no number right now?', '왜 지금 숫자가 없나요?'],
     answer: [
       'The data did not arrive, or we would not trust it. We then cover the view and say why. A value that is only late stays up, marked as an old one.',
@@ -38,12 +41,14 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: 'other-number',
     ask: ['Why does another app show a different number?', '다른 앱과 숫자가 왜 다른가요?'],
     answer: writeOthers(),
     ways: [['/trust', ['How far apart they are, city by city', '도시마다 얼마나 다른지']]],
     live: true,
   },
   {
+    id: 'forecast-source',
     ask: ['How is the forecast made?', '예보는 어떻게 만드나요?'],
     answer: [
       'The hourly forecast for cities is from Copernicus CAMS, and we get it through Open-Meteo. For some of them we add a range of our own, for 1, 6 and 24 hours ahead. The forecast on the map is by another model, from NOAA.',
@@ -55,6 +60,7 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: 'data-origin',
     ask: ['Where does the data come from?', '자료는 어디서 오나요?'],
     answer: [
       'PM2.5 and wind on the map are from NOAA, the city forecast is from Copernicus, and the weather from Open-Meteo. AirKorea measures at the ground stations, and we get that through OpenAQ. Yearly averages are from Washington University in St. Louis, and fires from NASA. All of it is public.',
@@ -68,6 +74,7 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: 'aqi-scale',
     ask: ['Are your levels an official index?', '등급은 공식 지수인가요?'],
     answer: [
       'No. Our six levels change at 15, 35, 55, 75 and 150 µg/m³. Three of these, 15, 35 and 75, are from the daily levels of South Korea. The others are ours. The index of your country may name the same air differently.',
@@ -76,6 +83,7 @@ export const QUESTIONS: Question[] = [
     ways: [['/glossary#grade-cut', ['Where a level ends', '등급 경계']]],
   },
   {
+    id: 'own-work',
     ask: ['Can I use the values in my own work?', '값을 내 작업에 써도 되나요?'],
     answer: [
       'Yes. The API needs no key, and one address can call it 120 times a minute. Name the source next to the values, and keep to its terms.',
@@ -87,6 +95,7 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    id: 'wrong-number',
     ask: ['I found a wrong number. Who do I tell?', '틀린 숫자를 찾았어요. 어디에 알리나요?'],
     answer: ['Write to us with the city and the hour.', '도시와 시각을 적어 메일로 알려 주세요.'],
     ways: [[`mailto:${MAIL}`, [MAIL, MAIL]]],

@@ -232,7 +232,7 @@ describe('what works and what does not', () => {
     expect([all.length, english.length]).toEqual([6, 5])
     expect(missing().at(-1)).toEqual([
       'Documents that a lawyer has checked',
-      'The six below are drafts, five of them in English only.',
+      'Our six are drafts, five of them in English only.',
     ])
   })
 
@@ -283,6 +283,9 @@ describe('below', () => {
   it('leads from what we do not take to all that we do', () => {
     open()
     const heading = screen.getByRole('heading', { name: 'No account, no bill, no ads' })
+    expect(heading.nextElementSibling?.textContent).toMatch(
+      /^There is no account to make.* is kept in your browser\. All of it is in Privacy$/,
+    )
     const link = within(heading.parentElement!).getByRole('link')
     expect(link.getAttribute('href')).toBe('/legal/privacy')
   })
