@@ -60,6 +60,24 @@ async function fetchJson<T>(url: string): Promise<T | null> {
   }
 }
 
+// How long a page waits for one read. The data host normally answers in 0.1 to
+// 0.4 s (measured 2026-12-25). It can also accept a request and then say
+// nothing, and `fetch` alone would wait for as long as it does.
+const PAGE_READ_DEADLINE_MS = 3_000
+
+/** `read`, or null when it has not finished in time, the same as a read that failed. */
+async function inTime<T>(read: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), PAGE_READ_DEADLINE_MS)
+  })
+  try {
+    return await Promise.race([read, late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 // ── News (reuses src/api/news.ts's real fetch + parse) ──────────────────────
 
 function newsArticleToSeoInput(a: NewsArticle): ArticleSeoInput {
@@ -79,13 +97,13 @@ function newsArticleToSeoInput(a: NewsArticle): ArticleSeoInput {
 }
 
 export async function fetchArticleBySlug(slug: string): Promise<ArticleSeoInput | null> {
-  const result = await fetchArticleBySlugFromFeed(slug)
-  return result.status === 'found' ? newsArticleToSeoInput(result.article) : null
+  const result = await inTime(fetchArticleBySlugFromFeed(slug))
+  return result?.status === 'found' ? newsArticleToSeoInput(result.article) : null
 }
 
 export async function fetchNewsListForSeo(limit = 40): Promise<NewsListRow[] | null> {
-  const feed = await fetchDispatchFeed()
-  if (feed.status === 'unavailable') return null
+  const feed = await inTime(fetchDispatchFeed())
+  if (!feed || feed.status === 'unavailable') return null
   if (feed.status === 'empty') return []
   return feed.articles.slice(0, limit).map((a) => ({
     slug: a.slug,
@@ -138,8 +156,8 @@ function blogPostToSeoRow(post: BlogPost): BlogPostSeoRow {
 }
 
 export async function fetchBlogPostForSeo(slug: string): Promise<BlogPostSeoRow | null> {
-  const result = await fetchBlogPostBySlug(slug)
-  return result.status === 'found' ? blogPostToSeoRow(result.post) : null
+  const result = await inTime(fetchBlogPostBySlug(slug))
+  return result?.status === 'found' ? blogPostToSeoRow(result.post) : null
 }
 
 /**
@@ -154,8 +172,8 @@ export async function fetchBlogPostForSeo(slug: string): Promise<BlogPostSeoRow 
  * than `title_en`).
  */
 export async function fetchBlogListForSeo(limit = 50): Promise<BlogListRow[] | null> {
-  const feed = await fetchBlogFeedResult()
-  if (feed.status === 'unavailable') return null
+  const feed = await inTime(fetchBlogFeedResult())
+  if (!feed || feed.status === 'unavailable') return null
   if (feed.status === 'empty') return []
   return feed.posts.slice(0, limit).map((p) => ({
     slug: p.slug,
@@ -211,7 +229,7 @@ async function fetchPolicyIndexRaw(): Promise<PolicyIndexEntry[] | null> {
 export async function fetchCountryImpact(code: string): Promise<CountryImpact | null> {
   const cc = (code ?? '').toUpperCase()
   if (!/^[A-Z]{2,3}$/.test(cc)) return null
-  return fetchJson<CountryImpact>(`${POLICY_IMPACT_BASE}/${cc}.json`)
+  return inTime(fetchJson<CountryImpact>(`${POLICY_IMPACT_BASE}/${cc}.json`))
 }
 
 /**
@@ -225,7 +243,7 @@ export async function fetchCountryImpact(code: string): Promise<CountryImpact | 
 export async function fetchCountryData(code: string): Promise<CountryData | null> {
   const cc = (code ?? '').toUpperCase()
   if (!/^[A-Z]{2,3}$/.test(cc)) return null
-  const index = await fetchPolicyIndexRaw()
+  const index = await inTime(fetchPolicyIndexRaw())
   const entry = index?.find((e) => (e.countryCode ?? '').toUpperCase() === cc) ?? null
   if (!entry) return null
   const registry: CountryRegistry = {
