@@ -77,8 +77,8 @@ const screenAt = (path: string, screen: Screen, part?: string): Route<Place> => 
   render: (params) => ({ kind: 'screen', screen, params, part }),
 })
 
-/** What can be the code of a country. */
-const CODE = /^[a-z]{2,3}$/i
+/** What can be the code of a country (countries/record.ts). */
+const CODE = /^[a-z]{2}$/i
 
 const SCREENS: Route<Place>[] = [
   screenAt('/', 'home'),

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetBlogFeedCache } from '../../src/api/blog'
 import { __resetNewsFeedCache } from '../../src/api/news'
+import { FEED_FRESH_MS } from '../../src/lib/config/feeds'
 import * as pages from '../../src/next/plain/pages'
 import { onRequest } from '../next/[[path]]'
 import { PATIENCE_MS } from './page'
@@ -236,6 +237,16 @@ describe('its text', () => {
     const { status, posts } = await givenAt('/next/blog')
     expect([status, posts]).toEqual(['ready', [expect.objectContaining({ slug: 'smoke' })]])
     expect(posts[0]).not.toHaveProperty('bodyKo')
+  })
+
+  it('is found as soon as it is out, also with a feed that is kept', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    expect((await read('/next/blog/later')).answer.status).toBe(404)
+    vi.setSystemTime(Date.now() + FEED_FRESH_MS)
+    POSTS.posts.push({ ...POSTS.posts[0], slug: 'later', title_en: 'A later one' })
+    const { answer, page } = await read('/next/blog/later')
+    POSTS.posts.pop()
+    expect([answer.status, page.title]).toEqual([200, 'A later one · AirLens'])
   })
 
   it('is a 404 where a feed has nothing of that name', async () => {
