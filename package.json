@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --experimental-strip-types scripts/prefetch-fallback-data.mjs && tsc -b && vite build",
+    "build": "node --experimental-strip-types scripts/prefetch-fallback-data.mjs && tsc -b && vite build && node scripts/try-switch.mjs",
     "lint": "eslint .",
     "lint:design": "node scripts/design-lint.mjs",
     "build-corpus": "node scripts/build-corpus.mjs",
