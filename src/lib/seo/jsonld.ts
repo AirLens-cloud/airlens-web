@@ -107,7 +107,7 @@ export function newsArticleJsonLd(a: ArticleSeoInput, pageUrl: string, descripti
     obj.about = {
       '@type': 'Dataset',
       name: `${cc} clean-air policy impact`,
-      description: `AirLens clean-air policy impact dataset for ${cc}: PM2.5 annual-mean trends and SDID causal analysis, shown with Glass-box uncertainty.`,
+      description: `AirLens clean-air policy impact dataset for ${cc}: PM2.5 annual-mean trends and SDID differences vs comparison countries, shown with their uncertainty. Not policy effects.`,
       creator: ORG,
       license: DATASET_LICENSE,
       url: `${CANONICAL_ORIGIN}/country/${cc}`,
