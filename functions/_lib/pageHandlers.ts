@@ -33,6 +33,7 @@ export interface Ctx {
   env: Env
   params: Record<string, string | string[]>
   next: () => Promise<Response>
+  waitUntil: (work: Promise<unknown>) => void
 }
 
 type Handler = (ctx: Ctx) => Promise<Response>
@@ -50,17 +51,38 @@ function isReadRequest(ctx: Ctx): boolean {
   return ctx.request.method === 'GET' || ctx.request.method === 'HEAD'
 }
 
+// How long a page waits for one read. The data host normally answers in 0.1 to
+// 0.4 s (measured 2026-12-25). It can also accept a request and then say
+// nothing, and `fetch` alone would wait for as long as it does.
+const READ_DEADLINE_MS = 3_000
+
+/** What `read` delivers, or null when it takes too long, the same as a failed read. */
+async function inTime<T>(ctx: Ctx, read: Promise<T | null>): Promise<T | null> {
+  // A slow read may still finish after the page has gone out. The feeds then
+  // stay in memory, and the next visitor gets the filled page.
+  ctx.waitUntil(read)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), READ_DEADLINE_MS)
+  })
+  try {
+    return await Promise.race([read, late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** /news/:slug — NewsArticle meta + JSON-LD + crawler-visible content. */
 export const newsArticleHandler: Handler = async (ctx) => {
   if (!isReadRequest(ctx)) return ctx.next()
   const slug = param(ctx, 'slug')
   const shell = await fetchShell(ctx)
   if (!slug) return shell
-  const article = await fetchArticleBySlug(slug)
+  const article = await inTime(ctx, fetchArticleBySlug(slug))
   if (!article) return shell
   // AirLens's own SDID/PM2.5 data for the article's country (Server-Collect:
   // the HF live dataset, guarded). Missing/invalid country → summary only.
-  const impact = article.country_code ? await fetchCountryImpact(article.country_code) : null
+  const impact = article.country_code ? await inTime(ctx, fetchCountryImpact(article.country_code)) : null
   return renderSeoShell(shell, articlePageSeo(article, slug, { impact }))
 }
 
@@ -70,7 +92,9 @@ export const countryHandler: Handler = async (ctx) => {
   const code = param(ctx, 'code')
   const shell = await fetchShell(ctx)
   if (!code) return shell
-  const data = await fetchCountryData(code)
+  // Both files or neither: without the figures this page would give a reason for
+  // their absence ("insufficient control countries") that may not be true.
+  const data = await inTime(ctx, fetchCountryData(code))
   if (!data) return shell
   return renderSeoShell(shell, countryPageSeo(data.registry, data.impact))
 }
@@ -81,7 +105,7 @@ export const blogPostHandler: Handler = async (ctx) => {
   const slug = param(ctx, 'slug')
   const shell = await fetchShell(ctx)
   if (!slug) return shell
-  const post = await fetchBlogPostForSeo(slug)
+  const post = await inTime(ctx, fetchBlogPostForSeo(slug))
   if (!post) return shell
   return renderSeoShell(shell, blogPostPageSeo(post, slug))
 }
@@ -90,7 +114,7 @@ export const blogPostHandler: Handler = async (ctx) => {
 export const blogListHandler: Handler = async (ctx) => {
   if (!isReadRequest(ctx)) return ctx.next()
   const shell = await fetchShell(ctx)
-  const rows = await fetchBlogListForSeo()
+  const rows = await inTime(ctx, fetchBlogListForSeo())
   if (!rows || rows.length === 0) return shell
   return renderSeoShell(shell, blogListPageSeo(rows))
 }
@@ -113,7 +137,7 @@ export const insightsHandler: Handler = async (ctx) => {
 export const dispatchHandler: Handler = async (ctx) => {
   if (!isReadRequest(ctx)) return ctx.next()
   const shell = await fetchShell(ctx)
-  const rows = await fetchNewsListForSeo()
+  const rows = await inTime(ctx, fetchNewsListForSeo())
   if (!rows || rows.length === 0) return shell
   return renderSeoShell(shell, dispatchListPageSeo(rows))
 }
