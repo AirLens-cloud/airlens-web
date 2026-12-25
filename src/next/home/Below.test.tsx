@@ -15,7 +15,7 @@ const NEVER = () => new Promise<Response>(() => {})
 const GONE = () => Promise.reject(new TypeError('offline'))
 
 /** Stations from the middle of Seoul on, each 4 km further north and 4 km further east. */
-const stations = (...values: number[]) =>
+const stations = (...values: (number | null)[]) =>
   Response.json({
     predictions: values.map((observed_pm25, i) => ({
       lat: SEOUL_DEFAULT.lat + (4 * i) / 111.195,
@@ -133,7 +133,7 @@ describe('Where the number comes from', () => {
   })
 
   it('says so when no station anywhere has sent a reading', async () => {
-    open({ readings: () => Response.json({ predictions: [] }) })
+    open({ readings: () => stations(null, null) })
     await screen.findByText(/For now we have no reading from any of them, so this part stays empty\.$/)
     expect(holes()).toEqual([])
     act(() => useLang.setState({ lang: 'ko' }))

@@ -101,10 +101,13 @@ export function apart(a: string, b: string): number {
   return rows[a.length][b.length]
 }
 
+/** The code of a country, where it stands by itself. Next to anything else it is a word or a
+    language: "/about/us" and "/de/today" are about neither the United States nor Germany. */
+const CODE = /^[a-z]{2}$/
+
 /** How far a part of an address is from a name, where it may be meant. */
 function offBy(part: string, word: string): number | null {
-  // "about-us" is not about the United States.
-  const named = word.length > 2 ? ` ${part} `.includes(` ${word} `) : part === word
+  const named = CODE.test(word) ? part === word : ` ${part} `.includes(` ${word} `)
   if (named) return 0
   const most = Math.min(leeway(part), leeway(word))
   if (Math.abs(part.length - word.length) > most) return null
@@ -143,10 +146,6 @@ const partsOf = (path: string) =>
     .split('/')
     .map((part) => plain(decode(part).replace(/\.(html?|php|aspx?)$/, '')))
     .filter(Boolean)
-
-/** By itself this is a country. Next to anything else it is a word or a language: "/about/us"
-    and "/de/today" are about neither the United States nor Germany. */
-const CODE = /^[a-z]{2}$/
 
 /** These have the name of a country in theirs, and are not in it. */
 const ELSEWHERE = /\b(northern ireland|inner mongolia|new (england|mexico))\b/

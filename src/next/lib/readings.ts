@@ -36,7 +36,7 @@ interface Row {
   input_updated_at?: unknown
 }
 
-/** `none` while the file is there, but without a reading from any station. */
+/** `none` while the file has its stations, but no reading from any. */
 export async function fetchReadings(): Promise<Readings | 'none' | 'failed'> {
   try {
     const response = await fetch(FEED, { signal: AbortSignal.timeout(15_000) })
@@ -57,8 +57,9 @@ export async function fetchReadings(): Promise<Readings | 'none' | 'failed'> {
       }
     }
     if (hours.size === 0) {
-      const isEmpty = predictions.every(({ observed_pm25: pm25 }) => pm25 == null)
-      if (!isEmpty) throw new Error('none of the readings can be read')
+      const isNone =
+        predictions.length > 0 && predictions.every(({ observed_pm25: pm25 }) => pm25 == null)
+      if (!isNone) throw new Error('none of the readings can be read')
       return 'none'
     }
     // The hour of most of them. A few can be minutes ahead of all the others, and

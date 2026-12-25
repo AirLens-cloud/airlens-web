@@ -76,6 +76,7 @@ describe('fetchReadings', () => {
     ['comes with an error', () => file([row()], 503)],
     ['is not what it was', () => publish(() => new Response('<!doctype html>'))],
     ['has no rows', () => file(undefined)],
+    ['has no stations', () => file([])],
   ])('says so when the file %s', async (_what, set) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     set()
@@ -90,12 +91,9 @@ describe('fetchReadings', () => {
     expect(warn).toHaveBeenCalledOnce()
   })
 
-  it.each([
-    ['from any station', [row({ observed_pm25: null }), row({ observed_pm25: undefined })]],
-    ['because it has no stations', []],
-  ])('does not take it for a failure when the file has no reading %s', async (_why, rows) => {
+  it('does not take it for a failure when none of the stations has a reading', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    file(rows)
+    file([row({ observed_pm25: null }), row({ observed_pm25: undefined })])
     expect(await fetchReadings()).toBe('none')
     expect(warn).not.toHaveBeenCalled()
   })

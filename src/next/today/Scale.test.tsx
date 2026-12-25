@@ -29,7 +29,7 @@ const forecast = (pm25: number, more: Partial<Estimate> = {}) =>
   estimate(pm25, { city: 'Seoul', km: 3, ...more })
 
 /** Stations in the middle of the city, two hours ago. */
-const stations = (...values: number[]) =>
+const stations = (...values: (number | null)[]) =>
   Response.json({
     predictions: values.map((observed_pm25) => ({
       lat: SEOUL_DEFAULT.lat,
@@ -345,7 +345,7 @@ describe('Scale', () => {
     await open({ readings: () => Response.json({ predictions: [busan] }) })
     expect(rows()[2]).toEqual(['Stations Within 20 km', 'None that we can show yet'])
     cleanup()
-    await open({ readings: () => Response.json({ predictions: [] }) })
+    await open({ readings: () => stations(null, null) })
     expect(rows()[2]).toEqual(['Stations None for now', ''])
   })
 

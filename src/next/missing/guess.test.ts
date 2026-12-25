@@ -64,6 +64,8 @@ describe('where an address may have been meant to go', () => {
     ['/de/today', '/today'],
     ['/ja/tokyo', city('Tokyo')],
     ['/%EC%98%A4%EB%8A%98/%EC%84%9C%EC%9A%B8', city('Seoul')],
+    // "서울-날씨": a name of two letters is a whole one in Korean.
+    ['/%EC%84%9C%EC%9A%B8-%EB%82%A0%EC%94%A8', city('Seoul')],
     // As people write them in other scripts, and with accents or without.
     ['/%EC%84%9C%EC%9A%B8', city('Seoul')],
     ['/%EB%8C%80%ED%95%9C%EB%AF%BC%EA%B5%AD', '/country/KR'],
