@@ -196,3 +196,10 @@ export const TIMELINE_STALE_MS: number = 12 * 3600 * 1000
  * until the isolate happened to recycle (code review finding, Wave 1 SSR port).
  */
 export const FEED_CACHE_TTL_MS: number = 5 * 60 * 1000
+
+/**
+ * A text that the kept feed does not have can be newer than that. So one older than this is read
+ * again before anyone hears that there is no such text: a link is shared right after its text
+ * came out, and then whoever shows a preview of it asks for it.
+ */
+export const FEED_FRESH_MS: number = 10 * 1000

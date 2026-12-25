@@ -13,7 +13,7 @@
  * this repo — see `types/news.ts`.
  */
 import { NEWS_FEED_URL } from '../lib/config/dataSources'
-import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
+import { FEED_CACHE_TTL_MS, FEED_FRESH_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
 import { htmlToPlainText } from '../lib/content/htmlToText'
 import type { ArticleLookupResult, DispatchFeedResult, EditorialTrust, NewsArticle } from '../types/news'
@@ -109,8 +109,10 @@ export function __resetNewsFeedCache(): void {
  * payload) — distinct from a successfully-read feed with zero rows, which is
  * `{ articles: [] }`.
  */
-async function loadNewsFeed(): Promise<{ articles: NewsArticle[]; refTime: string | null } | null> {
-  if (feedCache && Date.now() - feedCache.cachedAt < FEED_CACHE_TTL_MS) return feedCache
+async function loadNewsFeed(
+  maxAge = FEED_CACHE_TTL_MS,
+): Promise<{ articles: NewsArticle[]; refTime: string | null } | null> {
+  if (feedCache && Date.now() - feedCache.cachedAt < maxAge) return feedCache
   try {
     const res = await fetch(NEWS_FEED_URL)
     if (!res.ok) {
@@ -161,11 +163,14 @@ export async function fetchDispatchFeed(): Promise<DispatchFeedResult> {
  */
 export async function fetchArticleBySlug(slug: string): Promise<ArticleLookupResult> {
   if (!slug) return { status: 'not-found' }
-  const feed = await loadNewsFeed()
-  // One without a single article is broken. It does not say that this one is gone.
-  if (!feed?.articles.length) return { status: 'unavailable' }
-  const article = feed.articles.find((a) => a.slug === slug)
-  return article ? { status: 'found', article } : { status: 'not-found' }
+  for (const maxAge of [FEED_CACHE_TTL_MS, FEED_FRESH_MS]) {
+    const feed = await loadNewsFeed(maxAge)
+    // One without a single article is broken. It does not say that this one is gone.
+    if (!feed?.articles.length) return { status: 'unavailable' }
+    const article = feed.articles.find((a) => a.slug === slug)
+    if (article) return { status: 'found', article }
+  }
+  return { status: 'not-found' }
 }
 
 /** Test-only handle — keeps the mapper private to runtime callers. */

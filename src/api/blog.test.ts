@@ -4,7 +4,7 @@
 // filed under a real bucket).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fetchBlogFeed, fetchBlogPostBySlug, __resetBlogFeedCache, __test } from './blog'
-import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
+import { FEED_CACHE_TTL_MS, FEED_FRESH_MS } from '../lib/config/feeds'
 
 function mockFetch(response: { ok: boolean; status?: number; body?: unknown; throws?: boolean }) {
   const spy = vi.fn(async () => {
@@ -133,6 +133,30 @@ describe('fetchBlogPostBySlug', () => {
   it('returns not-found for a slug absent from a feed that loaded fine', async () => {
     mockFetch({ ok: true, body: { posts: [REAL_POST] } })
     expect((await fetchBlogPostBySlug('does-not-exist')).status).toBe('not-found')
+  })
+
+  it('reads the feed again before it says that there is no such story, unless it is new', async () => {
+    vi.useFakeTimers()
+    try {
+      const first = mockFetch({ ok: true, body: { posts: [REAL_POST] } })
+      expect((await fetchBlogPostBySlug('new')).status).toBe('not-found')
+      vi.advanceTimersByTime(FEED_FRESH_MS - 1)
+      expect((await fetchBlogPostBySlug('new')).status).toBe('not-found')
+      expect(first).toHaveBeenCalledTimes(1)
+
+      const then = mockFetch({ ok: true, body: { posts: [REAL_POST, { ...REAL_POST, slug: 'new' }] } })
+      vi.advanceTimersByTime(1)
+      expect((await fetchBlogPostBySlug(REAL_POST.slug)).status).toBe('found')
+      expect(then).not.toHaveBeenCalled()
+      expect((await fetchBlogPostBySlug('new')).status).toBe('found')
+      expect(then).toHaveBeenCalledTimes(1)
+
+      mockFetch({ ok: false, throws: true })
+      vi.advanceTimersByTime(FEED_FRESH_MS)
+      expect((await fetchBlogPostBySlug('newer')).status).toBe('unavailable')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('returns found with body/source_refs for a matching slug', async () => {

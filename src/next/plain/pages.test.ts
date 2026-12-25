@@ -237,9 +237,9 @@ describe('a country', () => {
 
   it('is gone where we have no averages', () => {
     expect(ask('/country/XX')).toMatchObject({ gone: true, listed: false, others: [], facts: [] })
-    const odd = ask('/country/%3Cimg src=x%3E')
-    expect(odd.gone).toBe(true)
-    expect(odd.page.querySelector('img')).toBeNull()
+    // Nor does it take what is no code for a name.
+    const odd = ask('/country/Call 555-0100')
+    expect([odd.gone, odd.title, odd.body]).toEqual([true, ask('/nothing').title, ask('/nothing').body])
   })
 })
 
@@ -332,6 +332,15 @@ describe('a story', () => {
     expect(first('/blog/smoke', post({ titleEn: null, bodyEn: null }))).toBe('There is no English version of it.')
     expect(first('/blog/smoke?lang=ko', post({ bodyLang: 'en', bodyKo: null }))).toBe('한국어로 옮긴 글은 없습니다.')
     expect(first('/blog/smoke')).toBe('What smoke is.')
+  })
+
+  it('is not listed while its text is still to come', () => {
+    const story = post({ dek: null, bodyLang: null, bodyKo: null, bodyEn: null })
+    for (const lang of ['en', 'ko']) {
+      const { gone, listed, url, others } = ask(`/blog/smoke?lang=${lang}`, { story })
+      expect([gone, listed]).toEqual([false, false])
+      expect(others.map(([, to]) => to)).toContain(url)
+    }
   })
 
   it('never turns into HTML of its own, or leads to another site by a trick', () => {

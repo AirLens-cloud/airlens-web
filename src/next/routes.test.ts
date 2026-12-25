@@ -95,6 +95,15 @@ describe('resolve', () => {
       expect(at(address), address).toEqual({ kind: 'missing' })
     }
   })
+
+  it('takes no other words for the code of a country', () => {
+    for (const words of ['korea', 'K', 'K1', 'KR%20', 'Account%20locked', '%3Cb%3E']) {
+      expect(at(`/country/${words}`), words).toEqual({ kind: 'missing' })
+    }
+    for (const code of ['kr', 'XK', 'xkx']) {
+      expect(at(`/country/${code}`), code).toMatchObject({ screen: 'country', params: { code } })
+    }
+  })
 })
 
 describe('links', () => {
