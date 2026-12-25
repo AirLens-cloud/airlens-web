@@ -10,6 +10,7 @@
  * night with lit windows. Cut into slices, the picture has an air and an hour in each.
  */
 import { HAZE_PER_KM } from './haze'
+import { NOISE } from './noise'
 
 export const FRAGMENT = `#version 300 es
 precision highp float;
@@ -31,32 +32,7 @@ uniform sampler2D uEven;               // half of what brings each part of the p
 const vec3 INK = vec3(.07, .125, .17);
 const float WORD_KM = 6.2;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-  vec2 cell = floor(p), f = fract(p);
-  f = f * f * (3. - 2. * f);
-  return mix(
-    mix(hash(cell), hash(cell + vec2(1, 0)), f.x),
-    mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), f.x),
-    f.y
-  );
-}
-
-float clouds(vec2 p) {
-  float sum = 0., share = .5;
-  for (int i = 0; i < 4; i++) {
-    sum += share * noise(p);
-    p = p * 2.03 + 17.1;
-    share *= .5;
-  }
-  return sum;
-}
-
+${NOISE}
 // Depth 0 to 1 is 0 to 20 km, with most of the steps spent on what is near.
 float km(float depth) {
   return (exp(depth * log(101.)) - 1.) * .2;

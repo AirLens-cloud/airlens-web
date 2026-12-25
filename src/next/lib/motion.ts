@@ -13,8 +13,10 @@ const STORAGE_KEY = 'airlens-motion'
 interface MotionState {
   paused: boolean
   setPaused: (paused: boolean) => void
-  /** A landscape that can move is on the screen. */
-  onScreen: boolean
+  /** The landscapes on the page that can move, by the ids of what draws them. */
+  moving: string[]
+  /** Said by one of them, of itself. */
+  setMoving: (id: string, moves: boolean) => void
 }
 
 export const useMotion = create<MotionState>((set) => ({
@@ -23,7 +25,12 @@ export const useMotion = create<MotionState>((set) => ({
     remember(STORAGE_KEY, paused ? 'paused' : null)
     set({ paused })
   },
-  onScreen: false,
+  moving: [],
+  setMoving: (id, moves) =>
+    set(({ moving }) => {
+      const others = moving.filter((one) => one !== id)
+      return { moving: moves ? [...others, id] : others }
+    }),
 }))
 
 export function useReducedMotion(): boolean {

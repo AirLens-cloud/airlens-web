@@ -115,6 +115,7 @@ function Exchange({
   const t = useT()
   const place = useRef<HTMLElement>(null)
   const refused = isRefusal(end)
+  const written = end ? reply : soFar(reply)
 
   // It can start below the edge of the screen.
   useEffect(() => {
@@ -143,8 +144,8 @@ function Exchange({
       <div>
         {refused ? (
           <p>{t(...whyNot(end, ended!, now))}</p>
-        ) : reply ? (
-          <Reply text={end ? reply : soFar(reply)} />
+        ) : written ? (
+          <Reply text={written} />
         ) : (
           <Waiting reading={texts.length > 0} held={held} />
         )}

@@ -207,8 +207,9 @@ export default function WorldMap() {
   // There is something for the header's button to pause, now or at another hour.
   const drifts = hours.some(windAt) && !plain
   useEffect(() => {
-    useMotion.setState({ onScreen: drifts })
-    return () => useMotion.setState({ onScreen: false })
+    const { setMoving } = useMotion.getState()
+    setMoving('map', drifts)
+    return () => setMoving('map', false)
   }, [drifts])
 
   // The place with the ring has the first name on the map, if it has one.

@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMotion } from '../lib/motion'
 import { evenLight } from './even'
+import { fakeGraphics } from './fakes'
 import { usePicture, type PictureName } from './pictures'
 import Sky from './Sky'
 import type { Cut, Moment } from './skyState'
@@ -17,49 +18,8 @@ let asked: { crossOrigin?: string; src?: string }[]
 let show: (isIntersecting: boolean) => void
 let resize: () => void
 
-/**
- * Graphics that accept everything. `given` is what the shader was last told: of a
- * frame, its left edge, with all of it in `frames`. `pen` writes the word, and
- * `texImage2D` takes the pictures: `loaded` has the last one under each name.
- */
-function fakeGraphics() {
-  const given: Record<string, number> = {}
-  const frames: Record<string, number[]> = {}
-  const drawArrays = vi.fn()
-  const loseContext = vi.fn()
-  const units: string[] = []
-  let unit = 0
-  const loaded: Record<string, unknown> = {}
-  const texImage2D = vi.fn((...given: unknown[]) => {
-    loaded[units[unit]] = given.at(-1)
-  })
-  const known: Record<string, unknown> = {
-    drawArrays,
-    texImage2D,
-    TEXTURE0: 0,
-    activeTexture: (at: number) => (unit = at),
-    uniform1i: (name: string, at: number) => (units[at] = name),
-    getExtension: () => ({ loseContext }),
-    getUniformLocation: (_program: unknown, name: string) => name,
-    uniform1f: (name: string, value: number) => (given[name] = value),
-    uniform4f: (name: string, ...frame: number[]) => {
-      frames[name] = frame
-      given[name] = frame[0]
-    },
-  }
-  const gl = new Proxy(known, { get: (_, name: string) => known[name] ?? (() => ({})) })
-  const pen = {
-    measureText: () => ({ width: 244, actualBoundingBoxAscent: 72, actualBoundingBoxDescent: 1 }),
-    scale: () => {},
-    fillText: vi.fn(),
-  }
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) =>
-    type === 'webgl2' ? gl : pen) as never)
-  return { given, frames, pen, drawArrays, loseContext, texImage2D, loaded }
-}
-
 const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
-const offersPause = () => useMotion.getState().onScreen
+const offersPause = () => useMotion.getState().moving.length > 0
 const canvas = () => document.querySelector('canvas')
 const still = () => document.querySelector<HTMLImageElement>('.nx-sky img')!
 const veil = () => document.querySelector<HTMLElement>('.nx-sky-veil')!
@@ -207,6 +167,17 @@ describe('Sky without graphics', () => {
     render(<Stage pm25={10} />)
     await pass(1)
     expect(canvas()).toBeNull()
+    expect(offersPause()).toBe(false)
+  })
+
+  it('does not mind what else moves on the page', () => {
+    useMotion.getState().setMoving('another', true)
+    const { unmount } = render(<Stage pm25={10} />)
+    fireEvent.load(still())
+    expect(veil().dataset.covered).toBeUndefined()
+    unmount()
+    expect(useMotion.getState().moving).toEqual(['another'])
+    useMotion.getState().setMoving('another', false)
     expect(offersPause()).toBe(false)
   })
 })

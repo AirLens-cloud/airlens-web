@@ -134,6 +134,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
   letter-spacing: -0.055em;
+  white-space: nowrap;
 }
 
 /* Each of the two numbers stands in its half. */
@@ -169,7 +170,7 @@
 
 /* Nothing stands behind the number that would move with its width. */
 .nx-slices-halves b {
-  margin-left: -0.04em;
+  margin-inline: -0.04em 0;
   font-variant-numeric: normal;
 }
 
@@ -325,6 +326,7 @@
   /* The unit has a line of its own, or a longer number would push it there. */
   .nx-slices-value b {
     display: block;
+    margin-right: 0;
     margin-bottom: 4px;
   }
 

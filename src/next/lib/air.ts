@@ -86,6 +86,11 @@ export function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Si
 export const known = (said: Estimate | Silence): Estimate | null =>
   typeof said === 'string' ? null : said
 
+/** The one whose value a scene shows: the analysis (DESIGN.md §9-1-8), unless it is clear that
+    it has none here. */
+export const leading = ({ analysis }: Pick<Estimates, 'analysis'>): Model =>
+  analysis === 'loading' || known(analysis) ? 'analysis' : 'forecast'
+
 export const MODEL_NAMES: Record<Model, Both> = {
   analysis: ['Model analysis', '모델 분석'],
   forecast: ['City forecast', '도시 예보'],

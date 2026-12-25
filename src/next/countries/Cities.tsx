@@ -1,15 +1,6 @@
 import { useId, type CSSProperties } from 'react'
 import { useNow } from '../../hooks/useNow'
-import {
-  analysisAt,
-  known,
-  LEVEL_NAMES,
-  MODEL_NAMES,
-  OFF,
-  writeValue,
-  type Estimates,
-  type Model,
-} from '../lib/air'
+import { analysisAt, known, MODEL_NAMES, type Estimates, type Model } from '../lib/air'
 import { useAnalysis } from '../lib/analysis'
 import { dayOf } from '../lib/askedCity'
 import { forecastFor, useForecast } from '../lib/forecast'
@@ -17,6 +8,7 @@ import { useT, type Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 import { scaleFor } from '../lib/scale'
 import { writeTimes } from '../lib/times'
+import Told from '../place/Told'
 import { href } from '../routes'
 import './table.css'
 import './cities.css'
@@ -97,7 +89,7 @@ export default function Cities({ code, known: isKnown }: CitiesProps) {
   const shown = estimates.flat().filter((one) => one !== null)
   const { top, levels } = scaleFor(Math.max(0, ...shown.map(({ pm25 }) => pm25)), HIGHEST)
   /** A forecast covers two days, and can run out. */
-  const hour = rows.map(({ said }) => known(said.forecast)).find((one) => one !== null)
+  const hour = rows.map(({ said }) => known(said.forecast)).find((one) => one !== null) ?? null
 
   return (
     <section className="nx-wrap nx-section nx-cities">
@@ -186,27 +178,11 @@ export default function Cities({ code, known: isKnown }: CitiesProps) {
                     ),
                 )}
               </span>
-              {MODELS.map((model) => {
-                const value = known(said[model])
-                return (
-                  <span key={model} role="cell">
-                    {value ? (
-                      <>
-                        {writeValue(value.pm25)}
-                        {/* To the eye, the lines say this. */}
-                        <span className="nx-spoken">, {t(...LEVEL_NAMES[value.tier])}</span>
-                      </>
-                    ) : said[model] === 'beyond-scale' ? (
-                      t(...OFF)
-                    ) : (
-                      <>
-                        <span aria-hidden="true">–</span>
-                        <span className="nx-spoken">{t('no value', '값 없음')}</span>
-                      </>
-                    )}
-                  </span>
-                )
-              })}
+              {MODELS.map((model) => (
+                <span key={model} role="cell">
+                  <Told said={said[model]} />
+                </span>
+              ))}
             </div>
           )
         })}

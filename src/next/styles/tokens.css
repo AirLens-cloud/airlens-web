@@ -21,6 +21,8 @@
   --nx-sky: #8fc0ea; /* a clear one, where no picture is */
   --nx-shade: 9 17 24; /* under text on a scene: rgb(var(--nx-shade) / 0.6) or more */
   --nx-mist: 245 248 248; /* the same under dark text, where the scene is bright */
+  --nx-smoky: #cfc6bb; /* the sky of the smoke, until its picture is there */
+  --nx-soot: 20 17 14; /* the ground below it, and under text there */
   --nx-on-shade: #ffffff;
   --nx-bar: rgb(255 255 255 / 0.54);
   --nx-gold: #f4b942;

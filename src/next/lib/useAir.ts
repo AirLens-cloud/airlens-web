@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useNow } from '../../hooks/useNow'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import { useTodayCams } from '../../hooks/useTodayCams'
-import { analysisAt, forecastHere, known, type Estimates, type Model } from './air'
+import { analysisAt, forecastHere, known, leading, type Estimates } from './air'
 import { useAnalysis } from './analysis'
 import { dayAhead } from './dayAhead'
 
@@ -17,8 +17,7 @@ export function useAir() {
     analysis: location ? analysisAt(frame, location, now) : 'loading',
     forecast: forecastHere(cams, now),
   }
-  // The analysis leads (DESIGN.md §9-1-8), unless it is clear that it has no value here.
-  const lead: Model = said.analysis === 'loading' || known(said.analysis) ? 'analysis' : 'forecast'
+  const lead = leading(said)
 
   const fresh = known(said.forecast)?.stale === false
   const ahead = useMemo(

@@ -68,6 +68,8 @@ one says so next to it (DESIGN.md §9-1).
 | `src/next/scene/pictures/{hills,plain}.webp`, and the films they are the first frame of (`hills-*.mp4` and `plain-*.mp4` on `media.airlens.cloud`) | FLUX.2 [klein] 4B, then Wan2.2 I2V-A14B with Wan2.2-Lightning, enlarged with Real-ESRGAN general-x4v3 | Apache-2.0; Real-ESRGAN BSD-3-Clause |
 | `src/next/scene/pictures/{hills,plain}-depth.webp` | Distances estimated from the scenes with Depth Anything V2 Small | Apache-2.0 |
 | `src/next/home/pictures/{hills,plain}-cells.webp`, `{hills,plain}-far.webp` | Cut from the scenes above, then averaged into 24 × 9 squares, or blurred more and more from left to right | As the scenes |
+| `src/next/stories/pictures/smoke.webp`, and the film it is the first frame of (`smoke-*.mp4` on `media.airlens.cloud`) | As the scenes above | As the scenes |
+| `src/next/stories/pictures/smoke-flow.webp` | Where in the smoke scene there is smoke, by how even its first frame is there | As the scenes |
 | `src/next/home/pictures/desk.webp` | A room made with the tools of the scenes, with the hills outside its window | Apache-2.0; Real-ESRGAN BSD-3-Clause |
 
 **Footage**
