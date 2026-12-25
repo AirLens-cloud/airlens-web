@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { filterCities } from '../../lib/cityCatalog'
-import { known, leading, MODEL_NAMES, OLD, writeValue } from '../lib/air'
+import { known, leading, MODEL_NAMES, OLD, writeValue, type Model } from '../lib/air'
 import { useT, type Both } from '../lib/lang'
 import { useMotion } from '../lib/motion'
 import { particle } from '../lib/place'
@@ -29,6 +29,21 @@ const ALL = [...PAGES, ...PLACES].map((way) => ({
   countryCode: '',
   aliases: way.words,
 }))
+
+const COVERED: Both = [
+  'Where we have nothing to show, we cover the sky. ',
+  '보여 드릴 것이 없으면 하늘을 덮어 둡니다. ',
+]
+const behind = ([en, ko]: Both, value: string, model: Model): Both => [
+  `Wipe it to see ${en} at ${value} µg/m³ of PM2.5, by the latest ${MODEL_NAMES[model][0].toLowerCase()}. `,
+  `닦으면 최근 ${MODEL_NAMES[model][1]}의 초미세먼지 ${value} µg/m³로 그린 ${ko}${particle(ko, '이', '가')} 보입니다. `,
+]
+/** The most that it comes to, with what `Credit` says. Nothing moves when the value comes. */
+const [LONG_EN, LONG_KO] = behind(['Seoul', '부에노스아이레스'], '188', 'analysis')
+const LONGEST: Both = [
+  `${COVERED[0]}${LONG_EN}Jongmyo and Bukhansan, Seoul. Video from Pexels.`,
+  `${COVERED[1]}${LONG_KO}AI로 만든 장면이며 실제 장소가 아닙니다.`,
+]
 
 /** Where the reader may have wanted to go, if the address tells. */
 function Meant() {
@@ -139,18 +154,17 @@ export default function NoPage() {
           <code>{window.location.host + readable(window.location.pathname)}</code>
           <Meant />
         </div>
-        <p className="nx-ask-side">
-          {t('Where we have nothing to show, we cover the sky.', '보여 드릴 것이 없으면 하늘을 덮어 둡니다.')}{' '}
-          {shown && model && isWiped && (
-            <>
-              {t(
-                `Wipe it to see ${shown.name[0]} at ${writeValue(shown.pm25)} µg/m³ of PM2.5, by the latest ${MODEL_NAMES[model][0].toLowerCase()}. `,
-                `닦으면 최근 ${MODEL_NAMES[model][1]}의 초미세먼지 ${writeValue(shown.pm25)} µg/m³로 그린 ${shown.name[1]}${particle(shown.name[1], '이', '가')} 보입니다. `,
-              )}
-              {known(own.said[model])?.stale && <>{t(...OLD)} </>}
-              <Credit picture={picture} />
-            </>
-          )}
+        <p className="nx-ask-side nx-steady" data-longest={t(...LONGEST)}>
+          <span>
+            {t(...COVERED)}
+            {shown && model && isWiped && (
+              <>
+                {t(...behind(shown.name, writeValue(shown.pm25), model))}
+                {known(own.said[model])?.stale && <>{t(...OLD)} </>}
+                <Credit picture={picture} />
+              </>
+            )}
+          </span>
         </p>
       </div>
       <div ref={panel} className="nx-missing-panel">

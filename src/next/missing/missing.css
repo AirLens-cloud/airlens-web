@@ -5,8 +5,8 @@
   grid-template-rows: auto minmax(240px, 1fr) auto;
   min-height: 100svh;
   padding-block: clamp(88px, 12.2svh, 128px) 24px;
-  /* A finger that goes across wipes, and one that goes down still scrolls. */
-  touch-action: pan-y;
+  /* A finger that goes across wipes. One that goes down still scrolls, and two still zoom. */
+  touch-action: pan-y pinch-zoom;
 }
 
 .nx-missing > .nx-sky {

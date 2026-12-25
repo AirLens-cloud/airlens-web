@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -153,6 +155,28 @@ describe('the sky', () => {
     expect(sky.label).toBe('A covered sky.')
     expect(said('.nx-ask-side')).toBe('Where we have nothing to show, we cover the sky.')
   })
+
+  it('has the room of all that it may say, or the page would move when the value comes', () => {
+    const room = () => part('.nx-ask-side.nx-steady').dataset.longest!
+    be(SEOUL, { analysis: 'loading', forecast: 'loading' })
+    open()
+    expect(room()).toBe(
+      'Where we have nothing to show, we cover the sky. Wipe it to see Seoul at 188 µg/m³ of PM2.5, by the latest model analysis. Jongmyo and Bukhansan, Seoul. Video from Pexels.',
+    )
+    act(() => useLang.setState({ lang: 'ko' }))
+    expect(room()).toBe(
+      '보여 드릴 것이 없으면 하늘을 덮어 둡니다. 닦으면 최근 모델 분석의 초미세먼지 188 µg/m³로 그린 부에노스아이레스가 보입니다. AI로 만든 장면이며 실제 장소가 아닙니다.',
+    )
+    cleanup()
+    for (const lang of ['en', 'ko'] as const) {
+      for (const place of [SEOUL, TOKYO]) {
+        be(place)
+        open('/x', lang)
+        expect(said('.nx-ask-side').length).toBeLessThanOrEqual(room().length)
+        cleanup()
+      }
+    }
+  })
 })
 
 describe('wiping', () => {
@@ -204,6 +228,15 @@ describe('wiping', () => {
     expect(fit.mock.calls).toEqual([[{ width: 1440, height: 900, top: 240, bottom: 772 }]])
     unmount()
     expect(watched).toEqual([])
+  })
+
+  it('leaves one finger that goes down, and two, to the browser', () => {
+    open()
+    // From the disk: Vitest leaves nothing of a sheet that a module imports.
+    const sheet = document.head.appendChild(document.createElement('style'))
+    sheet.textContent = readFileSync('src/next/missing/missing.css', 'utf8')
+    expect(getComputedStyle(window_()).touchAction).toBe('pan-y pinch-zoom')
+    sheet.remove()
   })
 })
 
