@@ -415,6 +415,7 @@ describe('slow or broken data host', () => {
       vi.stubGlobal('fetch', host);
       const res = await within8s(get('/v1/grid/latest?variable=pm25'));
       expect(res.status).toBe(502);
+      expect((await readBody(res)).message).toMatch(/^snapshot origin (unreachable|stopped answering)$/);
     });
 
     it('gives an in-band tool error on /mcp', async () => {
@@ -439,6 +440,13 @@ describe('slow or broken data host', () => {
       expect(replies).toHaveLength(2);
       for (const reply of replies) expect(reply.result.isError).toBe(true);
     });
+  });
+
+  it('says so when the file is not JSON', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<html>', { status: 200 }));
+    const res = await get('/v1/grid/latest?variable=pm25');
+    expect(res.status).toBe(502);
+    expect((await readBody(res)).message).toBe('snapshot is not valid JSON');
   });
 
   it('does not cut off a read before 8 seconds', async () => {

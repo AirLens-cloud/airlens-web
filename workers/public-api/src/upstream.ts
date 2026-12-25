@@ -76,7 +76,9 @@ async function readJson(url: string, cacheTtlSeconds: number): Promise<unknown> 
 
   try {
     return await res.json();
-  } catch {
-    throw new UpstreamError('snapshot is not valid JSON', 502);
+  } catch (err) {
+    // The body can also break off, or run into the time limit.
+    const why = err instanceof SyntaxError ? 'snapshot is not valid JSON' : 'snapshot origin stopped answering';
+    throw new UpstreamError(why, 502);
   }
 }
