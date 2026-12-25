@@ -155,6 +155,20 @@ describe('a link to another of them', () => {
     expect(title().textContent).toBe('Privacy')
   })
 
+  it('is left alone when something else has taken the click', () => {
+    render(
+      <>
+        <a href="/legal/terms" onClick={(event) => event.preventDefault()}>
+          Taken
+        </a>
+        <Documents />
+      </>,
+    )
+    fireEvent.click(screen.getByText('Taken'))
+    expect(title().textContent).toBe('Privacy')
+    expect(window.location.pathname).toBe('/about')
+  })
+
   it('can be taken back, and a click that is on no link does nothing', () => {
     render(<Documents />)
     fireEvent.click(link('Model card'))

@@ -60,8 +60,9 @@ export default function Documents({ asked }: { asked?: DocumentId }) {
       (event) => {
         const link = (event.target as Element).closest('a')
         const doc = link?.origin === window.location.origin && documentAt(link)
+        if (!doc || event.defaultPrevented) return
         // With one of these keys it opens somewhere else, as a page.
-        if (!doc || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         const url = new URL(window.location.href)
         url.pathname = link.pathname

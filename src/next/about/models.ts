@@ -48,6 +48,7 @@ export const MODELS: ModelCard[] = [
       'From visits to Wikipedia, popular searches on Google and made-up series. We taught it nothing about air: it reads the last 72 hours of the stations within 25 km of a city and goes on from there.',
       '위키백과 방문 수와 구글에서 많이 찾은 말, 지어낸 숫자열로 배웠습니다. 공기는 따로 가르치지 않았습니다. 도시 25km 안 관측 지점의 지난 72시간을 읽고 이어서 내다봅니다.',
     ],
+    // The three numbers are picp80_claim_by_horizon in the file that lib/ranges.ts reads.
     wrong: [
       'It knows nothing of the weather, so sudden changes catch it out. Made to hold 80 readings out of 100, it held 81, 81 and 79 of those 1, 6 and 24 hours ahead in the test of December 25, 2026.',
       '날씨를 모르기 때문에 갑자기 달라지는 공기에 약합니다. 100번 중 80번을 담도록 만든 범위이고, 2026년 12월 25일 시험에서는 1시간·6시간·24시간 뒤의 값을 81번·81번·79번 담았습니다.',
