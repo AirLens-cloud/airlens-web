@@ -191,6 +191,8 @@ describe('Insights — country selection', () => {
     const number = container.querySelector('.ins-headline-att')!
     expect(number.textContent).toBe(att.toFixed(2))
     expect(notice.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.textContent).not.toMatch(/causal question is answered/i)
+    expect(container.textContent).toMatch(/comparison above does not answer that either/i)
   })
 
   it('omits the re-check notice when the selected policy number is withheld', async () => {

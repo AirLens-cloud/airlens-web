@@ -54,6 +54,8 @@ describe('newsArticleJsonLd', () => {
     expect(obj.sourceOrganization.name).toBe('Korea Herald')
     expect(obj.publisher.name).toBe('AirLens')
     expect(obj.datePublished).toBe(ARTICLE.published_at)
+    expect(obj.about.description).toContain('Not policy effects.')
+    expect(obj.about.description).not.toMatch(/\bcausal\b/i)
   })
 })
 
