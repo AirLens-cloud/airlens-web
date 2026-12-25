@@ -265,8 +265,8 @@ TEMPERATURE = "0.3"
 # instead of 23.5 s (medians of 5), but a blind check found about 1.5 factual
 # errors per answer instead of 0.3. Policy questions get the same rules, so they
 # keep it too, and so do questions about current values, whose answers have not
-# been compared yet. The kind is read from the current message alone: "How come
-# ...?" or a follow-up to a "why" question counts as general, without reasoning.
+# been compared yet. The kind is read from the current message alone, so a
+# follow-up to a "why" question counts as general, without reasoning.
 # To bring it back for all: add "general".
 # REASONING_EFFORT is no longer in that schema. It stays so that a question that
 # thinks gets the request it got before, with the model's default written out.
