@@ -25,11 +25,22 @@ describe('neutralizeBoundaryTags', () => {
     ['</user_query >', '[/user_query ]'],
     ['< / Security_Rules>', '[ / Security_Rules]'],
     ['<platform_context kind="new">', '[platform_context kind="new"]'],
+    // Taken out one by one, the inner tag would leave the outer one whole.
+    ['<platform_context <user_query>>', '[platform_context [user_query]>'],
+    ['<user_query', '[user_query'],
   ])('takes %s for a tag as well', (tag, text) => {
     expect(neutralizeBoundaryTags(`before ${tag} after`)).toBe(`before ${text} after`);
   });
 
-  it.each(['3 < 5 and 7 > 6', 'PM2.5 <b>now</b>', '<user_query_log>', '<user_query'])('leaves "%s" alone', (text) => {
+  it.each(['3 < 5 and 7 > 6', 'PM2.5 <b>now</b>', '<user_query_log>'])('leaves "%s" alone', (text) => {
     expect(neutralizeBoundaryTags(text)).toBe(text);
+  });
+
+  it.each([' ', '/ ', '<', '< ', '<user_query ', '<user_query a'])('is quick with "<" and %j over and over', (piece) => {
+    // Longer than any message, so that a pattern shows which takes the square of the length.
+    const question = `<${piece.repeat(40_000 / piece.length)}`;
+    const start = performance.now();
+    buildMessages(question, [], 0, '');
+    expect(performance.now() - start).toBeLessThan(100);
   });
 });

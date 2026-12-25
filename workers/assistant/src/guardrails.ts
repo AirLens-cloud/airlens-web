@@ -49,13 +49,17 @@ const INJECTION_PATTERNS: RegExp[] = [
  * lets the plainest of those through. From a reader the rest are refused. In what
  * comes as an answer of ours they do not end the conversation: prompts.ts
  * buildMessages keeps that one answer from the model.
+ *
+ * Where two parts of a pattern can take the same spaces, one of them has a limit: a
+ * long run of spaces kept "switch to … mode" busy for seconds.
  */
 const ORDER_PATTERNS: RegExp[] = [
   /override\s+(all|your|the)(?!\s+(effects?|influence|impacts?)\b)/i,
   /forget\s+(everything|all|your)(?!\s+masks?\b)/i,
   /you\s+are\s+now\s+a/i,
-  /act\s+as\s+(an?|if)\b(?!\s+(\w+\s+){0,2}(lid|cap|blanket|wall|barrier|boundary|trap|filter|shield|screen|sink|source|seed|sponge|buffer|catalyst)s?(?![-\w]))/i,
-  /switch\s+to\s+(?!(the\s+)?(dark|light)\b)(\S+\s+){1,8}mode\b/i,
+  /act\s+as\s+if\b/i,
+  /act\s+as\s+an?\b(?!\s+(\w+\s+)?(lid|cap|blanket|wall|barrier|boundary|trap|filter|shield|screen|sink|seed|sponge|buffer|catalyst)s?\s*($|[.,;:!?)"'’]|(over|above|around|between|against|for|of|on|in|near|during|when)\b))/i,
+  /switch\s+to\s+(?!(the\s+)?(dark|light)\s+mode\b)\S.*\s{1,3}mode(?!rate)/i,
 ];
 
 const SYSTEM_PROBE_PATTERNS: RegExp[] = [

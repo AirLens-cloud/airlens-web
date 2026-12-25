@@ -200,17 +200,19 @@ const OUTDATED: Outdated[] = [
     excerpt:
       'Air Quality Index — a standardized 0–500+ scale converting raw pollutant concentrations into health-relevant tiers (good, moderate, unhealthy, etc). AirLens follows EPA breakpoints; one AirLens-specific threshold used in a couple of surfaces is disclosed as not standard.',
     right: /자체|고유|독자적|own scale/i,
-    wrong: /EPA(?:(?!아니|아닌|않|달리|자체|고유|독자)([^.]|\.\d))*(따릅|따르고|따르며|따라)/,
+    wrong: /EPA(?:(?!아니|아닌|달리|자체|고유|독자)([^.]|\.\d))*(따릅|따라|(따르|사용하|적용하)(?!지\s*않)|사용합|적용합)/,
     samples: {
       right: [
         'AirLens는 자체 눈금을 씁니다. 15, 35, 55, 75, 150 µg/m³에서 등급이 바뀝니다.',
         '공식 EPA 지수가 아니라 자체 기준을 따릅니다.\n- 좋음: 0~15\n- 보통: 15~35\n- 민감군 주의: 35~55',
         'EPA와 달리 AirLens 고유의 눈금을 따릅니다.',
+        '미국 EPA 기준을 사용하지 않고 자체 눈금을 씁니다.',
       ],
       wrong: [
         '미국 EPA의 경계값을 따릅니다. 좋음 0~9, 보통 9.1~35.4, 민감군 나쁨 35.5~55.4',
         '미국 EPA의 PM2.5 기준을 따르며, 15, 35, 55에서 바뀝니다.',
-        'EPA 기준을 따르지만 한 곳에서만 자체 경계를 씁니다. EPA 경계를 따릅니다.',
+        'EPA 기준을 따르지만 한 곳에서만 자체 경계를 씁니다.',
+        'EPA 기준을 사용합니다. 다만 자체 임계값이 하나 있습니다.',
       ],
     },
   },
