@@ -15,19 +15,21 @@ interface Ctx {
 /** How long this waits for the stories. A search engine has more time than a reader. */
 export const PATIENCE_MS = 10_000
 
-/** None while the feed cannot be read. */
+/** Nothing if the feed cannot be read. */
 async function stories() {
   const feed = await fetchBlogFeed()
+  if (feed.status !== 'ready') return undefined
   // One file has them all, with their texts: this asks for nothing more.
-  const found = feed.status === 'ready' ? feed.posts.map(({ slug }) => fetchBlogPostBySlug(slug)) : []
-  return (await Promise.all(found)).flatMap((one) => (one.status === 'found' ? one.post : []))
+  const found = await Promise.all(feed.posts.map(({ slug }) => fetchBlogPostBySlug(slug)))
+  return found.flatMap((one) => (one.status === 'found' ? one.post : []))
 }
 
 export async function onRequest({ request, next }: Ctx): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return next()
 
   // The pages that are always there do not wait for them any longer.
-  const urls = allPages((await inTime(stories(), PATIENCE_MS)) ?? []).flatMap(({ path, langs, changed }) => {
+  const posts = await inTime(stories(), PATIENCE_MS)
+  const urls = allPages(posts ?? []).flatMap(({ path, langs, changed }) => {
     const { urls, others } = listingOf(path, langs)
     return urls.map(
       (url) => html`
@@ -44,7 +46,8 @@ export async function onRequest({ request, next }: Ctx): Promise<Response> {
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n${text}`, {
     headers: {
       'content-type': 'application/xml; charset=utf-8',
-      'cache-control': 'public, max-age=3600, stale-while-revalidate=600',
+      // Nobody should keep a map that lacks the stories.
+      'cache-control': posts ? 'public, max-age=3600, stale-while-revalidate=600' : 'no-store',
     },
   })
 }

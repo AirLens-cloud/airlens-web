@@ -39,6 +39,8 @@ async function read(posts?: object[]) {
     async (page) => ({ headers: page.headers, text: await page.text() }),
   )
   expect(headers.get('content-type')).toContain('application/xml')
+  // One without the stories is not to be kept.
+  expect(headers.get('cache-control')).toMatch(posts ? /max-age=3600/ : /^no-store$/)
   expect(next).not.toHaveBeenCalled()
   const xml = new DOMParser().parseFromString(map.text, 'application/xml')
   expect(xml.querySelector('parsererror')).toBeNull()
@@ -85,9 +87,11 @@ describe('/sitemap.xml', () => {
   it('goes out without the stories when they do not come', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('fetch', () => new Promise(() => {}))
-    const map = onRequest({ request: new Request(`${HOME}/sitemap.xml`), next: vi.fn() })
+    const asked = onRequest({ request: new Request(`${HOME}/sitemap.xml`), next: vi.fn() })
     await vi.advanceTimersByTimeAsync(PATIENCE_MS)
-    expect(await (await map).text()).toContain(`<loc>${HOME}/today</loc>`)
+    const map = await asked
+    expect(await map.text()).toContain(`<loc>${HOME}/today</loc>`)
+    expect(map.headers.get('cache-control')).toBe('no-store')
   })
 
   it('can be read whatever the feed says', async () => {
