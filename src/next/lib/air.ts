@@ -12,7 +12,7 @@ import { TIER_RANK, tierFromPm25 } from '../../lib/reading/tier'
 import { computeSourceAgreement } from '../../lib/today/sourceAgreement'
 import { valueAt, type Frame, type Spot } from './analysis'
 import type { Both, Lang } from './lang'
-import { particle } from './place'
+import { cityName, particle } from './place'
 
 export const HOUR_MS = 3_600_000
 
@@ -25,6 +25,8 @@ export interface Estimate {
   /** `null` when the model does not say when it ran. */
   ageMs: number | null
   stale: boolean
+  /** The forecast has run out, and this is what it said of an hour that is over. */
+  over?: boolean
   /** The city a forecast was made for, and how far away it is. */
   city?: string
   km?: number
@@ -79,6 +81,7 @@ export function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Si
     ageMs,
     // An unknown age may be an old one, and a forecast can run out.
     stale: staleAt(cams.stale !== false, ageMs) || !hour,
+    over: !hour,
     city: cams.cityName,
     km: cams.distanceKm,
     range: hour && rangeOf(hour),
@@ -88,6 +91,10 @@ export function forecastHere(cams: TodayCamsState, nowMs: number): Estimate | Si
 /** The estimate, if there is one. */
 export const known = (said: Estimate | Silence): Estimate | null =>
   typeof said === 'string' ? null : said
+
+/** The city that a forecast was made for, if it is not the one here, and how far away that is. */
+export const otherCity = ({ city, km = 0 }: Estimate, here: Both | null) =>
+  city && city !== here?.[0] ? { name: cityName(city), km: Math.round(km) } : null
 
 /** The one whose value a scene shows: the analysis (DESIGN.md §9-1-8), unless it is clear that
     it has none here. */

@@ -1,7 +1,7 @@
 import { useMemo, useState, type Ref } from 'react'
 import { filterCities, loadCityCatalog, type WeatherCity } from '../../lib/cityCatalog'
 import { useLang, useT, type Both } from '../lib/lang'
-import { cityName, countryName, countryNames } from '../lib/place'
+import { cityName, countryName, wordsFor } from '../lib/place'
 import Find from './Find'
 
 interface FindCityProps {
@@ -17,7 +17,7 @@ function search(cities: WeatherCity[], query: string): WeatherCity[] {
   const named = filterCities(cities, query)
   const others = cities
     .filter((city) => !named.includes(city))
-    .map((city) => ({ ...city, aliases: countryNames(city.countryCode) }))
+    .map((city) => ({ ...city, aliases: wordsFor(city.countryCode) }))
   return [...named, ...filterCities(others, query)]
 }
 

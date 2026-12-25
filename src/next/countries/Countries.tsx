@@ -9,7 +9,7 @@ import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
 import Estimated from './Estimated'
 import FindCountry from './FindCountry'
-import { latest, RECORD, writeAgainst, writeAverage, type CountryRecord } from './record'
+import { latest, RECORD, writeAgainst, writeAverage, writeIntro, writeMet } from './record'
 import Table from './Table'
 import { writeSince, yearsOf } from './years'
 import '../scene/compare.css'
@@ -24,23 +24,6 @@ const ENDINGS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 
 
 /** "112th", "112번째". */
 const writeNth = (n: number): Both => [`${n}${ENDINGS[ORDINAL.select(n)] ?? 'th'}`, `${n}번째`]
-
-function writeTitle({ to, countries }: CountryRecord): Both {
-  const met = countries.filter((country) => latest(country) <= GUIDELINE).length
-  return [
-    `In ${to}, ${met} of ${countries.length} countries met the WHO guideline`,
-    `${to}년에 WHO 권고를 지킨 나라는 ${countries.length}곳 중 ${met}곳입니다`,
-  ]
-}
-
-function writeIntro({ countries }: CountryRecord): Both {
-  const [first, last] = [countries[0], countries[countries.length - 1]]
-  const [low, high] = [first, last].map((country) => writeAverage(latest(country)))
-  return [
-    `The guideline is a yearly average of ${GUIDELINE} µg/m³ or less. Here one view is hidden by each country’s estimated average, from ${first.name[0]} at ${low} to ${last.name[0]} at ${high}.`,
-    `권고는 연평균 ${GUIDELINE} µg/m³ 이하입니다. 한 풍경을 나라마다 추정한 연평균만큼 가렸습니다. ${first.name[1]} ${low}에서 ${last.name[1]} ${high}까지입니다.`,
-  ]
-}
 
 /** One view for all countries, each with the haze of its yearly average, the clearest first. */
 export default function Countries() {
@@ -66,7 +49,7 @@ export default function Countries() {
   return (
     <>
       <section className="nx-compare nx-many">
-        <Head title={t(...writeTitle(RECORD))} intro={t(...writeIntro(RECORD))}>
+        <Head title={t(...writeMet(RECORD))} intro={t(...writeIntro(RECORD))}>
           <FindCountry
             countries={countries}
             label={['Find a country', '나라 찾기']}

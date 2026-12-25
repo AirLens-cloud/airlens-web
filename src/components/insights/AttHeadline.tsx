@@ -39,9 +39,9 @@ export interface AttHeadlineProps {
 /** What the reliability verdict means, in the reader's terms. */
 const RELIABILITY_COPY: Record<AttReliability, string> = {
   reliable:
-    'Distinguishable from zero at the 5% level, and within the range a national policy effect plausibly takes.',
+    'Difference vs comparison countries: distinguishable from zero at the 5% level. Do not read it as a policy effect.',
   insignificant:
-    'Estimated, but not distinguishable from zero — the interval includes "no effect". Read it as inconclusive, not as proof of no effect.',
+    'Difference vs comparison countries: not distinguishable from zero — the interval includes zero. Do not read it as a policy effect.',
   unstable:
     'The synthetic control diverged from the country before treatment, so the size of this estimate is not trustworthy.',
   no_data: 'No estimate was produced.',

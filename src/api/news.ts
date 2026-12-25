@@ -12,13 +12,11 @@
  * value's quality, and it is not the same 3-value set as anything else in
  * this repo — see `types/news.ts`.
  */
-import { HF_LIVE_BASE } from '../lib/config/dataSources'
+import { NEWS_FEED_URL } from '../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
 import { htmlToPlainText } from '../lib/content/htmlToText'
 import type { ArticleLookupResult, DispatchFeedResult, EditorialTrust, NewsArticle } from '../types/news'
-
-const NEWS_FEED_URL = `${HF_LIVE_BASE}/news-data/articles.json`
 
 interface RawNewsRow {
   slug?: unknown
@@ -120,13 +118,13 @@ async function loadNewsFeed(): Promise<{ articles: NewsArticle[]; refTime: strin
       return null
     }
     const payload = (await res.json()) as unknown
-    const rows: unknown[] = Array.isArray(payload)
-      ? payload
-      : isRecord(payload) && Array.isArray(payload.articles)
-        ? (payload.articles as unknown[])
-        : []
+    const rows: unknown = isRecord(payload) ? payload.articles : payload
+    if (!Array.isArray(rows)) {
+      logger.warn('news feed has another shape')
+      return null
+    }
     const articles = rows
-      .filter((r): r is RawNewsRow => isRecord(r))
+      .filter((r: unknown): r is RawNewsRow => isRecord(r))
       .map(mapRow)
       .filter((a): a is NewsArticle => a !== null)
       .sort(byPublishedDesc)
@@ -164,7 +162,8 @@ export async function fetchDispatchFeed(): Promise<DispatchFeedResult> {
 export async function fetchArticleBySlug(slug: string): Promise<ArticleLookupResult> {
   if (!slug) return { status: 'not-found' }
   const feed = await loadNewsFeed()
-  if (!feed) return { status: 'unavailable' }
+  // One without a single article is broken. It does not say that this one is gone.
+  if (!feed?.articles.length) return { status: 'unavailable' }
   const article = feed.articles.find((a) => a.slug === slug)
   return article ? { status: 'found', article } : { status: 'not-found' }
 }

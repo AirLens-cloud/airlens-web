@@ -19,6 +19,7 @@ import { usePicture } from '../scene/pictures'
 import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
 import Boundary from '../shell/Boundary'
+import { HEADS } from '../titles'
 import Dots from './Dots'
 import { LONGEST_LEVELS, pairsOf, writeGap, writeLevels } from './pairs'
 import '../scene/compare.css'
@@ -76,7 +77,7 @@ export default function Trust() {
           title={
             pairs.length > 0
               ? t(...writeTitle(pairs.filter(({ agree }) => agree).length, pairs.length))
-              : t('How far do two models agree?', '두 모델은 얼마나 맞아떨어질까요?')
+              : t(...HEADS.trust)
           }
           longest={t(...writeTitle(88, 88))}
           intro={t(

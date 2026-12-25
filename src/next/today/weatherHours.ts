@@ -22,8 +22,7 @@ export const weatherAt = (hours: WeatherHour[], ms: number) =>
   hours.find((hour) => hour.ms >= ms && hour.ms < ms + HOUR_MS)
 
 export async function fetchWeatherHours(lat: number, lon: number): Promise<WeatherHour[] | 'failed'> {
-  // As exact as weather gets: nobody needs to know which house it is for.
-  const ask = () => fetchWeather(Math.round(lat * 100) / 100, Math.round(lon * 100) / 100, HOURS)
+  const ask = () => fetchWeather(lat, lon, HOURS)
   // One in eight answers was an error, and the next one was fine (2026-12-24).
   const answer = (await ask()) ?? (await ask())
   const offset = answer?.utc_offset_seconds

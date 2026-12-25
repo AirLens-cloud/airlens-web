@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Headline } from '../lib/feeds'
 import { useLang } from '../lib/lang'
-import { useNews, type Headline } from '../lib/news'
+import { useNews } from '../lib/news'
 import Elsewhere from './Elsewhere'
 
 vi.mock(import('../lib/news'), async (load) => ({ ...(await load()), useNews: vi.fn() }))
@@ -79,6 +80,11 @@ it('shows those about air first, and says how they were picked', () => {
   expect(links()[1].lang).toBe('en')
   const newsroom = rows()[1].lastElementChild as HTMLElement
   expect([newsroom.textContent, newsroom.lang]).toEqual(['Mongabay', 'en'])
+})
+
+it('is said to be in Korean where it is', () => {
+  open([{ ...headline(0), title: '산을 덮은 연기' }])
+  expect(links()[0].lang).toBe('ko')
 })
 
 it('has the others by what the feed takes them for', () => {

@@ -2,15 +2,7 @@
 import { loadCityCatalog, type WeatherCity } from '../../lib/cityCatalog'
 import { useLocationChoiceStore as store, type LocationChoice } from '../../store/locationChoiceStore'
 import { href } from '../routes'
-
-/** "São Paulo" as it stands in an address: sao-paulo. */
-const slugOf = (name: string) =>
-  name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .match(/[a-z0-9]+/g)
-    ?.join('-')
+import { slugOf } from './place'
 
 /** The address of a city's day. */
 export const dayOf = ({ name }: Pick<WeatherCity, 'name'>) => href(`/today?city=${slugOf(name)}`)

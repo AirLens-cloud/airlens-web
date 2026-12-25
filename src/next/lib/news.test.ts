@@ -54,17 +54,19 @@ it('has what a headline is and where it leads', async () => {
   ])
 })
 
-it('leaves out what cannot be opened or has no day, and does without a name', async () => {
+it('leaves out what cannot be opened or has no day, and goes by the address without a name', async () => {
   const { headlines } = await readRows([
     row('No address', { article_url: null }),
     row('Not on the web', { article_url: 'javascript:alert(1)' }),
     row('No day', { published_at: null }),
     row('Yale', { source_name: 'Yale Environment 360' }),
-    row('No name', { source_name: null }),
+    row('No name', { source_name: null, article_url: 'https://www.paper.example/air?page=1' }),
+    row('Empty name', { source_name: '', article_url: 'HTTPS://paper.example' }),
   ])
   expect(headlines.map(({ title, newsroom }) => [title, newsroom])).toEqual([
     ['Yale', 'Yale Environment 360'],
-    ['No name', ''],
+    ['No name', 'paper.example'],
+    ['Empty name', 'paper.example'],
   ])
 })
 

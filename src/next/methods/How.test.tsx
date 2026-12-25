@@ -198,7 +198,7 @@ it('has what each source says, whose it is and how old', () => {
   expect(said(4)[1]).toContain(
     'Within 20 km of the middle of Seoul we have readings from 3: 25 to 76 µg/m³.',
   )
-  expect(said(4)[2]).toBe('OpenAQ, measured 7 hours ago')
+  expect(said(4)[2]).toBe('AirKorea, through OpenAQ, measured 7 hours ago')
   // The furthest one, and rounded down: 86 in 100 is not nine in ten.
   expect(said(5)[1]).toContain('For tomorrow 09:00 in Seoul we say 31 to 74 µg/m³.')
   expect(said(5)[1]).toContain(
@@ -222,7 +222,7 @@ it('reads the same in Korean', () => {
   expect(said(3)[1]).toContain('앞으로 3시간 동안 서울은 7.7~65 µg/m³입니다.')
   expect(said(3)[2]).toBe('도시 예보, 3시간 전에 받음')
   expect(said(4)[1]).toContain('20km 안에서는 3곳의 값을 받고 있고, 잰 값은 25~76 µg/m³입니다.')
-  expect(said(4)[2]).toBe('OpenAQ, 7시간 전에 측정')
+  expect(said(4)[2]).toBe('에어코리아(OpenAQ 경유), 7시간 전에 측정')
   expect(said(5)[1]).toContain('서울의 내일 09:00 값은 31~74 µg/m³로 봅니다.')
   expect(said(5)[1]).toContain(
     '우리가 예측하는 모든 도시에서 지난 날짜로 시험했을 때, 실제 가운뎃값은 10번 중 8번쯤 범위 안에 들었습니다.',
@@ -435,6 +435,7 @@ describe('where a source has nothing', () => {
     ['the forecast is for the city next to it', 3, { cams: forecast(HOURS, { cityName: 'Incheon' }) }],
     ['the forecast is about to end', 3, { cams: forecast([20, 21]) }],
     ['the readings failed', 4, { measured: 'failed' }],
+    ['there are no readings for now', 4, { measured: 'none' }],
     ['no station is near', 4, { measured: readings() }],
     ['the ranges failed', 5, { ranges: 'failed' }],
     ['the ranges are over', 5, { ranges: band([[0, 31, 74]]) }],

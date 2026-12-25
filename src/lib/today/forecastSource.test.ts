@@ -3,7 +3,8 @@
 // exists to catch: an evening visitor shown the midnight value as the current
 // one (Tokyo, 2026-12-23: 84 shown while the current hour said 116).
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { fetchForecast, fromCurrentHour } from './forecastSource'
+import { fetchForecast, fromCurrentHour, loadForecast } from './forecastSource'
+import { clearResourceCache } from '../resourceCache'
 import type { ForecastPayload } from '../../types/forecast'
 
 function payload(hours: Array<[time: string, pm25: number]>): ForecastPayload {
@@ -33,6 +34,7 @@ const hoursAt = (p: ForecastPayload, now: string) =>
   fromCurrentHour(p, Date.parse(now)).cities[0].hourly.map((h) => h.pm25)
 
 afterEach(() => {
+  clearResourceCache()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -62,16 +64,107 @@ describe('fromCurrentHour', () => {
 })
 
 describe('fetchForecast', () => {
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+  const answer: (url: string) => Promise<Response> = async () => json(DAY)
+  const isLive = (url: string) => url.includes('aq-data/forecast.json')
+  const unreadable = { ...DAY, cities: [null] }
+  const bundled = { ...DAY, generated_at: '2026-12-21T06:10:00Z' }
+
+  function openAt(now: string, download = vi.fn(answer)) {
+    vi.useFakeTimers({ now: Date.parse(now), toFake: ['Date'] })
+    vi.stubGlobal('fetch', download)
+    return download
+  }
+
   it('hands readers the current hour first', async () => {
     // Arrange
-    vi.useFakeTimers({ now: Date.parse('2026-12-23T12:05:00Z'), toFake: ['Date'] })
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(new Response(JSON.stringify(DAY), { headers: { 'content-type': 'application/json' } })),
-    )
+    openAt('2026-12-23T12:05:00Z')
     // Act
     const result = await fetchForecast()
     // Assert
     expect(result?.cities[0].hourly[0].pm25).toBe(116)
+  })
+
+  it('downloads once for all the readers of a page', async () => {
+    // Arrange
+    const download = openAt('2026-12-23T12:05:00Z')
+    // Act: two parts of the page open together, and a third one later
+    const [first, second] = await Promise.all([fetchForecast(), fetchForecast()])
+    first!.cities.length = 0
+    const third = await fetchForecast()
+    // Assert
+    expect(download).toHaveBeenCalledTimes(1)
+    for (const read of [second, third]) expect(read?.cities.map((c) => c.name)).toEqual(['Tokyo'])
+  })
+
+  it('cuts the hours for each reader, also when the copy is from the hour before', async () => {
+    // Arrange
+    const download = openAt('2026-12-23T12:58:00Z')
+    await fetchForecast()
+    // Act
+    vi.setSystemTime(Date.parse('2026-12-23T13:01:00Z'))
+    const later = await fetchForecast()
+    // Assert
+    expect(later?.cities[0].hourly[0].pm25).toBe(98)
+    expect(download).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for a new copy after five minutes', async () => {
+    // Arrange
+    const download = openAt('2026-12-23T12:05:00Z')
+    await fetchForecast()
+    // Act
+    vi.setSystemTime(Date.parse('2026-12-23T12:10:00Z'))
+    await fetchForecast()
+    // Assert
+    expect(download).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not keep a failure: the next reader asks again', async () => {
+    // Arrange
+    const download = openAt('2026-12-23T12:05:00Z', vi.fn(answer).mockRejectedValue(new Error('offline')))
+    expect(await fetchForecast()).toBeNull()
+    // Act
+    download.mockImplementation(answer)
+    const result = await fetchForecast()
+    // Assert
+    expect(result?.cities.map((c) => c.name)).toEqual(['Tokyo'])
+  })
+
+  it('does not keep the bundled copy: the next reader tries the live feed again', async () => {
+    // Arrange: the live feed drops the first request
+    let dropped = false
+    openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => {
+      if (!isLive(url)) return json(bundled)
+      if (dropped) return json(DAY)
+      dropped = true
+      throw new Error('connection lost')
+    }))
+    // Act
+    const [first, second] = [await fetchForecast(), await fetchForecast()]
+    // Assert
+    expect(first?.generated_at).toBe(bundled.generated_at)
+    expect(second?.generated_at).toBe(DAY.generated_at)
+  })
+
+  it('does not keep a live feed that cannot be read: the next reader gets it repaired', async () => {
+    // Arrange
+    const live = vi.fn().mockReturnValueOnce(unreadable).mockReturnValue(DAY)
+    openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => json(isLive(url) ? live() : bundled)))
+    // Act
+    const [first, second] = [await fetchForecast(), await fetchForecast()]
+    // Assert
+    expect(first?.generated_at).toBe(bundled.generated_at)
+    expect(second?.generated_at).toBe(DAY.generated_at)
+  })
+
+  it('does not hand a live feed that cannot be read to the data sources page', async () => {
+    // Arrange
+    openAt('2026-12-23T12:05:00Z', vi.fn(async (url: string) => json(isLive(url) ? unreadable : bundled)))
+    // Act
+    const polled = await loadForecast()
+    // Assert
+    expect(polled.generated_at).toBe(bundled.generated_at)
   })
 })

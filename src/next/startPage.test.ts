@@ -26,14 +26,15 @@ describe('start page of the redesign', () => {
     expect(next.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://airlens.cloud/next')
   })
 
-  it('has every tag the search and share texts are written into', () => {
-    // functions/_lib/render.ts changes tags that exist and adds none.
-    const selectors = [...read('functions/_lib/render.ts').matchAll(/\.on\('([^']+)'/g)].map((m) => m[1])
+  it.each([
+    ['index.html', 'render.ts'],
+    ['next.html', 'page.ts'],
+  ])('%s has every tag that functions/_lib/%s writes into', (file, writer) => {
+    // It changes tags that exist and adds none.
+    const written = read(`functions/_lib/${writer}`).matchAll(/'((?:meta|link)\[[^']+|title|html|head|#root)'/g)
+    const selectors = [...written].map((match) => match[1])
     expect(selectors.length).toBeGreaterThan(10)
-    for (const file of ['index.html', 'next.html']) {
-      const missing = selectors.filter((selector) => !page(file).querySelector(selector))
-      expect(missing, file).toEqual([])
-    }
+    expect(selectors.filter((selector) => !page(file).querySelector(selector))).toEqual([])
   })
 
   it('starts the two downloads that the code picks up', async () => {
@@ -49,6 +50,37 @@ describe('start page of the redesign', () => {
     // At another address, or without crossorigin, the browser would load it twice.
     expect(early.map((link) => link.getAttribute('href'))).toEqual([analysis, forecast])
     expect(early.map((link) => link.getAttribute('crossorigin'))).toEqual(['', ''])
+  })
+
+  it('loads nothing from a company that its privacy text does not name', () => {
+    // Every one of them sees the reader's address (about/texts.ts). The current page has its
+    // fonts from Google, as src/content/legal.ts says. This one has its own.
+    const parts = page('next.html').querySelectorAll(
+      'link:is([rel="preload"], [rel="preconnect"], [rel="stylesheet"]), script[src]',
+    )
+    const hosts = [...parts].map((part) => {
+      const from = part.getAttribute('href') ?? part.getAttribute('src')!
+      return new URL(from, 'https://airlens.cloud').host
+    })
+    expect(new Set(hosts)).toEqual(new Set(['huggingface.co', 'airlens.cloud']))
+  })
+
+  it('sets no cookie, as its privacy text says', () => {
+    // What Cloudflare might add is not in the code. A browser that had opened nine pages of the
+    // live site, and the check that the reader is a person, held none on December 25, 2026.
+    const code = ['src', 'functions', 'public', 'workers/api', 'workers/assistant', 'workers/public-api']
+      .flatMap(filesIn)
+      .filter((file) => !/node_modules|\.test\./.test(file) && /\.(ts|tsx|js|html)$|_headers$/.test(file))
+    expect(code).toContain('functions/edge-geo.ts')
+    const sets = /document\.cookie|cookieStore|set-cookie/i
+    expect([...code, 'index.html', 'next.html'].filter((file) => sets.test(read(file)))).toEqual([])
+  })
+
+  it('has a chat that keeps things as long as its privacy text says', () => {
+    // "seven days at most", then "destroyed after 90 days" (about/texts.ts, src/content/legal.ts).
+    const server = read('workers/assistant/README.md')
+    expect(server).toContain('removed by a bucket lifecycle rule after 7 days')
+    expect(server).toContain('set to NULL after 90 days')
   })
 
   it('starts with a file that waits for no package', () => {

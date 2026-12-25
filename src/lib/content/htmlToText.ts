@@ -31,10 +31,21 @@ const NAMED_ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  // What newsrooms write besides, in their sentences and in "µg/m³".
+  ndash: '–',
+  mdash: '—',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hellip: '…',
+  deg: '°',
+  micro: 'µ',
+  sup3: '³',
 }
 
 /** `&#39;`, `&#xF1;`, `&#241;`, ... — decimal or hex numeric character references (case-insensitive `x`/digits). */
-const ENTITY_TOKEN = /&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi
+const ENTITY_TOKEN = /&(#x[0-9a-f]+|#[0-9]+|[a-z]+[0-9]*);/gi
 
 /**
  * Decodes one matched `&...;` token: named entities from `NAMED_ENTITIES`,

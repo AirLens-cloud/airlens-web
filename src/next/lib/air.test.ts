@@ -8,6 +8,7 @@ import {
   forecastHere,
   known,
   LEVEL_ENDS,
+  otherCity,
   writeAge,
   writeDoubt,
   writeValue,
@@ -83,7 +84,7 @@ describe('forecastHere', () => {
   const here = (more: Partial<typeof forecast>) => forecastHere({ ...forecast, ...more }, NOW)
 
   it('has the value of this hour, and whose it is', () => {
-    expect(here({})).toEqual(estimate(60, { ageMs: 6 * HOUR, city: 'Seoul', km: 3 }))
+    expect(here({})).toEqual(estimate(60, { ageMs: 6 * HOUR, city: 'Seoul', km: 3, over: false }))
   })
 
   it('says why there is no value', () => {
@@ -106,9 +107,9 @@ describe('forecastHere', () => {
       here({ series24h: hours.map(([ago, p50]) => ({ ...hour, time: hoursAgo(ago), p50 })) })
     expect(open([1.5, 60], [0.5, 20], [-0.5, 8])).toMatchObject({ pm25: 20, tier: 'moderate', stale: false })
     // Once it has run out, its first value is what we last knew.
-    expect(open([2, 60], [1, 20])).toMatchObject({ pm25: 60, tier: 'unhealthy', stale: true })
+    expect(open([2, 60], [1, 20])).toMatchObject({ pm25: 60, tier: 'unhealthy', stale: true, over: true })
     // And two days after it was made, all of it is old.
-    expect(here({ updatedAt: hoursAgo(49) })).toMatchObject({ stale: true })
+    expect(here({ updatedAt: hoursAgo(49) })).toMatchObject({ stale: true, over: false })
   })
 
   it('passes on the range where there is one', () => {
@@ -116,6 +117,22 @@ describe('forecastHere', () => {
     expect(here({ series24h: [hour] })).toMatchObject({ range: [41, 88] })
     // Half a range is none.
     expect(known(here({ series24h: [{ ...hour, p90: null }] }))?.range).toBeUndefined()
+  })
+})
+
+describe('otherCity', () => {
+  const forecast = estimate(20, { city: 'Incheon', km: 11.6 })
+
+  it('is the one that a forecast was made for, where that is not here', () => {
+    const incheon = { name: ['Incheon', '인천'], km: 12 }
+    expect(otherCity(forecast, ['Bucheon', '부천'])).toEqual(incheon)
+    // A spot that only the device knows.
+    expect(otherCity(forecast, null)).toEqual(incheon)
+  })
+
+  it('is none for a value that is for here', () => {
+    expect(otherCity(forecast, ['Incheon', '인천'])).toBeNull()
+    expect(otherCity(estimate(20), ['Bucheon', '부천'])).toBeNull()
   })
 })
 

@@ -17,11 +17,13 @@ function luminanceOf(colour: number[]): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-function luminance(token: string): number {
+function channelsOf(token: string): number[] {
   const hex = new RegExp(`${token}:\\s*#([0-9a-f]{6})`).exec(css)?.[1]
   if (!hex) throw new Error(`${token} is not a six-digit colour in tokens.css`)
-  return luminanceOf([0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16)))
+  return [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16))
 }
+
+const luminance = (token: string) => luminanceOf(channelsOf(token))
 
 function contrast(a: string, b: string): number {
   const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
@@ -53,6 +55,8 @@ describe('colours of the redesigned screens', () => {
     ['--nx-ink', '--nx-card'],
     ['--nx-ink-soft', '--nx-card'],
     ['--nx-ink', '--nx-air'],
+    ['--nx-ink-soft', '--nx-air'],
+    ['--nx-ink', '--nx-wall'],
     ['--nx-on-shade', '--nx-ink'],
     ['--nx-on-ink-soft', '--nx-ink'],
     ['--nx-on-ink-soft', '--nx-ink-deep'],
@@ -68,6 +72,12 @@ describe('colours of the redesigned screens', () => {
     const share = Number(/\) \/ ([\d.]+)\) var\(--fade\)/.exec(styles(file))![1])
     expect(above(shaded(share), luminance('--nx-on-shade'))).toBeGreaterThanOrEqual(4.5)
     expect(above(shaded(share, '--nx-mist', 0), luminance('--nx-ink'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('leaves the text on the wall of a story readable in the light of a smoky day', () => {
+    const light = channelsOf('--nx-ember')
+    const wall = channelsOf('--nx-wall').map((channel, at) => (channel * light[at]) / 255)
+    expect(above(wall, luminance('--nx-ink'))).toBeGreaterThanOrEqual(4.5)
   })
 
   it.each(['good', 'moderate', 'usg', 'unhealthy', 'very-unhealthy', 'hazardous'])(

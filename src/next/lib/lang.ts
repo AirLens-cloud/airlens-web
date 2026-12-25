@@ -55,6 +55,9 @@ export function startLang(returning = false): void {
   useLang.setState({ lang })
 }
 
+/** For Back to another place on the page: only its address is from before a change of language. */
+export const keepLang = (): void => announce(useLang.getState().lang)
+
 /** `t(English, Korean)` — picks the text for the language in use. */
 export function useT(): <Text>(en: Text, ko: Text) => Text {
   const lang = useLang((s) => s.lang)

@@ -3,14 +3,13 @@ import { BLOG_TOPICS, type BlogTopic } from '../../types/blog'
 import { useT, type Both } from '../lib/lang'
 import { useStories } from '../lib/stories'
 import { href } from '../routes'
+import { HEADS } from '../titles'
 import Elsewhere from './Elsewhere'
+import { SMOKY } from './places'
 import Smoke from './Smoke'
 import Tales from './Tales'
 import '../scene/stage.css'
 import './stories.css'
-
-/** The story that the smoke is about. */
-const SMOKY = 'wildfire-smoke-and-heat-are-testing-the-limits-of-air-quality-progress'
 
 const TOPIC_NAMES: Record<BlogTopic, Both> = {
   pm25: ['PM2.5', '초미세먼지'],
@@ -45,7 +44,7 @@ export default function Stories() {
       <section className="nx-smoke">
         <Smoke word={lead?.slug === SMOKY ? t('Smoke', '연기') : ''} text={text} begun={status !== 'loading'} />
         <div ref={text} className="nx-wrap nx-ask">
-          <h1>{t('What the numbers leave out', '숫자가 빠뜨린 이야기')}</h1>
+          <h1>{t(...HEADS.stories)}</h1>
           <div className="nx-ask-side">
             <p role="status">
               {lead ? (

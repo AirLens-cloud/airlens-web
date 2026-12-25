@@ -41,6 +41,17 @@ describe('fetchWeather', () => {
   })
 })
 
+describe('the place that the weather is for', () => {
+  // The privacy text says so (src/content/legal.ts, src/next/about/texts.ts).
+  it.each([fetchWeather, fetchWeatherHourly])('leaves the browser as the neighbourhood: %o', async (ask) => {
+    dataSources.COMMUNITY_API_BASE = 'https://api.example'
+    const spy = mockFetch(() => jsonResponse({ hourly: { time: [] } }))
+    await ask(37.566535, -126.977969, 24)
+    const { searchParams } = new URL(spy.mock.calls[0][0])
+    expect(Object.fromEntries(searchParams)).toEqual({ lat: '37.57', lon: '-126.98', hours: '24' })
+  })
+})
+
 describe('fetchWeatherHourly', () => {
   it('skips the request entirely when the proxy base is not configured', async () => {
     const spy = mockFetch(() => jsonResponse({ hourly: { time: ['2026-08-26T00:00'] } }))

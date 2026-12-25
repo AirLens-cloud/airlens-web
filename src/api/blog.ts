@@ -9,7 +9,7 @@
  * `body_en` is documented in the pipeline but absent from every row seen so
  * far — treated as optional, never backfilled from `body_ko`.
  */
-import { HF_LIVE_BASE } from '../lib/config/dataSources'
+import { BLOG_FEED_URL } from '../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
 import {
@@ -22,8 +22,6 @@ import {
   type BlogTopic,
   type BlogVideo,
 } from '../types/blog'
-
-const BLOG_FEED_URL = `${HF_LIVE_BASE}/blog-data/posts.json`
 
 interface RawBlogRow {
   slug?: unknown
@@ -208,13 +206,13 @@ async function loadBlogFeed(): Promise<BlogPost[] | null> {
       return null
     }
     const payload = (await res.json()) as unknown
-    const rows: unknown[] = Array.isArray(payload)
-      ? payload
-      : isRecord(payload) && Array.isArray(payload.posts)
-        ? (payload.posts as unknown[])
-        : []
+    const rows: unknown = isRecord(payload) ? payload.posts : payload
+    if (!Array.isArray(rows)) {
+      logger.warn('blog feed has another shape')
+      return null
+    }
     const posts = rows
-      .filter((r): r is RawBlogRow => isRecord(r))
+      .filter((r: unknown): r is RawBlogRow => isRecord(r))
       .map(mapPost)
       .filter((p): p is BlogPost => p !== null)
       .sort(byPublishedDesc)
@@ -236,7 +234,8 @@ export async function fetchBlogFeed(): Promise<BlogFeedResult> {
 export async function fetchBlogPostBySlug(slug: string): Promise<BlogPostLookupResult> {
   if (!slug) return { status: 'not-found' }
   const posts = await loadBlogFeed()
-  if (!posts) return { status: 'unavailable' }
+  // One without a single story is broken. It does not say that this one is gone.
+  if (!posts?.length) return { status: 'unavailable' }
   const post = posts.find((p) => p.slug === slug)
   return post ? { status: 'found', post } : { status: 'not-found' }
 }

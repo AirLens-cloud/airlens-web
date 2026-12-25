@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { BLOG_FEED_URL, NEWS_FEED_URL } from '../lib/config/dataSources'
 
 /** Something that comes when the test says so. */
 function awaited<T>() {
@@ -23,6 +24,7 @@ async function open(address: string) {
 }
 
 beforeEach(() => {
+  document.head.replaceChildren()
   vi.resetModules()
   start.mockClear()
   asked = []
@@ -32,14 +34,15 @@ beforeEach(() => {
     asked.push('the rest')
     return rest.promise
   })
-  vi.doMock('./screens', () => ({
-    LATER: {
-      map: () => {
-        asked.push('the map')
-        return map.promise
-      },
-    },
-  }))
+  const code = (_: object, screen: string) => () => {
+    asked.push(`the ${screen}`)
+    return screen === 'map' ? map.promise : Promise.resolve()
+  }
+  vi.doMock('./screens', () => ({ LATER: new Proxy({}, { get: code }) }))
+  vi.doMock('./frames', () => {
+    asked.push('the frames')
+    return {}
+  })
 })
 
 describe('the start', () => {
@@ -61,6 +64,33 @@ describe('the start', () => {
     expect(window).toHaveProperty('__cfBeacon', { spa: false })
   })
 
+  it.each([
+    ['/next/blog', [BLOG_FEED_URL]],
+    ['/next/blog/a-story', [BLOG_FEED_URL]],
+    ['/next/news/an-article', [NEWS_FEED_URL]],
+    ['/next/globe', []],
+    ['/next/nowhere', []],
+  ])('asks for the text that %s opens with along with its code', async (address, files) => {
+    await open(address)
+    const early = [...document.head.querySelectorAll<HTMLLinkElement>('link[rel=preload]')]
+    // As the page will ask for them, or they would come twice.
+    expect(early.map(({ as, crossOrigin, href }) => [as, crossOrigin, href])).toEqual(
+      files.map((file) => ['fetch', 'anonymous', file]),
+    )
+  })
+
+  it('asks for no text that the server has put into the page', async () => {
+    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
+    document.head.append(given)
+    await open('/next/blog/a-story')
+    expect(document.head.querySelector('link')).toBeNull()
+  })
+
+  it('counts the frames only where the address asks for that', async () => {
+    await open('/next/globe?fps')
+    await vi.waitFor(() => expect(asked).toContain('the frames'))
+  })
+
   it('goes on when that code does not come', async () => {
     await open('/next/globe')
     // Nobody else takes care of this: the test run would end with an error.
@@ -70,12 +100,13 @@ describe('the start', () => {
   })
 
   it.each([
-    ['/next', { kind: 'screen', screen: 'home', params: {} }],
-    ['/next/nowhere', { kind: 'missing' }],
-  ])('asks for no other screen at %s', async (address, place) => {
+    ['/next', { kind: 'screen', screen: 'home', params: {} }, ['the rest']],
+    // That there is nothing is a screen as well.
+    ['/next/nowhere', { kind: 'missing' }, ['the missing', 'the rest']],
+  ])('asks for what there is to see at %s, and for no more', async (address, place, parts) => {
     await open(address)
     rest.come({ start })
     await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith(place))
-    expect(asked).toEqual(['the rest'])
+    expect(asked).toEqual(parts)
   })
 })

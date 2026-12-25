@@ -145,12 +145,27 @@ describe('Today', () => {
   it('names the place in the title, and says what time it is there', async () => {
     await open(analysis(28), forecast())
     expect(title()).toBe('Seoul today')
-    expect(document.title).toBe('Seoul today · AirLens')
+    expect(document.title).toBe('PM2.5 in Seoul today · AirLens')
     expect(find('.nx-today-head p')!.textContent).toBe('Thursday 24 December, 08:20')
     act(() => useLang.setState({ lang: 'ko' }))
     expect(title()).toBe('오늘의 서울')
-    expect(document.title).toBe('오늘의 서울 · AirLens')
+    expect(document.title).toBe('오늘 서울 초미세먼지 · AirLens')
     expect(find('.nx-today-head p')!.textContent).toBe('12월 24일 목요일, 08:20')
+  })
+
+  it('names in the tab only a city that the reader has picked', async () => {
+    // A guess is of whoever looks: for a search engine that would be its own server.
+    await open(analysis(28), forecast(), { ...SEOUL, source: 'geolocation' })
+    expect(title()).toBe('The air here today')
+    expect(document.title).toBe('PM2.5 today, hour by hour · AirLens')
+    await at(null)
+    act(() =>
+      useLocationChoiceStore.setState({
+        approx: { status: 'ready', location: { lat: 39, lon: -77.5, city: 'Ashburn', country: 'US' } } as never,
+      }),
+    )
+    expect(title()).toBe('Ashburn today')
+    expect(document.title).toBe('PM2.5 today, hour by hour · AirLens')
   })
 
   it('goes by the clock of the city, not by that of the reader', async () => {

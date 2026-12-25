@@ -27,10 +27,16 @@ const FAR: Record<PictureName, string> = {
 }
 
 /** What the stations near the place read, or why there is nothing to say. */
-function aboutStations(near: Nearby[] | 'loading' | 'failed', city: Both | null): Both {
+function aboutStations(near: Nearby[] | 'loading' | 'none' | 'failed', city: Both | null): Both {
   if (near === 'loading') return ['Loading their readings…', '잰 값을 불러오는 중…']
   if (near === 'failed') {
     return ['Their readings could not be loaded.', '잰 값을 불러오지 못했습니다.']
+  }
+  if (near === 'none') {
+    return [
+      'For now we have no reading from any of them, so this part stays empty.',
+      '지금은 들어오는 관측값이 없어 이 칸을 비워 둡니다.',
+    ]
   }
   const [name, nameKo] = city ?? ['this place', '이곳']
   const count = near.length
@@ -139,7 +145,7 @@ export default function Sources({ location, city, analysis, now }: SourcesProps)
             {t(...aboutStations(near, city))}
           </p>
           <p className="nx-cut-source">
-            OpenAQ
+            {t('AirKorea, through OpenAQ', '에어코리아(OpenAQ 경유)')}
             {typeof readings !== 'string' &&
               stations.length > 0 &&
               `, ${writeAge(now - readings.hourMs, lang)}`}

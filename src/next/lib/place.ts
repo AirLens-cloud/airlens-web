@@ -13,6 +13,15 @@ export function cityName(english: string): Both {
   return [english, CITY_ALIASES[english]?.[0] ?? english]
 }
 
+/** "São Paulo" as it stands in an address: sao-paulo. */
+export const slugOf = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .match(/[a-z0-9]+/g)
+    ?.join('-')
+
 /** The city a location stands for; `null` for a spot known only by coordinates. */
 export function cityOf({ label, source }: ResolvedLocation): Both | null {
   if (source === 'geolocation' || label === UNNAMED_AREA) return null
@@ -30,6 +39,32 @@ export function countryNames(code: string): string[] {
   // `of` throws on what cannot be a code, and the codes come with the forecast.
   return /^[A-Z]{2}$/.test(code) ? REGIONS.map((names) => names.of(code) ?? code) : []
 }
+
+/** What people also call a country, where a browser does not. */
+const ALSO: Partial<Record<string, string[]>> = {
+  AE: ['UAE'],
+  CD: ['DR Congo', '콩고민주공화국'],
+  CI: ['Ivory Coast'],
+  CZ: ['Czech Republic'],
+  GB: ['Britain', 'England'],
+  KR: ['Korea'],
+  MM: ['Burma'],
+  NL: ['Holland'],
+  SZ: ['Swaziland'],
+  TR: ['Turkey', '터키'],
+  US: ['USA', 'America'],
+  ZA: ['남아공'],
+}
+
+/** All that a reader may look for it by. */
+export const wordsFor = (code: string) => [...countryNames(code), ...(ALSO[code] ?? [])]
+
+/** The words of a text, with a space around each. */
+const wordsOf = (text: string) => ` ${text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+
+/** Whether a text names a country, and does not only have its name in a longer word. */
+export const isNamed = (code: string, text: string) =>
+  countryNames(code).some((name) => wordsOf(text).includes(wordsOf(name)))
 
 /** "United Kingdom", "영국": how it is written where it stands for itself. */
 export function fullCountryName(code: string): Both {
@@ -62,6 +97,23 @@ export function fullName(location: ResolvedLocation): Both | null {
   const city = cityOf(location)
   const code = countryAt(location)
   return city && code ? withCountry(city, code) : city
+}
+
+/** Whose place it is: a default or a guess is never passed off as the reader's. */
+export function whereIs(location: ResolvedLocation): Both {
+  if (location.source === 'default') {
+    return [
+      'Showing Seoul by default, not your location.',
+      '기본으로 서울을 보여 줍니다. 내 위치가 아닙니다.',
+    ]
+  }
+  if (location.source === 'approx') {
+    return ['Placed roughly, from your connection.', '접속한 곳으로 어림한 위치입니다.']
+  }
+  const name = fullName(location)
+  return name
+    ? [`Showing ${name[0]}.`, `지금 보는 곳은 ${name[1]}입니다.`]
+    : ['Showing your location.', '지금 보는 곳은 내 위치입니다.']
 }
 
 /** The time zone there. Without one, it is where the reader is: their own clock will do. */

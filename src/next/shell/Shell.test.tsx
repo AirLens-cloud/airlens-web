@@ -66,6 +66,8 @@ describe('Shell', () => {
     expect(current()).toEqual([['Today', 'page']])
     rerender(<Shell screen="country">x</Shell>)
     expect(current()).toEqual([['Countries', 'true']])
+    rerender(<Shell screen="article">x</Shell>)
+    expect(current()).toEqual([['Stories', 'true']])
     rerender(<Shell screen={null}>x</Shell>)
     expect(current()).toEqual([])
   })

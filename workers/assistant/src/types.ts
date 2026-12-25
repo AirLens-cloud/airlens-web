@@ -103,8 +103,7 @@ export interface Env {
    *  primary (`src/lib/config/dataSources.ts` HF_LIVE_BASE — same repo, same
    *  publish pipeline). C3 live-data tool calls (liveData.ts) fetch
    *  `${HF_LIVE_BASE}/ml-data/predictions/grid_latest.json` (city PM2.5
-   *  predictions) and `${HF_LIVE_BASE}/insights-data/policy-impact/{cc}.json`
-   *  (SDID policy impact) from here — a worker-side var rather than
+   *  predictions) from here — a worker-side var rather than
    *  `import.meta.env` (Vite-only, unavailable to a plain Workers deploy). */
   HF_LIVE_BASE: string;
 }

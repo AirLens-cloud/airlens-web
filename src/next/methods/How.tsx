@@ -29,6 +29,7 @@ import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Sky from '../scene/Sky'
 import type { Cut, Moment } from '../scene/skyState'
+import { HEADS } from '../titles'
 import Marks from './Marks'
 import { goneBy, shares, slicesAt, squareAt, toNumber, toPlace, type Given } from './steps'
 import '../scene/stage.css'
@@ -211,7 +212,7 @@ export default function How() {
       <div ref={steps} className="nx-how-steps">
         <div className="nx-how-open">
           <div ref={question} className="nx-wrap nx-ask">
-            <h1>{t('How a number becomes a view', '숫자가 풍경이 되기까지')}</h1>
+            <h1>{t(...HEADS.methods)}</h1>
             <p className="nx-ask-side">
               {here && (
                 <>
@@ -304,8 +305,8 @@ export default function How() {
               ? readings === 'loading' && loading
               : stations.length > 0 &&
                 t(
-                  `OpenAQ, measured ${ago(now - readings.hourMs)}`,
-                  `OpenAQ, ${ago(now - readings.hourMs)}에 측정`,
+                  `AirKorea, through OpenAQ, measured ${ago(now - readings.hourMs)}`,
+                  `에어코리아(OpenAQ 경유), ${ago(now - readings.hourMs)}에 측정`,
                 )
           }
         >

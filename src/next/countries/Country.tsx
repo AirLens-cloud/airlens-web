@@ -13,13 +13,22 @@ import Slices from '../scene/Slices'
 import { useOpen } from '../scene/useOpen'
 import type { ScreenProps } from '../screens'
 import WhenNear from '../shell/WhenNear'
+import { writeYearsTitle } from '../titles'
 import Cities from './Cities'
 import Estimated from './Estimated'
 import FindCountry from './FindCountry'
 import Neighbors from './Neighbors'
 import { RECORD, SOURCE, writeAgainst, writeAverage } from './record'
 import Standards from './Standards'
-import { marksOf, writeCourse, writeNote, writeSince, yearsOf, type Year } from './years'
+import {
+  marksOf,
+  writeCourse,
+  writeNote,
+  writeSince,
+  writeWithin,
+  yearsOf,
+  type Year,
+} from './years'
 import '../scene/compare.css'
 import './countries.css'
 import './country.css'
@@ -65,10 +74,10 @@ export default function Country({ params }: ScreenProps) {
   const name = fullCountryName(code)
   const picture = usePicture(code)
   const { picked, passed, pick, pass } = useOpen<number>()
-  useTitle(t(...name))
 
   const country = RECORD.countries.find((one) => one.code === code)
   const years = country ? yearsOf(country, RECORD.from) : []
+  useTitle(t(...(country ? writeYearsTitle(name, years[0].year) : name)))
 
   const standard = annualPm25Standard(code)
   const marks = marksOf(standard)
@@ -80,14 +89,8 @@ export default function Country({ params }: ScreenProps) {
   const at = found < 0 ? Math.max(0, last) : found
   const open: Year | undefined = years[at]
   const against = open && t(...writeAgainst(open.pm25))
-  const over = open && standard?.pm25 && open.pm25 > standard.pm25
-  /** Of today, because an earlier year may have had another one, or none. */
-  const within =
-    standard?.pm25 &&
-    t(
-      `${over ? 'Over' : 'Within'} today’s ${standard.eu ? 'EU' : 'national'} standard of ${standard.pm25}`,
-      `지금의 ${standard.eu ? '유럽연합' : '자국'} 기준(${standard.pm25})${over ? '을 넘음' : ' 안'}`,
-    )
+  const kept = open && writeWithin(open.pm25, standard)
+  const within = kept && t(...kept)
   const notes = years.map((year) => writeNote(year, write)).map((note) => note && t(...note))
 
   return (

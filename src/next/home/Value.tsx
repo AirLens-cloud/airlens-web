@@ -68,6 +68,8 @@ export default function Value({ said, lead, model, onPick, city }: ValueProps) {
   if (!shown && !waiting) return <Lost said={said} city={city} />
 
   const difference = shown && compare(shown, other, otherModel)
+  // What it mostly says. Its line is kept for as long as the other value is on its way.
+  const usual = waiting && shown && compare(shown, shown, otherModel)
   return (
     <>
       <fieldset className="nx-reads">
@@ -93,7 +95,9 @@ export default function Value({ said, lead, model, onPick, city }: ValueProps) {
             </p>
             <p className="nx-answer">{t(...adviseOn(shown, said[otherModel]))}</p>
             <p>
-              {difference && `${t(...difference)} `}
+              <span className="nx-steady" data-longest={usual ? t(...usual) : undefined}>
+                {difference && <span>{`${t(...difference)} `}</span>}
+              </span>
               {t(...writeDoubt(shown))}
             </p>
           </>

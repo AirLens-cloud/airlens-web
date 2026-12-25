@@ -56,6 +56,19 @@ describe('ArticleEvidenceBlock', () => {
     expect(screen.queryByText(/withheld/i)).toBeNull()
   })
 
+  it('names the SDID number a difference and never an effect', async () => {
+    vi.mocked(fetchCountrySeries).mockResolvedValue(null)
+    vi.mocked(fetchCountryPolicyImpact).mockResolvedValue({
+      att: -3.05, ci_low: -3.2, ci_high: -2.9, status: 'ok',
+    } as Awaited<ReturnType<typeof fetchCountryPolicyImpact>>)
+
+    render(<ArticleEvidenceBlock countryCode="CH" />)
+
+    expect(await screen.findByText(/PM2\.5 difference vs comparison countries \(SDID\) — CH/)).toBeTruthy()
+    expect(screen.getByText(/do not read it as a policy effect/i)).toBeTruthy()
+    expect(screen.queryByText(/estimated effect|^policy effect/i)).toBeNull()
+  })
+
   it('renders withheld when neither feed has anything for this country', async () => {
     vi.mocked(fetchCountrySeries).mockResolvedValue(null)
     vi.mocked(fetchCountryPolicyImpact).mockResolvedValue(null)

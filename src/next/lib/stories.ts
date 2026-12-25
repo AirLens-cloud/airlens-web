@@ -1,37 +1,12 @@
 /** Our own stories, in the language of the page. */
+import { useState } from 'react'
 import { fetchBlogFeed } from '../../api/blog'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
-import { isAiWriter } from '../../lib/content/blogByline'
-import type { BlogFeedResult, BlogPostSummary, BlogTopic } from '../../types/blog'
-import { useLang, type Both, type Lang } from './lang'
-
-export interface Story {
-  slug: string
-  heading: string
-  about: string | null | undefined
-  topic: BlogTopic
-  /** NaN where the feed has no date. */
-  publishedMs: number
-  byAi: boolean
-}
-
-/** None where it was not written in this language. */
-function inLang(post: BlogPostSummary, lang: Lang): Story[] {
-  const { slug, title, titleEn, dek, dekKo, dekEn, topic, publishedAt, writtenBy } = post
-  const heading = lang === 'ko' ? title : titleEn
-  if (!heading) return []
-  return [
-    {
-      slug,
-      heading,
-      about: lang === 'ko' ? (dekKo ?? dek) : dekEn,
-      topic,
-      publishedMs: Date.parse(publishedAt ?? ''),
-      byAi: isAiWriter(writtenBy),
-    },
-  ]
-}
+import type { BlogFeedResult } from '../../types/blog'
+import { daysIn, headingIn, inLang } from './feeds'
+import { useLang, type Both } from './lang'
+import { lookUpStory, readGiven, type StoryLookup } from './lookup'
 
 /** Why there is no story to show. */
 function without(feed: BlogFeedResult | null): Both {
@@ -45,11 +20,34 @@ function without(feed: BlogFeedResult | null): Both {
 export function useStories() {
   const lang = useLang((s) => s.lang)
   const feed = useCachedResource<BlogFeedResult | null>('stories', fetchBlogFeed, FEED_CACHE_TTL_MS, null)
-  const day = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' })
   return {
     status: feed?.status ?? 'loading',
     stories: feed?.status === 'ready' ? feed.posts.flatMap((post) => inLang(post, lang)) : [],
     why: without(feed),
-    writeDay: (ms: number) => day.format(ms),
+    writeDay: daysIn(lang),
+  }
+}
+
+/** One of them whole, and two others to go on with. */
+export function useStory(slug: string) {
+  const lang = useLang((s) => s.lang)
+  const [inPage] = useState(readGiven<StoryLookup>)
+  const given = inPage?.slug === slug ? inPage : null
+  const loaded = useCachedResource(
+    `story:${slug}`,
+    async () => given ?? lookUpStory(slug),
+    FEED_CACHE_TTL_MS,
+    given,
+  )
+  const found = loaded?.found
+  const others = (loaded?.others ?? []).flatMap((post) => {
+    const heading = headingIn(post, lang)
+    return heading ? { slug: post.slug, heading, publishedMs: Date.parse(post.publishedAt ?? '') } : []
+  })
+  return {
+    status: found?.status ?? 'loading',
+    post: found?.status === 'found' ? found.post : undefined,
+    others: others.slice(0, 2),
+    writeDay: daysIn(lang),
   }
 }

@@ -27,6 +27,7 @@ import { zoneOf } from '../lib/zone'
 import Lost from '../place/Lost'
 import Place from '../place/Place'
 import { href } from '../routes'
+import { HEADS } from '../titles'
 import { ownOf, useCities } from './cities'
 import Clearest from './Clearest'
 import FiresButton from './FiresButton'
@@ -297,7 +298,7 @@ export default function WorldMap() {
     <>
       <section ref={section} className="nx-map">
         <div className="nx-wrap nx-map-head">
-          <h1>{t('How much ground can you see?', '땅이 얼마나 보이나요?')}</h1>
+          <h1>{t(...HEADS.map)}</h1>
           <p>
             {/* The longest sentence holds the room for all of them: the map stays where it is. */}
             <span className="nx-steady" data-longest={t(...STREAKED)}>

@@ -287,7 +287,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Synthetic Difference-in-Differences — a causal-inference method used on Insights to estimate what a policy likely changed, by comparing the treated area against a statistically constructed synthetic control.',
     definitionKo:
       '합성 이중차분법(Synthetic Difference-in-Differences) — 정책이 적용된 지역을 통계적으로 구성한 합성 대조군과 비교해, 그 정책이 실제로 무엇을 바꿨는지 추정하는 인과추론 기법입니다. Insights에서 사용합니다.',
-    example: 'An SDID estimate reads "likely reduced PM2.5 by 4.2 µg/m³ (ATT)" rather than claiming certainty.',
+    example: 'An SDID number reads "4.2 µg/m³ lower than its comparison countries (ATT)" — a difference, not proof that the policy caused it.',
     methodRef: 'sdid',
     relations: [
       { type: 'seeAlso', target: 'att' },

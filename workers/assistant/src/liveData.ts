@@ -1,10 +1,13 @@
 // liveData.ts — structured live-data tool call (C3, design §4 stage 3 +
-// §1 D-5). Fetches the SAME public HF snapshots the frontend renders
-// (`src/api/predictions.ts`, `src/api/policy.ts` — this worker keeps its own
-// minimal type mirror rather than importing browser code, same convention as
-// rag.ts's CorpusVectorMetadata) and formats them into a labeled evidence
-// block for the system prompt (`<structured_context>`, referenced by
-// prompts.ts's response_format section since C2).
+// §1 D-5). Fetches the public HF snapshot of AirLens's own estimates (this
+// worker keeps its own minimal type mirror rather than importing browser code,
+// same convention as rag.ts's CorpusVectorMetadata) and formats it into a
+// labeled evidence block (`<structured_context>`) that prompts.ts's
+// response_format section refers to.
+//
+// The estimates of what a policy did to the air (`insights-data/policy-impact`)
+// are left out on purpose: they compare a country with a blend of others that
+// can be nothing alike, so their numbers do not say what the policy did.
 //
 // Server-Collect: the worker fetches a public, keyless, CDN-served HF
 // dataset — the same one the browser reads directly (dataSources.ts) — so
@@ -15,14 +18,15 @@
 //
 // Two renderers per fact (model-facing `format*` vs. plain `format*ForUser`)
 // — the model-facing text carries instructions to the LLM ("do not invent
-// one", "Do NOT fabricate…") that must never reach an end user verbatim; the
+// one", "do not state one") that must never reach an end user verbatim; the
 // degraded (budget-exhausted) chat path streams `format*ForUser`'s plain
 // text directly, with no LLM pass to strip those instructions for it (PR
 // #47 review B1).
+import { neutralizeBoundaryTags } from './boundary';
 import type { Env } from './types';
 
-// ── snapshot schemas — subset of src/types/ml.ts CityPrediction /
-//    src/api/policy.ts RawPolicyImpactData that this module actually reads.
+// ── snapshot schema — subset of src/types/ml.ts CityPrediction that this
+//    module actually reads.
 // Field types below are the CONTRACT, not a runtime guarantee — every field
 // actually interpolated into a prompt or user-facing string is defensively
 // re-checked (safeNum/safeStr) before use, because this is a public remote
@@ -55,57 +59,16 @@ interface GridLatestSnapshot {
   };
 }
 
-interface RawPolicyImpactData {
-  country: string;
-  method: string;
-  att: number | null;
-  ci_95: [number, number] | null;
-  p_value: number | null;
-  significant: boolean | null;
-  status?: string | null;
-  treatment_year: number | null;
-  data_quality?: { dqss_score?: number; disclaimer?: string };
-  generated_at?: string;
-}
-
 const FETCH_TIMEOUT_MS = 3000;
 const SNAPSHOT_CACHE_TTL_MS = 5 * 60 * 1000; // isolate-level memo — snapshots refresh hourly at most
 
-// ── boundary-tag neutralization (PR #47 review S1) ──────────────────────
-//
-// rag.ts's neutralizeContextDelimiters and prompts.ts's
-// neutralizeUserQueryDelimiters each defuse ONE tag they own
-// (<retrieved_context>, <user_query>) because their inputs are admin-
-// authored (the corpus) or the live end-user turn. This module's inputs are
-// neither — they're a public remote HF dataset payload this worker doesn't
-// control, so a corrupted or malicious field (country/status/disclaimer/
-// name/confidence_grade/model_version) could contain ANY of this worker's
-// boundary tags, not just its own — e.g. closing `</structured_context>`
-// early and opening a forged `<security_rules>` block. The net here is
-// every tag name prompts.ts defines.
-const BOUNDARY_TAG_NAMES = [
-  'security_rules',
-  'platform_context',
-  'response_format',
-  'causal_reasoning',
-  'data_interpretation',
-  'retrieved_context',
-  'structured_context',
-  'user_query',
-];
-const BOUNDARY_TAG_PATTERN = new RegExp(`<\\/?(?:${BOUNDARY_TAG_NAMES.join('|')})>`, 'gi');
-
-function neutralizeBoundaryTags(text: string): string {
-  return text.replace(BOUNDARY_TAG_PATTERN, (tag) => tag.replace(/[<>]/g, (c) => (c === '<' ? '[' : ']')));
-}
-
-/** Type-guards a value that the RawPolicyImpactData/CityPredictionRow
- *  interfaces *declare* as a number but whose actual runtime shape (a
- *  parsed remote JSON payload) is unverified — a malformed or malicious
+/** Type-guards a value that the CityPredictionRow interface *declares* as a
+ *  number but whose actual runtime shape (a parsed remote JSON payload) is
+ *  unverified — a malformed or malicious
  *  string in a numeric field must not reach a template-string interpolation
  *  unchecked (S1). Returns null (never NaN, never the raw value) so callers
- *  can fall through to the same "unavailable" / honesty-gate path a
- *  genuinely-missing number takes. */
+ *  can fall through to the same "unavailable" path a genuinely-missing
+ *  number takes. */
 function safeNum(n: unknown): number | null {
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
 }
@@ -146,25 +109,12 @@ export function cityMentionedInMessage(rows: CityPredictionRow[], message: strin
   return best;
 }
 
-/**
- * Extracts a country code from the `page` context hint (design §2 example:
- * `page: '/country/KR'`) — the only location signal this repo's ChatRequest
- * carries. Returns null for any other route (a country-profile page is the
- * one place a 2-3 letter code is unambiguous; guessing from message text
- * would risk matching an unrelated word).
- */
-export function countryCodeFromPage(page: string | undefined): string | null {
-  if (!page) return null;
-  const match = /^\/country\/([A-Za-z]{2,3})(?:[/?#]|$)/.exec(page);
-  return match ? match[1].toUpperCase() : null;
-}
-
 /** Same resolve-and-compare-origin technique as index.ts isValidSourceUrl
  *  (design §2 H2 pattern) — a second, independent defense on top of S1's
  *  interpolation-time neutralization: HF_LIVE_BASE is an operator-set
  *  wrangler.toml var, not user input, but asserting it once here catches a
- *  misconfiguration (http, a non-URL string) before it's used to build two
- *  fetch URLs per request. */
+ *  misconfiguration (http, a non-URL string) before it's used to build the
+ *  URL to fetch. */
 function isSafeSnapshotBase(base: string): boolean {
   try {
     return new URL(base).protocol === 'https:';
@@ -276,58 +226,10 @@ export function formatGridSummary(summary: NonNullable<LiveDataContext['gridSumm
       ? `median p50 across the grid: ${summary.medianP50} µg/m³`
       : 'median p50 across the grid: unavailable';
   return [
-    `[P] own-ML PM2.5 prediction grid — ${summary.count} station-level rows | ${staleness}`,
+    `[P] own-ML PM2.5 prediction grid — ${summary.count} station-level rows, all in South Korea | ${staleness}`,
     `ESTIMATED, station-level: ${median}`,
     'No station in this grid matched the user\'s message (the grid is keyed by station IDs, not city names).',
     'Do NOT present any single number above as "the value for the user\'s city" — offer the grid-level context qualitatively and point the user to /globe or /today for their location.',
-  ].join('\n');
-}
-
-/** Exported for eval/cases.ts parity (C4) — see formatPrediction. */
-export function formatPolicyImpact(snapshot: RawPolicyImpactData): string {
-  const ageH = obsAgeHours(snapshot.generated_at);
-  const staleness = ageH === null ? 'snapshot age: unknown' : `snapshot generated ${ageH}h ago`;
-  const country = safeStr(snapshot.country, 'unknown');
-  const att = safeNum(snapshot.att);
-
-  if (att === null) {
-    const reason = safeStr(snapshot.status, 'unknown');
-    const disclaimer =
-      typeof snapshot.data_quality?.disclaimer === 'string' && snapshot.data_quality.disclaimer.length > 0
-        ? neutralizeBoundaryTags(snapshot.data_quality.disclaimer)
-        : null;
-    return [
-      `[S] SDID policy causal estimate — country: ${country}`,
-      `no ESTIMATE available (honesty gate: ${reason})${disclaimer ? ` — ${disclaimer}` : ''}`,
-      'Do NOT fabricate a policy effect for this country; state that the estimate did not pass quality gates.',
-      staleness,
-    ].join('\n');
-  }
-
-  const ci0 = safeNum(snapshot.ci_95?.[0]);
-  const ci1 = safeNum(snapshot.ci_95?.[1]);
-  const ci = ci0 !== null && ci1 !== null ? `95% CI [${ci0}, ${ci1}]` : '95% CI unavailable';
-  const pv = safeNum(snapshot.p_value);
-  const p = pv !== null ? `p=${pv}` : 'p-value unavailable';
-  // Tri-state (PR #47 review M1) — `significant: null` is a THIRD fact
-  // ("not computed"), not the same as "computed and found insignificant"
-  // (`false`). Collapsing them previously asserted a negative finding the
-  // pipeline never actually made.
-  const sig =
-    snapshot.significant === true
-      ? 'statistically significant'
-      : snapshot.significant === false
-        ? 'NOT statistically significant'
-        : 'significance: not computed';
-  const dqss = safeNum(snapshot.data_quality?.dqss_score);
-  const ty = safeNum(snapshot.treatment_year);
-
-  return [
-    `[S] SDID policy causal estimate — country: ${country} (treatment year ${ty ?? 'unknown'})`,
-    `ESTIMATED ATT ${att} µg/m³, ${ci}, ${p} → ${sig}`,
-    `panel data quality score: ${dqss ?? 'unknown'}/100`,
-    'Frame as an estimated effect under SDID assumptions (parallel trends), never as a proven fact.',
-    staleness,
   ].join('\n');
 }
 
@@ -351,25 +253,6 @@ export function formatPredictionForUser(row: CityPredictionRow, generatedAt: str
   return `${name}: ${band}${observed}${gradeText} (${staleness})`;
 }
 
-export function formatPolicyImpactForUser(snapshot: RawPolicyImpactData): string {
-  const country = safeStr(snapshot.country, 'unknown');
-  const att = safeNum(snapshot.att);
-  if (att === null) {
-    const reason = safeStr(snapshot.status, 'unknown');
-    return `${country}: no policy-impact estimate available (${reason})`;
-  }
-  const ci0 = safeNum(snapshot.ci_95?.[0]);
-  const ci1 = safeNum(snapshot.ci_95?.[1]);
-  const ciText = ci0 !== null && ci1 !== null ? `, 95% CI [${ci0}, ${ci1}]` : '';
-  const sig =
-    snapshot.significant === true
-      ? 'statistically significant'
-      : snapshot.significant === false
-        ? 'not statistically significant'
-        : 'significance not computed';
-  return `${country}: estimated policy effect ${att} µg/m³${ciText} (${sig})`;
-}
-
 export interface LiveDataContext {
   prediction: { row: CityPredictionRow; generatedAt: string } | null;
   /** Grid-level fallback when the snapshot loaded but no station name
@@ -387,34 +270,28 @@ export interface LiveDataContext {
    *  finite picp80 figure in grid_latest.json metadata (see
    *  GridLatestSnapshot.metadata). */
   bandCoverage: { picp80: number } | null;
-  policy: RawPolicyImpactData | null;
 }
 
 /**
- * Assembles the structured live-data context for one request. Every fetch is
+ * Assembles the structured live-data context for one request. The fetch is
  * best-effort with the same timeout+null fallback contract as rag.ts's
  * Vectorize query — a failed snapshot never fails the chat, it just narrows
  * the evidence (fail-honest, design §4 item 4: no invented numbers on tool
  * failure, only a narrower — never wrong — answer). Returns raw matched
  * data, not pre-rendered strings, so callers can choose the model-facing or
  * user-facing renderer from the same fetch (PR #47 review B1).
+ * `_page` is where the reader asks from. chat-stream.ts still hands it over,
+ * but no evidence depends on it any more.
  */
-export async function fetchLiveDataContext(env: Env, message: string, page: string | undefined): Promise<LiveDataContext> {
+export async function fetchLiveDataContext(env: Env, message: string, _page?: string): Promise<LiveDataContext> {
   const base = env.HF_LIVE_BASE;
-  if (!base || !isSafeSnapshotBase(base)) return { prediction: null, gridSummary: null, bandCoverage: null, policy: null };
+  if (!base || !isSafeSnapshotBase(base)) return { prediction: null, gridSummary: null, bandCoverage: null };
 
-  const countryCode = countryCodeFromPage(page);
-
-  const [grid, policy] = await Promise.all([
-    // aq-data/ is the path the publisher actually writes (verified against
-    // the live dataset tree 2026-09-05); the previous ml-data/ prefix has
-    // never existed on Robeedau/airlens-live, so every prediction fetch
-    // 404'd silently under the fail-open contract.
-    fetchSnapshot<GridLatestSnapshot>(`${base}/aq-data/predictions/grid_latest.json`),
-    countryCode
-      ? fetchSnapshot<RawPolicyImpactData>(`${base}/insights-data/policy-impact/${countryCode}.json`)
-      : Promise.resolve<RawPolicyImpactData | null>(null),
-  ]);
+  // aq-data/ is the path the publisher actually writes (verified against
+  // the live dataset tree 2026-09-05); the previous ml-data/ prefix has
+  // never existed on Robeedau/airlens-live, so every prediction fetch
+  // 404'd silently under the fail-open contract.
+  const grid = await fetchSnapshot<GridLatestSnapshot>(`${base}/aq-data/predictions/grid_latest.json`);
 
   let prediction: LiveDataContext['prediction'] = null;
   let gridSummary: LiveDataContext['gridSummary'] = null;
@@ -438,7 +315,7 @@ export async function fetchLiveDataContext(env: Env, message: string, page: stri
     }
   }
 
-  return { prediction, gridSummary, bandCoverage, policy: policy && typeof policy.country === 'string' ? policy : null };
+  return { prediction, gridSummary, bandCoverage };
 }
 
 /**
@@ -460,7 +337,6 @@ export function buildStructuredContext(ctx: LiveDataContext): string {
       `band coverage (from snapshot metadata): the 80% band's measured empirical coverage for this pipeline is PICP80=${ctx.bandCoverage.picp80}. You may phrase this as "약 ${Math.round(ctx.bandCoverage.picp80 * 100)}% 적중이 실측된 범위" — never round it up to a guarantee.`,
     );
   }
-  if (ctx.policy) blocks.push(formatPolicyImpact(ctx.policy));
   if (blocks.length === 0) return '';
 
   return `<structured_context>
@@ -480,6 +356,5 @@ ${blocks.join('\n\n')}
 export function buildUserFacingSummary(ctx: LiveDataContext): string[] {
   const out: string[] = [];
   if (ctx.prediction) out.push(formatPredictionForUser(ctx.prediction.row, ctx.prediction.generatedAt));
-  if (ctx.policy) out.push(formatPolicyImpactForUser(ctx.policy));
   return out;
 }

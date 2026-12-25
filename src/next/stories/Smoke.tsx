@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, type RefObject } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { useT } from '../lib/lang'
-import { useMotion, usePlaying } from '../lib/motion'
+import { useScene } from '../scene/useScene'
 import smoke from './pictures/smoke.webp'
-import { startSmoke, type Smoke as Scene } from './smokeScene'
+import { startSmoke } from './smokeScene'
 import '../scene/sky.css'
 
 interface SmokeProps {
@@ -17,28 +17,8 @@ interface SmokeProps {
 /** Smoke between hills, behind the story about it. It is AI-made and stands for no value. */
 export default function Smoke({ word, text, begun }: SmokeProps) {
   const t = useT()
-  const id = useId()
-  const host = useRef<HTMLDivElement>(null)
-  const still = useRef<HTMLImageElement>(null)
-  const scene = useRef<Scene | null>(null)
-  const playing = usePlaying()
-
-  useEffect(() => {
-    if (!begun) return
-    const { setMoving } = useMotion.getState()
-    const stop = () => {
-      scene.current?.destroy()
-      scene.current = null
-      setMoving(id, false)
-    }
-    scene.current = startSmoke(host.current!, { still: still.current!, text: text.current! }, stop)
-    setMoving(id, scene.current !== null)
-    return stop
-  }, [text, begun, id])
-
-  // Below the effect that starts the scene, so that they find it.
-  useEffect(() => scene.current?.write(word), [word, begun])
-  useEffect(() => scene.current?.play(playing), [playing, begun])
+  const { host, still, scene } = useScene(startSmoke, text, begun)
+  useEffect(() => scene.current?.write(word), [scene, word, begun])
 
   return (
     <div

@@ -23,6 +23,9 @@ uniform vec2 uSize;                    // the canvas, in its own pixels
 uniform vec4 uFrame, uWordFrame;       // left, top, width, height in the same pixels
 uniform float uRidge, uSunAt;          // the skyline, 0 to 1 down the picture, and the sun across it
 uniform float uPm25, uTime, uSway, uInk, uCover;
+uniform float uAside;                  // the first of the columns that the cover lies on
+uniform float uSteamed;                // 1 for a cover that is steam on a window
+uniform sampler2D uWiped;              // how far it is wiped, over the whole view
 uniform float uLight, uSun;            // 0 to 1, and the height of the sun in degrees
 uniform float uCut, uEvened;           // 1 for a view cut into slices, and for one in an even light
 uniform float uSquare;                 // the side of the squares of one colour it is seen in, or 0
@@ -142,9 +145,18 @@ void main() {
   below = mix(below, air * 1.02, bank * .72);
 
   vec3 result = mix(below, above, sky);
-  if (uCover > 0.) {
+  float cover = uCover;
+  if (uSteamed > 0.) {
+    // It is not even, and where it is thin it goes first: no stroke has a smooth edge.
+    float steam = .04 + .5 * clouds(px / uSize.y * 16. + vec2(uTime * .15, 0));
+    // The texture goes round, and the left edge of a window is not next to the right one.
+    float gone = texture(uWiped, vec2(clamp(uv.x, .003, .997), uv.y)).r;
+    cover = max(cover, 1. - smoothstep(0., .4, gone - steam));
+  }
+  if (cover > 0. && px.x >= uAside) {
     float cloth = .93 + .07 * clouds(vec2(at.x * 3. + uTime * .02, at.y * 4.));
-    result = mix(result, vec3(.845, .868, .876) * cloth, uCover);
+    result = mix(result, vec3(.845, .868, .876) * cloth, cover);
+    if (uAside > 0.) result += .1 * step(px.x, uAside + 2.); // light on its edge
   }
 
   // A trace of grain keeps smooth haze from breaking into bands of colour.

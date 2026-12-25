@@ -225,7 +225,7 @@ export async function fetchCountryImpact(code: string): Promise<CountryImpact | 
 export async function fetchCountryData(code: string): Promise<CountryData | null> {
   const cc = (code ?? '').toUpperCase()
   if (!/^[A-Z]{2,3}$/.test(cc)) return null
-  const index = await fetchPolicyIndexRaw()
+  const [index, impact] = await Promise.all([fetchPolicyIndexRaw(), fetchCountryImpact(cc)])
   const entry = index?.find((e) => (e.countryCode ?? '').toUpperCase() === cc) ?? null
   if (!entry) return null
   const registry: CountryRegistry = {
@@ -235,7 +235,6 @@ export async function fetchCountryData(code: string): Promise<CountryData | null
     totalPolicies: entry.policyCount ?? null,
     policies: [],
   }
-  const impact = await fetchCountryImpact(cc)
   return { registry, impact }
 }
 

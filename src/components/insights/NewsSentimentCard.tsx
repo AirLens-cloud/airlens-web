@@ -36,8 +36,8 @@ export default function NewsSentimentCard({ countryName }: NewsSentimentCardProp
 
       <p className="ins-caveat">
         Sentiment is a measure of how policy is written about, never of whether
-        it worked. The causal question is answered by the synthetic control
-        above, and the two will not be merged into one score.
+        it worked. The comparison above does not answer that either, and the
+        two will not be merged into one score.
       </p>
     </article>
   )

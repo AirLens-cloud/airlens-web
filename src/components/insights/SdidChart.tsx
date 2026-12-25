@@ -188,7 +188,7 @@ export default function SdidChart({ series, treatmentYear, unit = 'µg/m³' }: S
         <span className="ins-legend-row"><span className="ins-swatch ins-swatch--observed" /> This country</span>
         <span className="ins-legend-row"><span className="ins-swatch ins-swatch--synthetic" /> Synthetic control</span>
         {effect ? (
-          <span className="ins-legend-row"><span className="ins-swatch ins-swatch--effect" /> Estimated effect</span>
+          <span className="ins-legend-row"><span className="ins-swatch ins-swatch--effect" /> Difference vs comparison countries</span>
         ) : null}
         {fitBand ? (
           <span className="ins-legend-row"><span className="ins-swatch ins-swatch--fit" /> Model fit window</span>
@@ -198,7 +198,7 @@ export default function SdidChart({ series, treatmentYear, unit = 'µg/m³' }: S
       <p className="ins-note">
         {boundary === null
           ? 'No treatment year was analysed for this country, so nothing is shaded — the two lines are shown for their divergence only, which is descriptive and not a causal effect.'
-          : 'Before the needle, the gap between the lines is model fit error and carries no causal meaning. After it, the shaded gap is the estimated effect: this country minus its synthetic control.'}
+          : 'Before the needle, the gap between the lines is model fit error and carries no causal meaning. After it, the shaded gap is the difference vs comparison countries: this country minus its synthetic control. Do not read it as a policy effect.'}
       </p>
     </section>
   )

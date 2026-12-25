@@ -13,7 +13,7 @@ import { classifyIntent } from './guardrails';
 import { createOutputGate, LEAK_NOTICE } from './output-filter';
 import { buildStructuredContext, buildUserFacingSummary, fetchLiveDataContext, type LiveDataContext } from './liveData';
 
-const EMPTY_LIVE_DATA: LiveDataContext = { prediction: null, gridSummary: null, bandCoverage: null, policy: null };
+const EMPTY_LIVE_DATA: LiveDataContext = { prediction: null, gridSummary: null, bandCoverage: null };
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -333,9 +333,9 @@ export async function buildDegradedStream(
   const citations = toCitations(matches);
 
   // B1 (PR #47 review): buildUserFacingSummary renders plain facts only —
-  // formatPrediction/formatPolicyImpact (used above in buildRagStream via
-  // buildStructuredContext) carry model-only instruction text ("do not
-  // invent one", "Do NOT fabricate…") that must never reach this raw
+  // formatPrediction (used above in buildRagStream via
+  // buildStructuredContext) carries model-only instruction text ("do not
+  // invent one", "do not state one") that must never reach this raw
   // token frame, since nothing downstream strips it before it streams to
   // the user.
   const liveDataSummary = buildUserFacingSummary(liveData);

@@ -12,6 +12,21 @@ export interface View {
   moment?: () => Moment | null
   /** Slices side by side, instead of one air and one light for the whole view. */
   cut?: Cut
+  /** The cover is drawn aside, and stays from here on (CSS pixels into the sky). Without this it
+      goes. Asked before every frame. */
+  aside?: () => number
+  /** The cover is the steam on a window, and only gone where that has been wiped. */
+  pane?: Pane
+}
+
+/** What has been wiped of a steamed window. */
+export interface Pane {
+  columns: number
+  /** Row by row from the top left: 0 for steam, and clear for sure from 1 on. */
+  wiped: Float32Array
+  /** Moves on by `dt` seconds, or straight to the end with `Infinity`. True while more is to be
+      wiped at once. */
+  step(dt: number): boolean
 }
 
 /** A view cut into slices, from left to right: hours, years, countries. */
@@ -46,7 +61,7 @@ const NOW: Moment = { light: 0, sun: 90, pm25: 0, clock: null, sunk: 0 }
 /** A cover this thick hides a change of picture. */
 const COVERED = 0.98
 /** Once this little is left of the first cover, the haze starts to come in. */
-const LIFTED = 0.3
+export const LIFTED = 0.3
 /** Air as clear as it gets, where the haze comes in from on the first visit. */
 const CLEAR = 2
 

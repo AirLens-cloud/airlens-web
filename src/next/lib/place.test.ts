@@ -6,9 +6,12 @@ import {
   countryAt,
   countryName,
   countryNames,
+  wordsFor,
   fullCountryName,
   fullName,
+  isNamed,
   spotName,
+  whereIs,
   zoneAt,
 } from './place'
 
@@ -55,12 +58,42 @@ it('knows the time zone of a city that has a country, and of no other place', ()
   expect(zoneAt(at('My location', 'geolocation'))).toBeUndefined()
 })
 
+it.each([
+  ['US', 'Smoke over the US: what to know'],
+  ['US', 'Fires in the United States.'],
+  ['MM', 'Haze in Myanmar (Burma), again'],
+  ['AX', 'Åland Islands: a clean winter'],
+  ['KR', '한국: 겨울 공기'],
+  ['IN', '인도, 새 기준을 내놓다'],
+])('finds %s in "%s"', (code, text) => {
+  expect(isNamed(code, text)).toBe(true)
+})
+
+it.each([
+  ['US', 'Thousands leave'],
+  ['US', 'What it does to us'],
+  ['NE', 'Nigeria: Heavy rains'],
+  ['', 'Tanzania: Heavy rains'],
+  // A name that a reader may type does not tell a country in the news.
+  ['US', 'Latin America: Heavy rains'],
+  ['IN', '인도네시아, 산불 연기에 덮이다'],
+])('does not find "%s" in "%s"', (code, text) => {
+  expect(isNamed(code, text)).toBe(false)
+})
+
 it('knows a country by its short and its long name, in both languages', () => {
   expect(countryNames('GB')).toEqual(['UK', 'United Kingdom', '영국', '영국'])
   expect(countryName('GB')).toEqual(['UK', '영국'])
   // A forecast with a broken code must not take the screen down.
   expect(countryNames('')).toEqual([])
   expect(countryName('')).toEqual(['', ''])
+})
+
+it('knows what else people call it', () => {
+  expect(wordsFor('US')).toEqual(['US', 'United States', '미국', '미국', 'USA', 'America'])
+  expect(wordsFor('TR')).toEqual(expect.arrayContaining(['Türkiye', 'Turkey', '터키']))
+  expect(wordsFor('JP')).toEqual(countryNames('JP'))
+  expect(wordsFor('')).toEqual([])
 })
 
 it('writes a country in full where it stands for itself', () => {
@@ -74,6 +107,14 @@ it('knows the country of a city that was picked, and of no other place', () => {
   expect(countryAt(at('Busan, KR'))).toBe('KR')
   expect(countryAt(at('Seoul', 'approx'))).toBeUndefined()
   expect(countryAt(at('My location', 'geolocation'))).toBeUndefined()
+})
+
+it('passes no default and no guess off as the place of the reader', () => {
+  const said = (label: string, source: LocationSource) => whereIs(at(label, source))[0]
+  expect(said('Seoul, KR', 'default')).toBe('Showing Seoul by default, not your location.')
+  expect(said('Busan, KR', 'approx')).toBe('Placed roughly, from your connection.')
+  expect(said('Busan, KR', 'search')).toBe('Showing Busan, South Korea.')
+  expect(said('', 'geolocation')).toBe('Showing your location.')
 })
 
 it('writes a spot no closer than a cell of the model', () => {

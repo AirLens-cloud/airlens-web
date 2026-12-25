@@ -22,6 +22,8 @@
   --nx-shade: 9 17 24; /* under text on a scene: rgb(var(--nx-shade) / 0.6) or more */
   --nx-mist: 245 248 248; /* the same under dark text, where the scene is bright */
   --nx-smoky: #cfc6bb; /* the sky of the smoke, until its picture is there */
+  --nx-wall: #b8bdbc; /* behind a story that is read in the room */
+  --nx-ember: #ffe3c2; /* the light that comes through it */
   --nx-soot: 20 17 14; /* the ground below it, and under text there */
   --nx-on-shade: #ffffff;
   --nx-bar: rgb(255 255 255 / 0.54);
@@ -49,6 +51,7 @@
   --nx-fs-story: clamp(26px, 2.6vw, 38px);
   --nx-fs-day: clamp(26px, 3vw, 42px);
   --nx-fs-menu: 34px;
+  --nx-fs-beside: clamp(32px, 3.5vw, 54px); /* a title in the narrow column next to a window */
   --nx-fs-finding: clamp(32px, 4.1vw, 60px);
   --nx-fs-question: clamp(34px, 4.3vw, 62px);
   --nx-fs-title: clamp(34px, 4.6vw, 66px);

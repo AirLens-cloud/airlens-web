@@ -1,0 +1,36 @@
+/* The values of a place, side by side. In a narrow box they stay so, and what is written under
+   them takes more lines. */
+.nx-told > div {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.nx-told > div > div {
+  min-width: min(168px, 50% - 8px);
+}
+
+.nx-told > p {
+  font-size: var(--nx-fs-small);
+}
+
+.nx-told > p b {
+  margin-right: 4px;
+  font-size: var(--nx-fs-answer);
+  font-weight: 600;
+}
+
+.nx-told .nx-value-number {
+  margin-block: 8px;
+}
+
+/* Its dot stays with the first line. */
+.nx-told .nx-level {
+  align-items: baseline;
+}
+
+.nx-told-for {
+  margin-top: 4px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}

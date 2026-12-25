@@ -22,7 +22,7 @@ type LoadState = 'no-country' | 'loading' | 'ready'
  *
  * A government's own station average (`officialAnnualPm25`) renders with
  * `nature: observation` (crisp border). The satellite-based yearly PM2.5
- * (`fetchCountrySeries`) and the SDID policy effect
+ * (`fetchCountrySeries`) and the SDID difference vs comparison countries
  * (`fetchCountryPolicyImpact`) are estimates and get the dashed border — the
  * latter with a gate reason when the honesty gate declined it. A measured and
  * an estimated number are never presented as the same kind of number.
@@ -110,7 +110,7 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
 
       {state === 'ready' && policy && (
         <div className="content-evidence__block content-evidence__block--inferred" data-nature="inferred">
-          <p className="t-micro">Policy effect (SDID) — {countryCode}</p>
+          <p className="t-micro">PM2.5 difference vs comparison countries (SDID) — {countryCode}</p>
           {policy.att !== null ? (
             <>
               <p className="t-data">
@@ -119,7 +119,7 @@ export default function ArticleEvidenceBlock({ countryCode }: ArticleEvidenceBlo
                   ? ` (95% CI ${policy.ci_low.toFixed(1)} – ${policy.ci_high.toFixed(1)})`
                   : ''}
               </p>
-              <p className="t-caption">{attReliability(policy) === 'insignificant' ? 'Not distinguishable from zero.' : 'Estimated effect.'}</p>
+              <p className="t-caption">{attReliability(policy) === 'insignificant' ? 'Not distinguishable from zero. ' : ''}Do not read it as a policy effect.</p>
             </>
           ) : (
             <p className="t-caption">{attGateReason(policy.status)}</p>

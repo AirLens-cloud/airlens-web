@@ -1,17 +1,9 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ComponentProps,
-  type CSSProperties,
-  type RefObject,
-} from 'react'
-import { useMotion, usePlaying } from '../lib/motion'
+import { useEffect, useState, type ComponentProps, type CSSProperties, type RefObject } from 'react'
 import { veilOf } from './haze'
 import { loseFootage, PICTURES, type PictureName } from './pictures'
-import { startScene, type Scene } from './scene'
+import { startScene } from './scene'
 import type { View } from './skyState'
+import { useScene } from './useScene'
 import './sky.css'
 
 interface SkyProps extends View {
@@ -51,43 +43,29 @@ export function Still({ picture, waits, ...more }: StillProps) {
  * the graphics allow it a moving canvas goes over both and lifts a cover of its
  * own, a film goes on from the still, and the header offers to pause it all.
  */
-export default function Sky({ picture, word, pm25, moment, cut, text, label }: SkyProps) {
-  const id = useId()
-  const host = useRef<HTMLDivElement>(null)
-  const still = useRef<HTMLImageElement>(null)
-  const scene = useRef<Scene | null>(null)
-  const playing = usePlaying()
-
+export default function Sky({
+  picture,
+  word,
+  pm25,
+  moment,
+  cut,
+  aside,
+  pane,
+  text,
+  label,
+}: SkyProps) {
   const [begun, setBegun] = useState(false)
   if (pm25 !== null && !begun) setBegun(true)
+  const { host, still, scene, playing, hasScene } = useScene(startScene, text, begun)
   const [loaded, setLoaded] = useState<PictureName | null>(null)
-  // Under the canvas too, or the still would show for a moment before it.
-  const hasCanvas = useMotion((s) => s.moving.includes(id))
-  const covered = pm25 === null || loaded !== picture || hasCanvas
+  // Under the canvas too, or the still would show for a moment before it. And only on a canvas
+  // can a window be wiped.
+  const covered = pm25 === null || loaded !== picture || hasScene || pane !== undefined
 
-  useEffect(() => {
-    if (!begun) return
-    const { setMoving } = useMotion.getState()
-    const stop = () => {
-      scene.current?.destroy()
-      scene.current = null
-      setMoving(id, false)
-    }
-    scene.current = startScene(
-      host.current!,
-      { still: still.current!, text: text.current! },
-      stop,
-    )
-    setMoving(id, scene.current !== null)
-    return stop
-  }, [text, begun, id])
-
-  // Below the effect that starts the scene, so that they find it.
   useEffect(
-    () => scene.current?.show({ picture, word, pm25, moment, cut }),
-    [picture, word, pm25, moment, cut, begun],
+    () => scene.current?.show({ picture, word, pm25, moment, cut, aside, pane }),
+    [scene, picture, word, pm25, moment, cut, aside, pane, begun],
   )
-  useEffect(() => scene.current?.play(playing), [playing, begun])
 
   return (
     <div ref={host} className="nx-sky" role="img" aria-label={label}>

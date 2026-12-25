@@ -16,6 +16,7 @@ export type Screen =
   | 'country'
   | 'stories'
   | 'story'
+  | 'article'
   | 'trust'
   | 'methods'
   | 'about'
@@ -29,6 +30,7 @@ export const SCREEN_NAMES: Record<Screen, [en: string, ko: string]> = {
   country: ['Country', '나라'],
   stories: ['Stories', '글'],
   story: ['Story', '글'],
+  article: ['Article', '기사'],
   trust: ['Trust', '신뢰'],
   methods: ['Methods', '방법'],
   about: ['Who we are', '소개'],
@@ -44,6 +46,24 @@ export const SCREEN_PATHS = {
   methods: '/methodology',
   about: '/about',
 } as const satisfies Partial<Record<Screen, string>>
+
+export type DocumentId =
+  | 'privacy'
+  | 'terms'
+  | 'ai-disclaimer'
+  | 'aup'
+  | 'data-contribution'
+  | 'model-card'
+
+/** What stands at /legal/…, and what it is called. */
+export const DOCUMENT_NAMES: Record<DocumentId, [en: string, ko: string]> = {
+  privacy: ['Privacy', '개인정보'],
+  terms: ['Terms', '이용약관'],
+  'ai-disclaimer': ['AI disclaimer', 'AI 안내'],
+  aup: ['Acceptable use', '이용 규칙'],
+  'data-contribution': ['Data contribution', '자료 보내기'],
+  'model-card': ['Model card', '모델 카드'],
+}
 
 /** What an address leads to. */
 export type Place =
@@ -66,21 +86,29 @@ const SCREENS: Route<Place>[] = [
   screenAt('/blog', 'stories'),
   screenAt('/dispatch', 'stories', 'elsewhere'),
   screenAt('/blog/:slug', 'story'),
-  screenAt('/news/:slug', 'story'),
+  screenAt('/news/:slug', 'article'),
   screenAt('/trust', 'trust'),
   screenAt('/methodology', 'methods'),
   screenAt('/glossary', 'methods', 'terms'),
   screenAt('/about', 'about'),
-  screenAt('/legal/:doc', 'about'),
+  ...Object.keys(DOCUMENT_NAMES).map(
+    (doc): Route<Place> => ({
+      path: `/legal/${doc}`,
+      render: () => ({ kind: 'screen', screen: 'about', params: { doc }, part: 'docs' }),
+    }),
+  ),
 ]
 
-/** Pages of the current site that became a part of another screen. */
+/** Pages of the current site that became a part of another screen, and two addresses that never
+    were: visitors have looked for the documents there. */
 const FOLDED = [
   { from: '/data-sources', to: '/trust#sources' },
   { from: '/datasets', to: '/trust#api' },
   { from: '/research', to: '/methodology#papers' },
   { from: '/learn', to: '/methodology#reading' },
   { from: '/faq', to: '/about#faq' },
+  { from: '/privacy', to: '/legal/privacy' },
+  { from: '/terms', to: '/legal/terms' },
 ]
 
 const PREVIEW = /^\/next(?=\/|$)/

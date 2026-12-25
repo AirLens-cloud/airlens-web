@@ -315,7 +315,7 @@ it('draws lists as lists, with their own numbers', async () => {
   render(<Ask />)
   const { say } = await ask('Why?')
   await say(token('Two things\nto know:\n3. One\n   * <b>small</b>\n4. Two\n\nThat is all.'), done())
-  expect(answers()[0].querySelector('.nx-reply')!.innerHTML).toBe(
+  expect(answers()[0].querySelector('.nx-marked')!.innerHTML).toBe(
     '<p>Two things<br>to know:</p>' +
       '<ol start="3"><li>One<ul><li>&lt;b&gt;small&lt;/b&gt;</li></ul></li><li>Two</li></ol>' +
       '<p>That is all.</p>',
@@ -658,6 +658,6 @@ it('asks and answers in Korean', async () => {
   // Read aloud, they stay Korean on an English page.
   act(() => useLang.setState({ lang: 'en' }))
   expect(screen.getByRole('heading', { level: 3 }).lang).toBe('ko')
-  expect(answers()[0].querySelector<HTMLElement>('.nx-reply')!.lang).toBe('ko')
+  expect(answers()[0].querySelector<HTMLElement>('.nx-marked')!.lang).toBe('ko')
   expect(within(answers()[0]).getByText('A cell or a station')).toBeDefined()
 })

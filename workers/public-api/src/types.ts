@@ -24,6 +24,8 @@ export interface Env {
   /** Cloudflare native Rate Limiting binding (wrangler.toml `[[ratelimits]]`).
    *  Absent in dev/test → per-IP layer fails open. */
   IP_RATE_LIMIT?: RateLimit;
+  /** Snapshot reads of the current /mcp request by URL, so one request reads each file once. */
+  snapshots?: Map<string, Promise<unknown>>;
 }
 
 /** A pollutant grid variable the /v1/grid endpoint can serve. */

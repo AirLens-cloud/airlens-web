@@ -22,7 +22,8 @@ providers behind those snapshots:
 
 | Source | License | Required attribution |
 |---|---|---|
-| [OpenAQ](https://openaq.org) | CC BY 4.0 | Data from OpenAQ. |
+| [AirKorea](https://www.airkorea.or.kr) of the Korea Environment Corporation (한국환경공단 에어코리아), through OpenAQ: every ground reading that the site shows | KOGL Type 3 (공공누리 제3유형). The [data portal](https://www.data.go.kr/data/15073861/openapi.do) says "공공저작물 : 출처표시, 변경금지 (제 3유형)": name the source, change nothing | The [guide of the ministry](https://www.mcst.go.kr/kor/s_open/kogl/koglType.jsp?pTab=03) asks for the source or the holder of the rights, and online for a link to its site ("온라인에서 출처 웹사이트에 대한 하이퍼링크를 제공하는 것이 가능한 경우에는 링크를 제공하여야 합니다"). Its example, for whoever wants a full sentence: "본 저작물은 'OOO(기관명)'에서 'OO년' 작성하여 공공누리 제O유형으로 개방한 '저작물명(작성자:OOO)'을 이용하였으며, 해당 저작물은 'OOO(기관명), OOO(누리집 주소)'에서 무료로 내려받으실 수 있습니다." This site names AirKorea next to its readings, and links to it on `/trust`. What we compute from them (the estimates at the stations, the forecast range) is ours, and never shown as a reading of AirKorea. |
+| [OpenAQ](https://openaq.org) | None of its own for the data: [the terms of each source](https://docs.openaq.org/about/citation) apply | Data from OpenAQ, named next to the source it came from. |
 | [Sensor.Community](https://sensor.community) | ODbL 1.0 | Data from Sensor.Community contributors. |
 | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 | Data from Open-Meteo.com. |
 | [CAMS (Copernicus Atmosphere Monitoring Service)](https://atmosphere.copernicus.eu) | CC BY 4.0 | **"Generated using Copernicus Atmosphere Monitoring Service information 2026."** The wording is specified by the licence, not optional — reproduce it verbatim wherever CAMS-derived forecasts are shown. |
@@ -71,6 +72,7 @@ one says so next to it (DESIGN.md §9-1).
 | `src/next/stories/pictures/smoke.webp`, and the film it is the first frame of (`smoke-*.mp4` on `media.airlens.cloud`) | As the scenes above | As the scenes |
 | `src/next/stories/pictures/smoke-flow.webp` | Where in the smoke scene there is smoke, by how even its first frame is there | As the scenes |
 | `src/next/home/pictures/desk.webp` | A room made with the tools of the scenes, with the hills outside its window | Apache-2.0; Real-ESRGAN BSD-3-Clause |
+| `src/next/story/pictures/{room,curtain}.webp` | The same room, taken apart: the curtain is a picture of its own, the panes are cut out, and the wall goes on to the right | As the room |
 
 **Footage**
 
