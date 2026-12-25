@@ -6,12 +6,12 @@ import { __resetBlogFeedCache } from '../../src/api/blog'
 import { __resetNewsFeedCache } from '../../src/api/news'
 import { FEED_FRESH_MS } from '../../src/lib/config/feeds'
 import * as pages from '../../src/next/plain/pages'
-import { onRequest } from '../next/[[path]]'
+import { onRequest } from '../[[path]]'
 import { PATIENCE_MS } from './page'
 
 vi.mock(import('../../src/next/plain/pages'), { spy: true })
 
-const START = readFileSync(path.resolve(__dirname, '../../next.html'), 'utf8')
+const START = readFileSync(path.resolve(__dirname, '../../index.html'), 'utf8')
 const HTML = { 'content-type': 'text/html; charset=utf-8' }
 const start = () =>
   new Response(START, { headers: { ...HTML, etag: '"start"', 'last-modified': 'now', 'x-frame-options': 'DENY' } })
@@ -135,57 +135,57 @@ afterEach(() => {
 
 describe('a page', () => {
   it('has its own names in every place that the start page has for them', async () => {
-    const { answer, page, meta } = await read('/next/today?city=seoul&lang=ko')
+    const { answer, page, meta } = await read('/today?city=seoul&lang=ko')
     expect(answer.status).toBe(200)
     expect(page.documentElement.lang).toBe('ko')
     expect(page.title).toBe('오늘 서울 초미세먼지 · AirLens')
     for (const name of ['og:title', 'twitter:title']) expect(meta(name)).toBe(page.title)
     for (const name of ['og:description', 'twitter:description']) expect(meta(name)).toBe(meta('description'))
     expect(meta('description')).toMatch(/^앞으로 24시간 동안 내 도시의/)
-    expect(meta('og:url')).toBe('https://airlens.cloud/next/today?city=seoul&lang=ko')
+    expect(meta('og:url')).toBe('https://airlens.cloud/today?city=seoul&lang=ko')
     expect(page.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe(
-      'https://airlens.cloud/next/today?lang=ko',
+      'https://airlens.cloud/today?lang=ko',
     )
     expect(page.querySelectorAll('link[rel="alternate"]')).toHaveLength(3)
-    expect(meta('robots')).toBe('noindex')
+    expect(meta('robots')).toBe('index, follow, max-image-preview:large')
     expect(meta('og:type')).toBe('website')
     expect(page.querySelector('#root > .nx-plain h1')!.textContent).toBe('오늘의 서울')
     // The scripts of the start page are all still there.
     expect(page.querySelector('script[type="module"]')).not.toBeNull()
-    expect(file.mock.calls).toEqual([['https://airlens.cloud/next']])
+    expect(file.mock.calls).toEqual([['https://airlens.cloud/']])
   })
 
   it('keeps Cloudflare from hiding our mail address', async () => {
-    const { page } = await read('/next/about')
+    const { page } = await read('/about')
     const root = page.getElementById('root')!
     expect(root.innerHTML).toMatch(/^<!--email_off--><div class="nx-plain">[^]+<\/div><!--\/email_off-->$/)
     expect(root.querySelector('a[href="mailto:joy@airlens.cloud"]')).not.toBeNull()
   })
 
-  it('is listed at its plain address', async () => {
-    const { meta } = await read('/today')
-    expect(meta('robots')).toBe('index, follow, max-image-preview:large')
+  it('is not for search results where the words are those of others', async () => {
+    const { answer, meta } = await read('/news/haze')
+    expect([answer.status, meta('robots')]).toEqual([200, 'noindex'])
   })
 
   it('keeps the headers of the site, but not what belongs to the file', async () => {
-    const { headers } = await ask('/next/map')
+    const { headers } = await ask('/globe')
     expect(headers.get('x-frame-options')).toBe('DENY')
     expect(headers.get('etag')).toBeNull()
     expect(headers.get('last-modified')).toBeNull()
   })
 
   it('asks early for the values of now only where it shows them', async () => {
-    expect((await read('/next')).preloads).toBe(2)
-    expect((await read('/next/today')).preloads).toBe(2)
-    expect((await read('/next/nothing')).preloads).toBe(2)
-    expect((await read('/next/country/KR')).preloads).toBe(0)
-    expect((await read('/next/about')).preloads).toBe(0)
-    expect((await read('/next/blog/smoke')).preloads).toBe(0)
+    expect((await read('/')).preloads).toBe(2)
+    expect((await read('/today')).preloads).toBe(2)
+    expect((await read('/nothing')).preloads).toBe(2)
+    expect((await read('/country/KR')).preloads).toBe(0)
+    expect((await read('/about')).preloads).toBe(0)
+    expect((await read('/blog/smoke')).preloads).toBe(0)
   })
 
   it('has facts that no text in them can break out of', async () => {
     POSTS.posts[0].title_en = '</script><img src=x>'
-    const { page } = await read('/next/blog/smoke')
+    const { page } = await read('/blog/smoke')
     POSTS.posts[0].title_en = 'A story of smoke'
     const facts = [...page.querySelectorAll('script[type="application/ld+json"]')].map((fact) =>
       JSON.parse(fact.textContent),
@@ -199,11 +199,11 @@ describe('a page', () => {
 
 describe('its text', () => {
   it('comes from the feeds', async () => {
-    const story = await read('/next/blog/smoke')
+    const story = await read('/blog/smoke')
     expect(story.page.title).toBe('A story of smoke · AirLens')
     expect(story.meta('og:type')).toBe('article')
-    expect((await read('/next/news/haze')).page.title).toBe('Haze over the city · AirLens')
-    const list = (await read('/next/blog')).page
+    expect((await read('/news/haze')).page.title).toBe('Haze over the city · AirLens')
+    const list = (await read('/blog')).page
     expect([...list.querySelectorAll('.nx-plain ul a')].map((a) => a.textContent)).toEqual([
       'A story of smoke',
       'Haze over the city',
@@ -212,7 +212,7 @@ describe('its text', () => {
 
   it('is there for the screen as well, which then asks for no feed', async () => {
     POSTS.posts[0].body_en = '</script><img src=x>'
-    const { page } = await read('/next/blog/smoke')
+    const { page } = await read('/blog/smoke')
     POSTS.posts[0].body_en = 'Body'
     const given = page.querySelector('head > script#given')!
     expect(given.getAttribute('type')).toBe('application/json')
@@ -228,13 +228,13 @@ describe('its text', () => {
       const [text] = [...(await read(address)).page.querySelectorAll('#given')].map((e) => e.textContent)
       return text && JSON.parse(text)
     }
-    expect(await givenAt('/next/news/haze')).toMatchObject({ found: { article: { slug: 'haze' } } })
+    expect(await givenAt('/news/haze')).toMatchObject({ found: { article: { slug: 'haze' } } })
     // That there is none can be old news, so the screen has a look of its own.
-    expect(await givenAt('/next/blog/none')).toBeUndefined()
-    expect(await givenAt('/next/news/none')).toBeUndefined()
-    expect(await givenAt('/next/today')).toBeUndefined()
+    expect(await givenAt('/blog/none')).toBeUndefined()
+    expect(await givenAt('/news/none')).toBeUndefined()
+    expect(await givenAt('/today')).toBeUndefined()
     // A list needs no text of a story, which is most of the feed.
-    const { status, posts } = await givenAt('/next/blog')
+    const { status, posts } = await givenAt('/blog')
     expect([status, posts]).toEqual(['ready', [expect.objectContaining({ slug: 'smoke' })]])
     expect(posts[0]).not.toHaveProperty('bodyKo')
   })
@@ -250,7 +250,7 @@ describe('its text', () => {
   })
 
   it('is a 404 where a feed has nothing of that name', async () => {
-    for (const address of ['/next/blog/none', '/next/news/none', '/next/country/XX']) {
+    for (const address of ['/blog/none', '/news/none', '/country/XX']) {
       const { answer, meta } = await read(address)
       expect([address, answer.status, meta('robots')]).toEqual([address, 404, 'noindex'])
     }
@@ -266,9 +266,9 @@ describe('its text', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     feeds(answer)
     for (const [address, title] of [
-      ['/next/blog/smoke', 'Story · AirLens'],
-      ['/next/news/haze', 'Article · AirLens'],
-      ['/next/blog', 'Stories about the air · AirLens'],
+      ['/blog/smoke', 'Story · AirLens'],
+      ['/news/haze', 'Article · AirLens'],
+      ['/blog', 'Stories about the air · AirLens'],
     ]) {
       const { answer, page } = await read(address)
       expect([answer.status, page.title]).toEqual([200, title])
@@ -279,20 +279,20 @@ describe('its text', () => {
   it('is not waited for longer than a moment, but kept for the next reader', async () => {
     vi.useFakeTimers()
     feeds((body) => new Promise((done) => setTimeout(() => done(Response.json(body)), PATIENCE_MS + 1000)))
-    const first = ask('/next/blog/smoke')
+    const first = ask('/blog/smoke')
     await vi.advanceTimersByTimeAsync(PATIENCE_MS)
     expect(await (await first).text()).toContain('<title>Story · AirLens</title>')
     expect(kept).toHaveLength(1)
     await vi.advanceTimersByTimeAsync(1000)
     await kept[0]
     vi.useRealTimers()
-    expect((await read('/next/blog/smoke')).page.title).toBe('A story of smoke · AirLens')
+    expect((await read('/blog/smoke')).page.title).toBe('A story of smoke · AirLens')
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('leaves no timer behind once it is there', async () => {
     vi.useFakeTimers()
-    await ask('/next/blog/smoke')
+    await ask('/blog/smoke')
     expect(vi.getTimerCount()).toBe(0)
   })
 })
@@ -300,8 +300,7 @@ describe('its text', () => {
 describe('an address', () => {
   it('that has moved leads on, with what stands behind it', async () => {
     for (const [from, to] of [
-      ['/next/insights?country=kr&lang=ko', '/next/country/KR?lang=ko'],
-      ['/next/faq', '/next/about#faq'],
+      ['/insights?country=kr&lang=ko', '/country/KR?lang=ko'],
       ['/data-sources', '/trust#sources'],
     ]) {
       const { status, headers } = await ask(from)
@@ -310,12 +309,12 @@ describe('an address', () => {
   })
 
   it('that leads nowhere is a 404 with the page for that', async () => {
-    const { answer, page, meta } = await read('/next/nothing')
+    const { answer, page, meta } = await read('/nothing')
     expect(answer.status).toBe(404)
     expect(page.title).toBe('There is no page here · AirLens')
     expect(meta('robots')).toBe('noindex')
     // Also for whoever only asks whether it is there.
-    expect((await ask('/next/nothing', 'HEAD')).status).toBe(404)
+    expect((await ask('/nothing', 'HEAD')).status).toBe(404)
   })
 
   it('of a file, or one that Pages itself leads on, is left to Pages', async () => {
@@ -331,30 +330,47 @@ describe('an address', () => {
     }
   })
 
+  it('where this site stood while it was built is left to public/_redirects', async () => {
+    for (const address of ['/next', '/next/', '/next/today?lang=ko']) {
+      const there = Response.redirect('https://airlens.cloud/today', 302)
+      next.mockResolvedValueOnce(there)
+      expect(await ask(address)).toBe(there)
+    }
+    expect(file).not.toHaveBeenCalled()
+    expect((await ask('/nextdoor')).status).toBe(404)
+  })
+
   it('that has a screen does not ask Pages for a file', async () => {
-    await ask('/next/today')
+    await ask('/today')
     expect(next).not.toHaveBeenCalled()
   })
 
   it('is only read here', async () => {
     const answer = new Response(null, { status: 405 })
     next.mockResolvedValue(answer)
-    expect(await ask('/next/today', 'POST')).toBe(answer)
-    expect((await ask('/next/today', 'HEAD')).status).toBe(200)
+    expect(await ask('/today', 'POST')).toBe(answer)
+    expect((await ask('/today', 'HEAD')).status).toBe(200)
   })
 })
 
-it('goes out as it is when its words cannot be written', async () => {
+it.each([
+  [
+    'its words cannot be written',
+    () =>
+      vi.mocked(pages.plainOf).mockImplementationOnce(() => {
+        throw new Error('odd')
+      }),
+  ],
+  ['the start page does not come', () => file.mockRejectedValueOnce(new Error('offline'))],
+])('is answered by Pages alone when %s', async (_why, breakIt) => {
   const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.mocked(pages.plainOf).mockImplementationOnce(() => {
-    throw new Error('odd')
-  })
-  const answer = await ask('/next/today')
+  breakIt()
+  const answer = await ask('/today')
   expect([answer.status, await answer.text()]).toEqual([200, START])
   expect(said).toHaveBeenCalled()
 })
 
 it('hands on that the start page itself could not be had', async () => {
   file.mockResolvedValue(new Response('', { status: 503 }))
-  expect((await ask('/next/today')).status).toBe(503)
+  expect((await ask('/today')).status).toBe(503)
 })

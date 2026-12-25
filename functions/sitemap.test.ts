@@ -1,13 +1,17 @@
 /// <reference types="node" />
-// /sitemap.xml — the address robots.txt and llms.txt announce has to be one this
-// project really answers. It had no route, so it fell through to the SPA shell:
-// 200 with an HTML page, which no crawler can read as a sitemap.
-import { describe, it, expect, vi, afterEach } from 'vitest'
+// The address that robots.txt and llms.txt announce has to be one that this project really
+// answers, with XML and with pages that are there. A search engine drops what is neither.
 import fs from 'node:fs'
 import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { __resetBlogFeedCache, fetchBlogPostBySlug } from '../src/api/blog'
+import { RECORD } from '../src/next/countries/record'
+import { plainOf } from '../src/next/plain/pages'
+import { DOCUMENT_NAMES, resolve, SCREEN_PATHS } from '../src/next/routes'
 import { onRequest } from './sitemap.xml'
 
 const ROOT = path.resolve(__dirname, '..')
+const HOME = 'https://airlens.cloud'
 
 /** Every AirLens sitemap address a public text file tells crawlers about. */
 function announcedPaths(file: string): string[] {
@@ -15,8 +19,42 @@ function announcedPaths(file: string): string[] {
   return [...text.matchAll(/https:\/\/airlens\.cloud(\/[\w-]*sitemap[\w-]*\.xml)/g)].map((m) => m[1])
 }
 
+const story = (slug: string, more: object = {}) => ({
+  slug,
+  title: '연기 & 열기',
+  title_en: 'Smoke & heat',
+  body_ko: '본문',
+  body_en: 'Body',
+  published_at: '2026-12-01T00:00:00Z',
+  ...more,
+})
+
+/** The map, with these stories or with a feed that cannot be read. */
+async function read(posts?: object[]) {
+  const answer = posts ? () => Response.json({ posts }) : () => new Response('', { status: 503 })
+  vi.stubGlobal('fetch', vi.fn(async () => answer()))
+  const next = vi.fn()
+  const { headers, ...map } = await onRequest({ request: new Request(`${HOME}/sitemap.xml`), next }).then(
+    async (page) => ({ headers: page.headers, text: await page.text() }),
+  )
+  expect(headers.get('content-type')).toContain('application/xml')
+  expect(next).not.toHaveBeenCalled()
+  const xml = new DOMParser().parseFromString(map.text, 'application/xml')
+  expect(xml.querySelector('parsererror')).toBeNull()
+  return [...xml.getElementsByTagName('url')].map((page) => ({
+    url: page.getElementsByTagName('loc')[0].textContent,
+    changed: page.getElementsByTagName('lastmod')[0]?.textContent,
+    others: [...page.getElementsByTagName('xhtml:link')].map((link) => [
+      link.getAttribute('hreflang'),
+      link.getAttribute('href'),
+    ]),
+  }))
+}
+
+beforeEach(__resetBlogFeedCache)
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('/sitemap.xml', () => {
@@ -29,19 +67,50 @@ describe('/sitemap.xml', () => {
     }
   })
 
-  it('answers with XML, not the page shell', async () => {
-    // Arrange — every feed unreachable: the sitemap may be empty, never HTML.
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 }) as Response))
-    const next = vi.fn()
-    // Act
-    const res = await onRequest({
-      request: new Request('https://airlens.cloud/sitemap.xml'),
-      env: {} as never,
-      next,
-    })
-    // Assert
-    expect(res.headers.get('content-type')).toContain('application/xml')
-    expect(await res.text()).toContain('<urlset')
-    expect(next).not.toHaveBeenCalled()
+  it('has every page that is always there, also when the stories cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const urls = (await read()).map(({ url }) => url)
+    const both = ['/', ...Object.values(SCREEN_PATHS), '/legal/model-card', ...RECORD.countries.map(({ code }) => `/country/${code}`)]
+    const english = Object.keys(DOCUMENT_NAMES).filter((doc) => doc !== 'model-card')
+    expect(urls.toSorted()).toEqual(
+      [
+        ...both.flatMap((at) => [`${HOME}${at}`, `${HOME}${at}?lang=ko`]),
+        ...english.map((doc) => `${HOME}/legal/${doc}`),
+      ].toSorted(),
+    )
+  })
+
+  it('has the stories in the languages that they are written in, and when that was', async () => {
+    const pages = await read([story('smoke'), story('london', { body_en: null }), story('undated', { published_at: null })])
+    const found = pages.filter(({ url }) => url.includes('/blog/'))
+    expect(found.map(({ url, changed }) => [url, changed])).toEqual([
+      [`${HOME}/blog/smoke`, '2026-12-01T00:00:00Z'],
+      [`${HOME}/blog/smoke?lang=ko`, '2026-12-01T00:00:00Z'],
+      [`${HOME}/blog/london?lang=ko`, '2026-12-01T00:00:00Z'],
+      [`${HOME}/blog/undated`, undefined],
+      [`${HOME}/blog/undated?lang=ko`, undefined],
+    ])
+  })
+
+  it('says of each page what the page says of itself', async () => {
+    const pages = await read([story('smoke'), story('london', { body_en: null })])
+    for (const { url, others } of pages) {
+      const { pathname, search, searchParams } = new URL(url)
+      const place = resolve({ pathname, search, hash: '' })
+      if (place.kind !== 'screen') throw new Error(`${url} is ${place.kind}`)
+      const read = await fetchBlogPostBySlug(place.params.slug)
+      const plain = plainOf(place, {
+        lang: searchParams.get('lang') === 'ko' ? 'ko' : 'en',
+        path: pathname,
+        story: read.status === 'found' ? read.post : undefined,
+      })
+      expect([plain.listed, plain.url, plain.others]).toEqual([true, url, others])
+    }
+  })
+
+  it('is only read', async () => {
+    const answer = new Response(null, { status: 405 })
+    const request = new Request(`${HOME}/sitemap.xml`, { method: 'POST' })
+    expect(await onRequest({ request, next: async () => answer })).toBe(answer)
   })
 })

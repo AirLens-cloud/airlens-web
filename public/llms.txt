@@ -35,8 +35,8 @@ Languages: English, and Korean at the same address with `?lang=ko`.
 - City forecast: Copernicus CAMS, another model, through Open-Meteo. For some cities AirLens
   adds a range that was made to hold eight readings out of ten.
 - Ground stations: in South Korea only, those of AirKorea, through OpenAQ.
-- Yearly averages: SatPM V5.GL.07.02 of Washington University in St. Louis, estimated from
-  satellites, a model and ground stations. For South Korea, what the government measured.
+- Yearly averages: WashU SatPM V5.GL.07.02 of Washington University in St. Louis, estimated
+  from satellites, a model and ground stations. For South Korea, what the government measured.
 
 ## When you quote a number
 

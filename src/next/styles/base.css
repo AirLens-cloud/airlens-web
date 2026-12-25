@@ -1,6 +1,6 @@
 /* What every redesigned screen starts from: reset, type, focus and motion. */
 
-/* The piece of the font with the Latin letters, digits and signs. next.html has it loaded at once,
+/* The piece of the font with the Latin letters, digits and signs. index.html has it loaded at once,
    so it has a name of its own and waits for no list. All others come later, under the name of the
    font (lib/letters.ts). */
 @font-face {
