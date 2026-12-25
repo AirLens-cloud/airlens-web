@@ -6,7 +6,7 @@ import { evenLight } from './even'
 import { fakeGraphics } from './fakes'
 import { usePicture, type PictureName } from './pictures'
 import Sky from './Sky'
-import type { Cut, Moment } from './skyState'
+import type { Cut, Moment, Pane } from './skyState'
 
 vi.mock('./even', () => ({ evenLight: vi.fn(() => 'an even light') }))
 
@@ -31,9 +31,10 @@ interface StageProps {
   moment?: () => Moment | null
   cut?: Cut
   aside?: () => number
+  pane?: Pane
 }
 
-function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut, aside }: StageProps) {
+function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut, aside, pane }: StageProps) {
   const text = useRef<HTMLDivElement>(null)
   return (
     <>
@@ -44,6 +45,7 @@ function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut, aside }: 
         moment={moment}
         cut={cut}
         aside={aside}
+        pane={pane}
         text={text}
         label="A landscape"
       />
@@ -163,6 +165,14 @@ describe('Sky without graphics', () => {
     expect(veil().dataset.covered).toBe('true')
     fireEvent.load(still())
     expect(veil().dataset.covered).toBeUndefined()
+  })
+
+  it('stays covered behind a window, which nobody can wipe', () => {
+    const pane = { columns: 1, wiped: new Float32Array(1), step: vi.fn() }
+    render(<Stage pm25={10} pane={pane} />)
+    fireEvent.load(still())
+    expect(veil().dataset.covered).toBe('true')
+    expect(veil().style.opacity).toBe('1')
   })
 
   it('has nothing to pause', async () => {
@@ -521,6 +531,72 @@ describe('Sky with a cover that is only drawn aside', () => {
     await pass(0.1)
     expect(graphics.given.uCover).toBeCloseTo(0)
     expect(graphics.given.uAside).toBe(0)
+  })
+})
+
+describe('Sky behind a steamed window', () => {
+  const wiped = new Float32Array(12)
+  const step = vi.fn<Pane['step']>()
+  const pane = { columns: 4, wiped, step }
+
+  beforeEach(() => step.mockReset().mockReturnValue(false))
+
+  it('is seen where that is wiped, once there is something to see', async () => {
+    const graphics = fakeGraphics()
+    render(<Stage pm25={22} pane={pane} />)
+    await pass(0.2)
+    expect(graphics.given.uCover).toBeGreaterThan(0.3)
+    expect(step).not.toHaveBeenCalled()
+    await pass(5)
+    expect(graphics.given.uCover).toBeCloseTo(0)
+    expect(step.mock.calls.every(([dt]) => dt > 0 && dt <= 0.05)).toBe(true)
+    expect(graphics.given.uSteamed).toBe(1)
+    expect(graphics.loaded.uWiped).toBe(wiped)
+    // Four in a row, three rows.
+    const [, , , ...size] = graphics.texImage2D.mock.lastCall!
+    expect(size.slice(0, 2)).toEqual([4, 3])
+  })
+
+  it('has none anywhere else', async () => {
+    const { given, loaded } = fakeGraphics()
+    render(<Stage pm25={22} />)
+    await pass(1)
+    expect(given.uSteamed).toBe(0)
+    expect(loaded.uWiped).toBeUndefined()
+  })
+
+  it('draws at every frame while there is more to wipe', async () => {
+    const { drawArrays } = fakeGraphics()
+    render(<Stage pm25={22} pane={pane} />)
+    await pass(8)
+    drawArrays.mockClear()
+    await pass(1)
+    const drifting = drawArrays.mock.calls.length
+    step.mockReturnValue(true)
+    drawArrays.mockClear()
+    await pass(1)
+    expect(drawArrays.mock.calls.length).toBeGreaterThan(drifting * 1.5)
+  })
+
+  it('is wiped at once while paused, and then follows a hand', async () => {
+    useMotion.setState({ paused: true })
+    const { drawArrays } = fakeGraphics()
+    const { rerender } = render(<Stage pm25={22} pane={pane} />)
+    await pass(1)
+    expect(step).toHaveBeenCalledWith(Infinity)
+    drawArrays.mockClear()
+    await pass(1)
+    expect(drawArrays).not.toHaveBeenCalled()
+    fireEvent.pointerMove(document.body, { pointerType: 'touch' })
+    await pass(0.1)
+    expect(drawArrays).toHaveBeenCalledOnce()
+    // Without a window a paused sky has nothing to follow.
+    rerender(<Stage pm25={22} />)
+    await pass(1)
+    drawArrays.mockClear()
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse' })
+    await pass(0.1)
+    expect(drawArrays).not.toHaveBeenCalled()
   })
 })
 
