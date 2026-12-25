@@ -188,6 +188,34 @@ describe('handleRequest — /api/health', () => {
   });
 });
 
+describe('handleRequest — a path with no route', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('answers /api/proxy/google-aq exactly like any other unknown /api path', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const env = stubEnv({ RL_KV: mockKv() });
+    const ask = async (path: string, method: string, origin: string | null) => {
+      const headers: Record<string, string> = { 'CF-Connecting-IP': DEFAULT_IP };
+      if (origin) headers.Origin = origin;
+      const res = await handleRequest(new Request(`https://airlens.cloud${path}`, { method, headers }), env);
+      return { method, origin, status: res.status, headers: [...res.headers], body: await res.text() };
+    };
+
+    for (const method of ['GET', 'POST', 'OPTIONS']) {
+      for (const origin of [null, 'https://airlens.cloud', 'https://evil.example']) {
+        const unknown = await ask('/api/nope', method, origin);
+
+        expect(unknown).toMatchObject({ status: 404, body: '{"error":"not_found"}' });
+        expect(await ask('/api/proxy/google-aq?lat=37.5&lon=127', method, origin)).toEqual(unknown);
+      }
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('handleRequest — POST /api/observations', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

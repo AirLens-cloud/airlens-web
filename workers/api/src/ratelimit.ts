@@ -140,29 +140,23 @@ export async function checkAdminRateLimit(
   }
 }
 
-// Fixed (no env-var override) — same convention as checkAdminRateLimit. This
-// guards the `/api/proxy/*` read surface. 'weather'/'aq' (keyless Open-Meteo,
-// proxy.ts) are counted by Cloudflare's Rate Limiting binding, which costs no KV
-// read or write per request; their limit and period live in wrangler.toml
-// (`[[ratelimits]]`, PROXY_RATE_LIMIT) and they get separate keys so a burst
-// against one can't starve the other. The binding counts per Cloudflare
-// location and is approximate — a burst can overshoot.
-export type ProxyRateLimitSurface = 'weather' | 'aq' | 'google-aq';
+// Guards the `/api/proxy/*` read surface: 'weather' and 'aq' (keyless Open-Meteo,
+// proxy.ts). Cloudflare's Rate Limiting binding does the counting, which costs no
+// KV read or write per request; the limit and period live in wrangler.toml
+// (`[[ratelimits]]`, PROXY_RATE_LIMIT), and each route has its own key so a burst
+// against one can't starve the other. The binding counts per Cloudflare location
+// and is approximate: a brake on a runaway client, not an exact cap.
+export type ProxyRateLimitSurface = 'weather' | 'aq';
 
 // The binding reports no reset time, so a refused caller is told to wait the
 // whole window. Must equal `period` in wrangler.toml (a test pins it).
 const PROXY_PERIOD_SECONDS = 60;
 
-// 'google-aq' stays on a KV counter with a tighter budget — it spends a metered
-// Google API key per upstream call (unlike weather/aq's free passthrough).
-const GOOGLE_AQ_LIMIT_PER_MIN = 15;
-const GOOGLE_AQ_MINUTE_TTL_SECONDS = 120;
-
 // An unbound limiter is normal in unit tests, but on a deployed Worker it means
 // the weather/aq limit is silently off — so say so, once per isolate.
 let warnedUnbound = false;
 
-async function checkBoundRateLimit(env: Env, ip: string, surface: 'weather' | 'aq'): Promise<RateLimitResult> {
+async function checkBoundRateLimit(env: Env, ip: string, surface: ProxyRateLimitSurface): Promise<RateLimitResult> {
   const allow: RateLimitResult = { allowed: true, retryAfterSeconds: 0 };
 
   if (!env.PROXY_RATE_LIMIT) {
@@ -184,8 +178,8 @@ async function checkBoundRateLimit(env: Env, ip: string, surface: 'weather' | 'a
 }
 
 /**
- * Per-IP, per-surface rate limit for `/api/proxy/*`. Fails OPEN on a limiter or
- * KV outage, an unbound binding/namespace AND on a missing CF-Connecting-IP
+ * Per-IP, per-surface rate limit for `/api/proxy/*`. Fails OPEN on a limiter
+ * outage, an unbound binding AND on a missing CF-Connecting-IP
  * (unlike checkSubmissionRateLimit's hard reject) — this is a read-only
  * passthrough with no forgeable side effect, so a request that can't be
  * IP-keyed (local `wrangler dev`, a test harness) degrades to "let it through"
@@ -199,26 +193,5 @@ export async function checkProxyRateLimit(
   if (ip === 'unknown' || !ip) {
     return { allowed: true, retryAfterSeconds: 0 };
   }
-  if (surface !== 'google-aq') {
-    return checkBoundRateLimit(env, ip, surface);
-  }
-  if (!env.RL_KV) {
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
-
-  const now = new Date();
-  const minute = now.toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
-  const key = `rl:proxy:${surface}:${ip}:${minute}`;
-
-  try {
-    const raw = await env.RL_KV.get(key);
-    const count = raw ? parseInt(raw, 10) : 0;
-    if (count >= GOOGLE_AQ_LIMIT_PER_MIN) {
-      return { allowed: false, retryAfterSeconds: 60 - now.getUTCSeconds() };
-    }
-    await env.RL_KV.put(key, String(count + 1), { expirationTtl: GOOGLE_AQ_MINUTE_TTL_SECONDS });
-    return { allowed: true, retryAfterSeconds: 0 };
-  } catch {
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
+  return checkBoundRateLimit(env, ip, surface);
 }

@@ -233,20 +233,6 @@ describe('checkProxyRateLimit', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.join(' ')).not.toContain(IP);
   });
-
-  it('keeps google-aq on the KV counter with its own limit of 15, never the binding', async () => {
-    const limiter = limiterStub(false);
-    const env = stubEnv({ RL_KV: mockKv(), PROXY_RATE_LIMIT: limiter });
-    vi.useFakeTimers({ now: new Date('2026-01-01T00:00:10Z') });
-
-    const results = [];
-    for (let i = 0; i < 16; i += 1) results.push(await checkProxyRateLimit(env, IP, 'google-aq'));
-    vi.useRealTimers();
-
-    expect(results.map((r) => r.allowed)).toEqual([...Array(15).fill(true), false]);
-    expect(results[15]?.retryAfterSeconds).toBe(50);
-    expect(limiter.limit).not.toHaveBeenCalled();
-  });
 });
 
 // A binding that is dropped or renamed fails open without an error, and nothing

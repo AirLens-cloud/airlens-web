@@ -65,8 +65,8 @@ const UPSTREAM_TIMEOUT_MS = 8000;
 const MAX_FORECAST_HOURS = 168;
 const DEFAULT_FORECAST_HOURS = 24;
 
-/** Shared with googleAq.ts — same fail-loud JSON error shape across every `/api/proxy/*` route. */
-export function jsonError(status: number, body: Record<string, unknown>, extraHeaders?: HeadersInit): Response {
+/** Same fail-loud JSON error shape across every `/api/proxy/*` route. */
+function jsonError(status: number, body: Record<string, unknown>, extraHeaders?: HeadersInit): Response {
   return Response.json(body, { status, headers: extraHeaders });
 }
 
@@ -209,8 +209,8 @@ async function fetchUpstream(route: ProxyRoute, query: ParsedQuery): Promise<Res
   });
 }
 
-/** Shared with googleAq.ts — clone-and-set-headers helper (Response.headers is otherwise immutable once constructed). */
-export function withHeaders(response: Response, extra: Record<string, string>): Response {
+/** Clone-and-set-headers helper (Response.headers is otherwise immutable once constructed). */
+function withHeaders(response: Response, extra: Record<string, string>): Response {
   const headers = new Headers(response.headers);
   for (const [k, v] of Object.entries(extra)) {
     headers.set(k, v);
