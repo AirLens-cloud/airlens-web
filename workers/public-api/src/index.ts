@@ -141,7 +141,7 @@ export default {
         if (Array.isArray(msg)) {
           // One HTTP request = one rate-limit token, so an unbounded batch
           // would both evade the per-IP limiter and fan out expensive
-          // snapshot fetches/scans. Cap the batch length.
+          // snapshot scans. Cap the batch length.
           if (msg.length > MAX_MCP_BATCH) {
             return json(
               { jsonrpc: '2.0', id: null, error: { code: -32600, message: `batch too large (max ${MAX_MCP_BATCH})` } },

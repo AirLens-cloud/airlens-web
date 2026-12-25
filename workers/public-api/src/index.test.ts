@@ -410,12 +410,14 @@ describe('slow or broken data host', () => {
     return res as Response;
   }
 
-  describe.each(Object.entries(hosts))('a host that %s', (_label, host) => {
+  describe.each(Object.entries(hosts))('a host that %s', (label, host) => {
     it('gives 502 on /v1', async () => {
       vi.stubGlobal('fetch', host);
       const res = await within8s(get('/v1/grid/latest?variable=pm25'));
       expect(res.status).toBe(502);
-      expect((await readBody(res)).message).toMatch(/^snapshot origin (unreachable|stopped answering)$/);
+      expect((await readBody(res)).message).toBe(
+        label === 'never answers' ? 'snapshot origin unreachable' : 'snapshot origin stopped answering',
+      );
     });
 
     it('gives an in-band tool error on /mcp', async () => {
