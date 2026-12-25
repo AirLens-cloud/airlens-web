@@ -22,6 +22,8 @@ export interface Env {
   airlens_db: D1Database;
   /** Rate-limit counter store (same 3-layer pattern as public-api). */
   RL_KV?: KVNamespace;
+  /** Rate Limiting binding for the weather/aq proxy (wrangler.toml `[[ratelimits]]`); unbound fails open. */
+  PROXY_RATE_LIMIT?: RateLimit;
   /** Cloudflare Turnstile secret key — `wrangler secret put TURNSTILE_SECRET_KEY`. */
   TURNSTILE_SECRET_KEY: string;
   /** HMAC key for the daily-rotating submitter hash — `wrangler secret put SUBMITTER_HASH_SECRET`. */

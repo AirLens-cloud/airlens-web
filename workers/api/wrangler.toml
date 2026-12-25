@@ -92,3 +92,16 @@ OBS_RATE_PER_DAY = "20"
 # email allowlist, (3) re-run the deploy workflow — no code change.
 # (A one-off `wrangler deploy --var ACCESS_TEAM_DOMAIN:... --var ACCESS_AUD:...
 # --var ACCESS_ALLOWED_EMAILS:...` works the same way for a manual/local deploy.)
+
+# ── Rate Limiting: the weather / air-quality proxy ───────────────────────────
+#
+# Guards GET /api/proxy/open-meteo-weather and -aq, per client IP and per route
+# (src/ratelimit.ts). `namespace_id` must be unique in the Cloudflare account:
+# "1001" belongs to the assistant Worker and "2001" to public-api. Losing or
+# renaming this binding switches the limit off without an error, so after a
+# deploy confirm that a burst from one IP gets a 429. Keep this table last: in
+# TOML a top-level key added below it is silently swallowed into it.
+[[ratelimits]]
+name = "PROXY_RATE_LIMIT"
+namespace_id = "3001"
+simple = { limit = 30, period = 60 }
