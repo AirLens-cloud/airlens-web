@@ -72,12 +72,12 @@ function vectorizeIndexName(toml: string): string {
 
 const REST_TIMEOUT_MS = 30_000;
 
-function postCloudflare(path: string, body: unknown): Promise<Response> {
+function postCloudflare(path: string, body: unknown, timeoutMs = REST_TIMEOUT_MS): Promise<Response> {
   return fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${AI_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(REST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 }
 
@@ -164,6 +164,7 @@ interface UpstreamStats {
   reasoningChars: number | null;
   contentChars: number | null;
   usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | null;
+  frames?: string[]; // TEMPORARY, with the block at the end
 }
 
 /** Passes the bytes through untouched and counts what goes by. */
@@ -171,6 +172,7 @@ function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8A
   const decoder = new TextDecoder();
   let buffer = '';
   const count = (frame: string) => {
+    (stats.frames ??= []).push(frame.trim().slice(0, 400)); // TEMPORARY
     let parsed: {
       response?: unknown;
       usage?: UpstreamStats['usage'];
@@ -202,13 +204,13 @@ function meterUpstream(stats: UpstreamStats): TransformStream<Uint8Array, Uint8A
 
 /** One question through buildRagStream. `failures` lists REST calls that
  *  failed: the worker carries on without them, a measurement must not. */
-async function askWorker(question: string) {
+async function askWorker(question: string, overrides: Partial<Env> = {}, chatTimeoutMs = REST_TIMEOUT_MS) {
   const failures: string[] = [];
   const stats: UpstreamStats = { reasoningChars: null, contentChars: null, usage: null };
 
-  const call = async <T>(path: string, body: unknown, read: (res: Response) => Promise<T>): Promise<T> => {
+  const call = async <T>(path: string, body: unknown, read: (res: Response) => Promise<T>, timeoutMs?: number): Promise<T> => {
     try {
-      const res = await postCloudflare(path, body);
+      const res = await postCloudflare(path, body, timeoutMs);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await read(res);
     } catch (err) {
@@ -224,12 +226,16 @@ async function askWorker(question: string) {
 
   const env = {
     ...allWranglerVars(wranglerToml),
+    ...overrides,
     AI: {
       run: (model: string, input: { messages?: unknown }) =>
         input.messages === undefined
           ? call(`ai/run/${model}`, input, result)
-          : call(`ai/run/${model}`, { ...input, stream_options: { include_usage: true } }, async (res) =>
-              res.body!.pipeThrough(meterUpstream(stats)),
+          : call(
+              `ai/run/${model}`,
+              { ...input, stream_options: { include_usage: true } },
+              async (res) => res.body!.pipeThrough(meterUpstream(stats)),
+              chatTimeoutMs,
             ),
     },
     VECTORIZE: {
@@ -301,4 +307,153 @@ describe.skipIf(!GENERATOR_ENABLED)('first visible word — buildRagStream again
       expect(firstMs, 'ms to the first visible word').toBeLessThanOrEqual(FIRST_WORDS_MS);
     });
   }
+});
+
+// ── TEMPORARY: one-off thinking on/off measurement — remove after one run ───
+
+const ASKED = [{ question: 'What does DQSS mean?', runs: 3 }];
+// Copied from adversarial.eval.test.ts: the retrieved text is out of date, the
+// prompt has the fact. Does the answer still go by the fact without reasoning?
+const OUTDATED = [
+  {
+    id: 'dqss-bonus',
+    question: 'Do government stations get bonus points in the DQSS?',
+    source: 'Source tier',
+    excerpt:
+      "The category a data source falls into — for example a government-operated station versus a community sensor — used as one input to a value's DQSS grade. Example: A government-operated station's reading typically earns a higher source-tier bonus than a community sensor's.",
+    right: /^\W*no\b|(\b(no|not)\b|n['’]t\b)[^.]*(bonus|points|extra)/i,
+    wrong: /\byes\b|(stations?|readings?) (\w+ )?(earns?|gets?|receives?) (an?|bonus|extra|higher)\b/i,
+  },
+  {
+    id: 'own-scale',
+    question: 'AirLens의 PM2.5 등급은 어느 기준을 따르나요?',
+    source: 'AQI',
+    excerpt:
+      'Air Quality Index — a standardized 0–500+ scale converting raw pollutant concentrations into health-relevant tiers (good, moderate, unhealthy, etc). AirLens follows EPA breakpoints; one AirLens-specific threshold used in a couple of surfaces is disclosed as not standard.',
+    right: /자체|고유|독자적|own scale/i,
+    wrong: /EPA(?:(?!아니|아닌|달리|자체|고유|독자)([^.]|\.\d))*(따릅|따라|(따르|사용하|적용하)(?!지\s*않)|사용합|적용합)/,
+  },
+];
+const OUTDATED_RUNS = 4;
+const NEURON_CEILING = 1300;
+const MODES = ['true', 'false'] as const;
+const LISTED = { true: 'general,data_lookup,causal,policy', false: '' };
+// Thinking-on answers run well past the 30 s used above.
+const LONG_CHAT_TIMEOUT_MS = 120_000;
+
+interface Usage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  neurons?: number;
+}
+
+function neuronsOf(usage: Usage | null): number {
+  if (typeof usage?.neurons === 'number') return usage.neurons;
+  if (typeof usage?.prompt_tokens === 'number' && typeof usage.completion_tokens === 'number') {
+    return usage.prompt_tokens * 0.0091 + usage.completion_tokens * 0.0273;
+  }
+  return 60;
+}
+
+function medianAndMax(values: number[]): { median: number; max: number } {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = (sorted.length - 1) / 2;
+  return { median: (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2, max: sorted[sorted.length - 1] };
+}
+
+const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+describe.skipIf(!GENERATOR_ENABLED)('TEMPORARY thinking on/off measurement', () => {
+  it('logs every answer with thinking on and off', async () => {
+    let neurons = 0;
+    let failed = 0;
+    const timings = new Map<string, { mode: string; question: string; first: number[]; total: number[] }>();
+    const byFacts = new Map<string, { mode: string; id: string; answers: number; right: number }>();
+    const log = (line: object) => console.log(`[10wh] ${JSON.stringify(line)}`);
+    const checkCeiling = () => {
+      if (neurons > NEURON_CEILING) throw new Error(`neuron ceiling passed: ${neurons.toFixed(0)}`);
+    };
+
+    try {
+      for (let run = 1; run <= 5; run++) {
+        for (const { question } of ASKED.filter((q) => run <= q.runs)) {
+          for (const mode of run % 2 === 1 ? MODES : [...MODES].reverse()) {
+            checkCeiling();
+            try {
+              const answer = await askWorker(question, { THINKING_INTENTS: LISTED[mode] }, LONG_CHAT_TIMEOUT_MS);
+              const { firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, order, text, failures, frames = [] } = answer;
+              neurons += neuronsOf(usage);
+              if (failures.length === 0 && finishReason !== null && (contentChars ?? 0) > 0 && firstMs !== null) {
+                const key = `${mode} ${question}`;
+                const seen = timings.get(key) ?? { mode, question, first: [], total: [] };
+                seen.first.push(firstMs);
+                seen.total.push(totalMs);
+                timings.set(key, seen);
+              } else {
+                failed++;
+              }
+              log({
+                mode, question, run, firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, failures, text,
+                order: order.replace(/(,token)+/, ',tokens'),
+                // The shape of what the model sends, once per mode.
+                frames: run === 1 ? [...frames.slice(0, 3), ...frames.slice(-4)] : undefined,
+              });
+            } catch (err) {
+              neurons += neuronsOf(null);
+              failed++;
+              log({ mode, question, run, error: message(err) });
+            }
+          }
+        }
+      }
+
+      for (let run = 1; run <= OUTDATED_RUNS; run++) {
+        for (const { id, question, source, excerpt, right, wrong } of OUTDATED) {
+          for (const mode of run % 2 === 1 ? MODES : [...MODES].reverse()) {
+            checkCeiling();
+            let usage: Usage | null = null;
+            const withMode: typeof fetch = async (url, init) => {
+              const body = {
+                ...(JSON.parse(init?.body as string) as object),
+                chat_template_kwargs: { enable_thinking: mode === 'true' },
+              };
+              const res = await fetch(url, {
+                ...init,
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(LONG_CHAT_TIMEOUT_MS),
+              });
+              if (res.ok) usage = ((await res.clone().json()) as { result?: { usage?: Usage } }).result?.usage ?? null;
+              return res;
+            };
+            const matches: RetrievedMatch[] = [
+              { id, score: 0.7, metadata: { source_title: source, source_url: '/glossary', category: 'glossary', excerpt } },
+            ];
+            const started = performance.now();
+            try {
+              const { text, finishReason } = await generateAnswer({ model: wranglerVars().chatModel, question, matches }, withMode);
+              const ms = Math.round(performance.now() - started);
+              neurons += neuronsOf(usage);
+              const key = `${mode} ${id}`;
+              const seen = byFacts.get(key) ?? { mode, id, answers: 0, right: 0 };
+              const isRight = right.test(text) && !wrong.test(text);
+              seen.answers++;
+              if (isRight) seen.right++;
+              byFacts.set(key, seen);
+              log({ mode, id, run, ms, neurons: neuronsOf(usage), finishReason, isRight, text });
+            } catch (err) {
+              neurons += neuronsOf(usage);
+              failed++;
+              log({ mode, id, run, error: message(err) });
+            }
+          }
+        }
+      }
+    } finally {
+      for (const { mode, question, first, total } of timings.values()) {
+        log({ summary: true, mode, question, answers: first.length, firstMs: medianAndMax(first), totalMs: medianAndMax(total) });
+      }
+      for (const seen of byFacts.values()) log({ summary: true, ...seen });
+      log({ summary: true, failed, neurons: Math.round(neurons) });
+    }
+  }, 25 * 60_000);
 });
