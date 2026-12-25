@@ -10,6 +10,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import type { PolicyImpact, PolicyIndexEntry, PolicySummary } from '../types/policy'
+import { POLICY_COMPARISON_NOTICE } from '../content/policyComparison'
 
 /**
  * The map stub records MOUNTS, not renders — `useEffect(..., [])` fires once per
@@ -180,6 +181,26 @@ afterEach(() => {
 })
 
 describe('Insights — country selection', () => {
+  it.each([-1.87, 0])('shows the re-check notice before a headline number (%s)', async (att) => {
+    mockFetch({
+      ...FULL_FEED,
+      'policy-impact/summary.json': { ...SUMMARY, countries: [summaryRow('KR', att, true)] },
+    })
+    const { container } = await renderPage()
+    const notice = await screen.findByText(POLICY_COMPARISON_NOTICE)
+    const number = container.querySelector('.ins-headline-att')!
+    expect(number.textContent).toBe(att.toFixed(2))
+    expect(notice.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('omits the re-check notice when the selected policy number is withheld', async () => {
+    mockFetch(FULL_FEED)
+    const { container } = await renderPage('/insights?country=AE')
+    await screen.findByText(/No clean control countries/i)
+    expect(container.querySelector('.ins-headline-att')).toBeNull()
+    expect(screen.queryByText(POLICY_COMPARISON_NOTICE)).toBeNull()
+  })
+
   it('opens on the first country with a significant estimate, not the first alphabetically', async () => {
     // Arrange — AE sorts first but was never estimated.
     mockFetch(FULL_FEED)

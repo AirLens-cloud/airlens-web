@@ -7,6 +7,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react'
 import CountryProfile from './CountryProfile'
 import { resetCountryPanelCache } from '../api/countrySeries'
 import { resetPolicyIndexCache } from '../api/policy'
+import { POLICY_COMPARISON_NOTICE } from '../content/policyComparison'
 import { clearResourceCache } from '../lib/resourceCache'
 
 // Taiwan is in the policy list below but not here — the one country the
@@ -49,7 +50,7 @@ const FORECAST_BODY = {
   cities: [{ name: 'Seoul', lat: 37.5, lon: 127.0, country_code: 'KR', hourly: [] }],
 }
 
-function installFetch(opts: { panelStatus?: number; indexStatus?: number } = {}) {
+function installFetch(opts: { panelStatus?: number; indexStatus?: number; att?: number } = {}) {
   const spy = vi.fn(async (url: string) => {
     if (url.includes('panel_acag.json')) {
       if (opts.panelStatus) return { ok: false, status: opts.panelStatus } as Response
@@ -59,7 +60,10 @@ function installFetch(opts: { panelStatus?: number; indexStatus?: number } = {})
       if (opts.indexStatus) return { ok: false, status: opts.indexStatus } as Response
       return { ok: true, status: 200, json: async () => POLICY_INDEX } as unknown as Response
     }
-    if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('KR') } as unknown as Response
+    if (url.includes('policy-impact/KR.json')) return { ok: true, status: 200, json: async () => ({
+      ...gatedPolicyBody('KR'),
+      ...(opts.att !== undefined ? { att: opts.att, ci_95: [opts.att - 1, opts.att + 1], status: 'ok' } : {}),
+    }) } as unknown as Response
     if (url.includes('policy-impact/MN.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('MN') } as unknown as Response
     if (url.includes('policy-impact/TW.json')) return { ok: true, status: 200, json: async () => gatedPolicyBody('TW') } as unknown as Response
     if (url.includes('aq-data/forecast.json')) return { ok: true, status: 200, json: async () => FORECAST_BODY } as unknown as Response
@@ -82,6 +86,23 @@ afterEach(() => {
 })
 
 describe('CountryProfile', () => {
+  it.each([-3.05, 0])('shows the re-check notice before a policy number (%s)', async (att) => {
+    installFetch({ att })
+    const { container } = render(<CountryProfile code="KR" />)
+    const notice = await screen.findByText(POLICY_COMPARISON_NOTICE)
+    const number = container.querySelector('.cat-policy-evidence .cat-value')!
+    expect(number.textContent).toContain(`ATT ${att.toFixed(1)} µg/m³`)
+    expect(notice.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('omits the re-check notice when the policy number is withheld', async () => {
+    installFetch()
+    const { container } = render(<CountryProfile code="KR" />)
+    await screen.findByText(/No clean control countries/i)
+    expect(container.querySelector('.cat-policy-evidence .cat-value')).toBeNull()
+    expect(screen.queryByText(POLICY_COMPARISON_NOTICE)).toBeNull()
+  })
+
   it('renders the country named by the code prop, not a hardcoded default', async () => {
     // Arrange
     installFetch()
