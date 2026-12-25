@@ -12,6 +12,9 @@ export interface View {
   moment?: () => Moment | null
   /** Slices side by side, instead of one air and one light for the whole view. */
   cut?: Cut
+  /** The cover is drawn aside, and stays from here on (CSS pixels into the sky). Without this it
+      goes. Asked before every frame. */
+  aside?: () => number
 }
 
 /** A view cut into slices, from left to right: hours, years, countries. */
