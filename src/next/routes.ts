@@ -16,6 +16,7 @@ export type Screen =
   | 'country'
   | 'stories'
   | 'story'
+  | 'article'
   | 'trust'
   | 'methods'
   | 'about'
@@ -29,6 +30,7 @@ export const SCREEN_NAMES: Record<Screen, [en: string, ko: string]> = {
   country: ['Country', '나라'],
   stories: ['Stories', '글'],
   story: ['Story', '글'],
+  article: ['Article', '기사'],
   trust: ['Trust', '신뢰'],
   methods: ['Methods', '방법'],
   about: ['Who we are', '소개'],
@@ -66,7 +68,7 @@ const SCREENS: Route<Place>[] = [
   screenAt('/blog', 'stories'),
   screenAt('/dispatch', 'stories', 'elsewhere'),
   screenAt('/blog/:slug', 'story'),
-  screenAt('/news/:slug', 'story'),
+  screenAt('/news/:slug', 'article'),
   screenAt('/trust', 'trust'),
   screenAt('/methodology', 'methods'),
   screenAt('/glossary', 'methods', 'terms'),

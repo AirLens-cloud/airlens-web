@@ -1,7 +1,6 @@
 import { ADVICE_RADIUS_KM } from '../../lib/reading/readingCopy'
-import { MODEL_NAMES, writeAge, type Estimate, type Model, type Silence } from './air'
+import { MODEL_NAMES, otherCity, writeAge, type Estimate, type Model, type Silence } from './air'
 import { useLang, useT, type Both } from './lang'
-import { cityName } from './place'
 
 export const WHY_SILENT: Record<Silence, Both> = {
   loading: ['Loading…', '불러오는 중…'],
@@ -25,8 +24,8 @@ export function useSource(model: Model, said: Estimate | Silence, city: Both | n
   if (!said.city) return [name, age ?? unknown]
   // A forecast is for now: the age is that of our copy. It does not tell when its run began.
   const got = age ? t(`fetched ${age}`, `${age}에 받음`) : unknown
-  if (said.city === city?.[0]) return [name, got]
-  const [en, ko] = cityName(said.city)
-  const km = Math.round(said.km ?? 0)
+  const other = otherCity(said, city)
+  if (!other) return [name, got]
+  const { name: [en, ko], km } = other
   return [t(`Forecast for ${en}`, `${ko} 예보`), t(`${km} km away, ${got}`, `${km}km 거리, ${got}`)]
 }

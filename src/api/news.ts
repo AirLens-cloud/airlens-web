@@ -12,13 +12,11 @@
  * value's quality, and it is not the same 3-value set as anything else in
  * this repo — see `types/news.ts`.
  */
-import { HF_LIVE_BASE } from '../lib/config/dataSources'
+import { NEWS_FEED_URL } from '../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
 import { htmlToPlainText } from '../lib/content/htmlToText'
 import type { ArticleLookupResult, DispatchFeedResult, EditorialTrust, NewsArticle } from '../types/news'
-
-const NEWS_FEED_URL = `${HF_LIVE_BASE}/news-data/articles.json`
 
 interface RawNewsRow {
   slug?: unknown

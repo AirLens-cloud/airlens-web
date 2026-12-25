@@ -64,6 +64,23 @@ export function fullName(location: ResolvedLocation): Both | null {
   return city && code ? withCountry(city, code) : city
 }
 
+/** Whose place it is: a default or a guess is never passed off as the reader's. */
+export function whereIs(location: ResolvedLocation): Both {
+  if (location.source === 'default') {
+    return [
+      'Showing Seoul by default, not your location.',
+      '기본으로 서울을 보여 줍니다. 내 위치가 아닙니다.',
+    ]
+  }
+  if (location.source === 'approx') {
+    return ['Placed roughly, from your connection.', '접속한 곳으로 어림한 위치입니다.']
+  }
+  const name = fullName(location)
+  return name
+    ? [`Showing ${name[0]}.`, `지금 보는 곳은 ${name[1]}입니다.`]
+    : ['Showing your location.', '지금 보는 곳은 내 위치입니다.']
+}
+
 /** The time zone there. Without one, it is where the reader is: their own clock will do. */
 export function zoneAt(location: ResolvedLocation): string | undefined {
   const code = countryAt(location)

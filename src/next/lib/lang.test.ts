@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startLang, useLang } from './lang'
+import { langOf, startLang, useLang } from './lang'
 
 const open = (address: string) => window.history.replaceState(null, '', address)
 const current = () => window.location.pathname + window.location.search + window.location.hash
@@ -20,6 +20,10 @@ beforeEach(() => {
 })
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('tells the language of a text by its letters', () => {
+  expect(['Mongabay: smoke', '몽가베이(Mongabay)의 기록', ''].map(langOf)).toEqual(['en', 'ko', 'en'])
+})
 
 describe('language', () => {
   it('is English until someone chooses', () => {

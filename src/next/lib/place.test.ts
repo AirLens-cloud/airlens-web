@@ -9,6 +9,7 @@ import {
   fullCountryName,
   fullName,
   spotName,
+  whereIs,
   zoneAt,
 } from './place'
 
@@ -74,6 +75,14 @@ it('knows the country of a city that was picked, and of no other place', () => {
   expect(countryAt(at('Busan, KR'))).toBe('KR')
   expect(countryAt(at('Seoul', 'approx'))).toBeUndefined()
   expect(countryAt(at('My location', 'geolocation'))).toBeUndefined()
+})
+
+it('passes no default and no guess off as the place of the reader', () => {
+  const said = (label: string, source: LocationSource) => whereIs(at(label, source))[0]
+  expect(said('Seoul, KR', 'default')).toBe('Showing Seoul by default, not your location.')
+  expect(said('Busan, KR', 'approx')).toBe('Placed roughly, from your connection.')
+  expect(said('Busan, KR', 'search')).toBe('Showing Busan, South Korea.')
+  expect(said('', 'geolocation')).toBe('Showing your location.')
 })
 
 it('writes a spot no closer than a cell of the model', () => {

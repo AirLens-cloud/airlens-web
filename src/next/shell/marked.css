@@ -1,0 +1,30 @@
+/* What was written with marks (Marked.tsx). */
+.nx-marked > * + * {
+  margin-top: var(--between, 16px);
+}
+
+.nx-marked :is(ul, ol) {
+  padding-left: 24px;
+}
+
+.nx-marked ul {
+  list-style: disc;
+}
+
+.nx-marked :is(li + li, li > ul, li > ol) {
+  margin-top: 8px;
+}
+
+.nx-marked b {
+  font-weight: 640;
+}
+
+/* As high in a list as in a paragraph. */
+.nx-marked a {
+  padding-block: 4px;
+}
+
+.nx-marked small {
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+}

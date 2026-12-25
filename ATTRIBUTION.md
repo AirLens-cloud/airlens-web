@@ -71,6 +71,7 @@ one says so next to it (DESIGN.md §9-1).
 | `src/next/stories/pictures/smoke.webp`, and the film it is the first frame of (`smoke-*.mp4` on `media.airlens.cloud`) | As the scenes above | As the scenes |
 | `src/next/stories/pictures/smoke-flow.webp` | Where in the smoke scene there is smoke, by how even its first frame is there | As the scenes |
 | `src/next/home/pictures/desk.webp` | A room made with the tools of the scenes, with the hills outside its window | Apache-2.0; Real-ESRGAN BSD-3-Clause |
+| `src/next/story/pictures/{room,curtain}.webp` | The same room, taken apart: the curtain is a picture of its own, the panes are cut out, and the wall goes on to the right | As the room |
 
 **Footage**
 

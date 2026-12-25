@@ -4,13 +4,11 @@ import { useT, type Both } from '../lib/lang'
 import { useStories } from '../lib/stories'
 import { href } from '../routes'
 import Elsewhere from './Elsewhere'
+import { SMOKY } from './places'
 import Smoke from './Smoke'
 import Tales from './Tales'
 import '../scene/stage.css'
 import './stories.css'
-
-/** The story that the smoke is about. */
-const SMOKY = 'wildfire-smoke-and-heat-are-testing-the-limits-of-air-quality-progress'
 
 const TOPIC_NAMES: Record<BlogTopic, Both> = {
   pm25: ['PM2.5', '초미세먼지'],

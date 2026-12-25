@@ -21,6 +21,12 @@ vi.mock('./methods/Methods', () => ({ default: () => <h1>Step by step</h1> }))
 vi.mock('./countries/Country', () => ({
   default: ({ params }: ScreenProps) => <h1>One of them: {params.code}</h1>,
 }))
+vi.mock('./story/Story', () => ({
+  default: ({ params }: ScreenProps) => <h1>Our story: {params.slug}</h1>,
+}))
+vi.mock('./story/Article', () => ({
+  default: ({ params }: ScreenProps) => <h1>Their article: {params.slug}</h1>,
+}))
 
 const open = (name: Screen, params = {}) =>
   render(<App place={{ kind: 'screen', screen: name, params }} />)
@@ -34,6 +40,8 @@ beforeAll(async () => {
     import('./countries/Country'),
     import('./trust/Trust'),
     import('./methods/Methods'),
+    import('./story/Story'),
+    import('./story/Article'),
   ])
 })
 
@@ -80,9 +88,13 @@ describe('App', () => {
     expect(document.title).toBe('before')
   })
 
-  it('brings the country of the address, and leaves the tab to it', async () => {
-    open('country', { code: 'KR' })
-    expect(await screen.findByRole('heading', { name: 'One of them: KR' })).toBeDefined()
+  it.each([
+    ['country', { code: 'KR' }, 'One of them: KR'],
+    ['story', { slug: 'smoke' }, 'Our story: smoke'],
+    ['article', { slug: 'smoke' }, 'Their article: smoke'],
+  ] as const)('brings the %s of the address, and leaves the tab to it', async (name, params, title) => {
+    open(name, params)
+    expect(await screen.findByRole('heading', { name: title })).toBeDefined()
     expect(document.title).toBe('before')
   })
 

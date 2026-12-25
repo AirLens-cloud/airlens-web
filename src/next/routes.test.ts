@@ -39,7 +39,7 @@ describe('resolve', () => {
 
   it('reads the country and the story out of the address', () => {
     expect(at('/country/KR')).toEqual({ kind: 'screen', screen: 'country', params: { code: 'KR' } })
-    expect(at('/news/abc')).toEqual({ kind: 'screen', screen: 'story', params: { slug: 'abc' } })
+    expect(at('/news/abc')).toEqual({ kind: 'screen', screen: 'article', params: { slug: 'abc' } })
     expect(at('/trust/')).toMatchObject({ kind: 'screen', screen: 'trust' })
   })
 
