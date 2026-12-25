@@ -35,7 +35,7 @@ describe('SdidChart — with a treatment year', () => {
     // Assert — two different fills with two different legend entries.
     expect(container.querySelectorAll('.ins-sdid-fitband')).toHaveLength(1)
     expect(screen.getByText('Model fit window')).toBeTruthy()
-    expect(screen.getByText('Estimated effect')).toBeTruthy()
+    expect(screen.getByText('Difference vs comparison countries')).toBeTruthy()
   })
 
   it('says the pre-treatment gap carries no causal meaning', () => {

@@ -75,7 +75,7 @@ function policyEffectHeadline(impact: CountryImpact): string {
   const ciText = ci && finite(ci[0]) !== null && finite(ci[1]) !== null
     ? ` (95% CI ${finite(ci[0])} to ${finite(ci[1])} µg/m³)`
     : ''
-  return `SDID-estimated annual PM2.5 change after clean-air policy: ${att} µg/m³${ciText}`
+  return `SDID annual PM2.5 difference vs comparison countries before/after policy: ${att} µg/m³${ciText}; not a policy effect`
 }
 
 /** First→last observed PM2.5 from the synthetic-control series (real data, no fabrication). */
@@ -130,7 +130,7 @@ function airlensDataSection(cc: string, impact: CountryImpact | null): string {
   if (trend) lines.push(`<p>${escapeHtml(trend)}</p>`)
   const body = lines.length
     ? `<p><strong>AirLens data — ${safeCc}</strong></p>${lines.join('')}` +
-      `<p><small>PM2.5 is the satellite-based yearly panel AirLens uses for policy estimates, not a station reading. Effects are SDID estimates, shown with a 95% CI and withheld when controls are insufficient.</small></p>`
+      `<p><small>PM2.5 is a satellite-based yearly estimate, not a station reading. SDID compares PM2.5 before and after policy with other countries, with a 95% CI. Do not read these differences as policy effects.</small></p>`
     : `<p><strong>AirLens analysis — ${safeCc}</strong></p>`
   return (
     `<section aria-label="AirLens analysis">${body}` +
@@ -275,7 +275,7 @@ export interface CountryImpact {
 function policyEffectText(impact: CountryImpact | null): string {
   if (!isReliableEffect(impact)) {
     const why = impact?.data_quality?.disclaimer ?? 'insufficient control countries for a reliable counterfactual'
-    return `Policy effect estimate is not yet conclusive (${why}).`
+    return `PM2.5 comparison is not yet conclusive (${why}); do not read it as a policy effect.`
   }
   const p = finite(impact!.p_value) !== null ? `, p=${finite(impact!.p_value)}` : ''
   return `${policyEffectHeadline(impact!)}${p}.`
@@ -335,7 +335,7 @@ function countryCitationHtml(name: string, canonicalUrl: string, impact: Country
   const year = gen.slice(0, 4) || ''
   const retrieved = gen.slice(0, 10)
   const cite =
-    `AirLens${year ? ` (${year})` : ''}. ${name} clean-air policy impact (SDID).` +
+    `AirLens${year ? ` (${year})` : ''}. ${name} PM2.5 comparison before/after policy (SDID).` +
     `${retrieved ? ` Generated ${retrieved}.` : ''} ${canonicalUrl}`
   return `<section aria-label="Citation"><p><strong>Citation</strong></p><p><small>${escapeHtml(cite)}</small></p></section>`
 }
@@ -353,13 +353,13 @@ function countryBodyHtml(reg: CountryRegistry, impact: CountryImpact | null, nam
   return (
     `<main class="ssr-seo"><article>` +
     `<h1>${escapeHtml(name)} — Air Quality &amp; Clean-Air Policy</h1>` +
-    `<section aria-label="Policy impact"><p><strong>Policy impact (SDID)</strong></p>` +
+    `<section aria-label="Policy comparison"><p><strong>PM2.5 comparison before/after policy (SDID)</strong></p>` +
     `<p>${escapeHtml(policyEffectText(impact))}</p>` +
-    `<p><small>Estimates are Glass-box: shown with uncertainty (95% CI) and withheld when controls are insufficient.</small></p></section>` +
+    `<p><small>Differences vs comparison countries include a 95% CI. The countries were not similar enough; do not read or quote the numbers as policy effects.</small></p></section>` +
     (list ? `<section aria-label="Tracked policies"><p><strong>${policies.length} tracked policies</strong></p><ul>${list}</ul></section>` : '') +
     countryMethodologyHtml(impact) +
     countryCitationHtml(name, canonicalUrl, impact) +
-    `<p><a href="/insights?country=${escapeHtml(reg.countryCode)}">Full policy impact analysis →</a></p>` +
+    `<p><a href="/insights?country=${escapeHtml(reg.countryCode)}">Full PM2.5 policy comparison →</a></p>` +
     `<p><a href="/dispatch">Environment and air news →</a></p>` +
     `</article></main>`
   )
@@ -372,7 +372,7 @@ export function countryPageSeo(reg: CountryRegistry, impact: CountryImpact | nul
   const count = reg.totalPolicies ?? countryPolicies(reg).length
   const title = clamp(`${name} Air Quality & Clean-Air Policy — ${SITE}`, 70)
   const description = clamp(
-    `PM2.5 trends and clean-air policy impact for ${name}: ${count} policies tracked, SDID causal analysis with Glass-box uncertainty.`,
+    `PM2.5 before/after policy in ${name} vs comparison countries: ${count} policies tracked, SDID with uncertainty. Do not read as policy effects.`,
     200,
   )
   const jsonLd = [
@@ -635,15 +635,15 @@ export function todayPageSeo(): PageSeo {
 const INSIGHTS_FAQS: Array<{ q: string; a: string }> = [
   {
     q: 'What does the Insights page show?',
-    a: 'Causal estimates of how air-quality policies changed PM2.5, country by country. Each analyzed policy gets an SDID (synthetic difference-in-differences) comparison of the country’s yearly PM2.5 against a synthetic counterfactual built from peer countries.',
+    a: 'Comparisons of yearly PM2.5 before and after policy with other countries, using SDID (synthetic difference-in-differences). Do not read or quote these numbers as policy effects: the comparison countries were not similar enough, and European neighbours also saw declines.',
   },
   {
     q: 'What is ATT and how should I read it?',
-    a: 'ATT is the Average Treatment effect on the Treated — the estimated change in PM2.5 (µg/m³) attributable to the policy, relative to the synthetic control. Always read it with its 95% confidence interval: if the interval crosses zero, AirLens flags the effect as not established rather than claiming one.',
+    a: 'ATT here is the PM2.5 difference (µg/m³) before/after policy relative to comparison countries, with a 95% confidence interval. It must not be read as a policy effect, even when the interval excludes zero. The countries were not similar enough for that interpretation.',
   },
   {
     q: 'What is the synthetic control (counterfactual)?',
-    a: 'A weighted blend of countries that did not adopt the policy, chosen so its pre-policy PM2.5 trend matches the treated country. The gap after the treatment year is the estimated effect. Countries without a credible counterfactual show "—" instead of a number.',
+    a: 'A weighted blend of countries that did not adopt the policy, intended to match the country’s earlier PM2.5 trend. The match was not close enough. The later gap is a difference vs comparison countries, not a policy effect. Some countries have no published number.',
   },
   {
     q: 'What is the panel-fit grade on a policy estimate?',
@@ -657,11 +657,11 @@ const INSIGHTS_FAQS: Array<{ q: string; a: string }> = [
 
 export function insightsPageSeo(): PageSeo {
   const canonicalUrl = `${CANONICAL_ORIGIN}/insights`
-  const pageTitle = clamp(`Insights — Policy Impact on PM2.5 — ${SITE}`, 70)
+  const pageTitle = clamp(`Insights — PM2.5 Policy Comparisons — ${SITE}`, 70)
   const description =
-    'Did the policy change the air? SDID causal estimates of air-quality policy effects across dozens of countries — ATT with a 95% confidence interval and the uncertainty kept visible.'
+    'PM2.5 before/after policy vs comparison countries across dozens of countries — SDID differences with a 95% confidence interval. Do not read or quote these numbers as policy effects.'
   const faqHtml = INSIGHTS_FAQS.map((f) => `<h2>${escapeHtml(f.q)}</h2><p>${escapeHtml(f.a)}</p>`).join('')
-  const h1 = 'Insights — did the policy change the air?'
+  const h1 = 'Insights — PM2.5 before/after policy vs comparison countries'
   return {
     title: pageTitle,
     description,

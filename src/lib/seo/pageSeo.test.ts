@@ -135,7 +135,7 @@ describe('articlePageSeo', () => {
     const gated: CountryImpact = { att: null, significant: false, synthetic_control: [] }
     const seo = articlePageSeo(ARTICLE, 'x', { impact: gated })
     // No fabricated effect headline / trend (the summary itself may mention µg/m³).
-    expect(seo.bodyHtml).not.toContain('SDID-estimated annual PM2.5 change')
+    expect(seo.bodyHtml).not.toContain('SDID annual PM2.5 difference vs comparison countries')
     expect(seo.bodyHtml).not.toMatch(/Annual PM2\.5 \d{4}→/)
     expect(seo.bodyHtml).toContain('/country/KR') // still the differentiation anchor
   })
@@ -235,7 +235,7 @@ describe('countryPageSeo', () => {
   it('E-E-A-T: renders a citable reference line with generation date', () => {
     const seo = countryPageSeo(REG, META_IMPACT)
     expect(seo.bodyHtml).toContain('Citation')
-    expect(seo.bodyHtml).toContain('AirLens (2026). South Korea clean-air policy impact (SDID).')
+    expect(seo.bodyHtml).toContain('AirLens (2026). South Korea PM2.5 comparison before/after policy (SDID).')
     expect(seo.bodyHtml).toContain('https://airlens.cloud/country/KR')
   })
 
@@ -413,6 +413,21 @@ describe('todayPageSeo (deterministic SSR)', () => {
 })
 
 describe('insightsPageSeo (deterministic SSR)', () => {
+  it('describes policy pages as comparisons and never promises causal estimates', () => {
+    const impact: CountryImpact = { att: -3.2, ci_95: [-5.1, -1.3], p_value: 0.01, significant: true }
+    const country = countryPageSeo({ countryCode: 'KR', countryName: 'South Korea' }, impact)
+    const insights = insightsPageSeo()
+    for (const seo of [country, insights]) {
+      expect(seo.description).not.toMatch(/\bcausal\b/i)
+      expect(seo.description).toContain('comparison countries')
+      expect(seo.description).toMatch(/do not read.*policy effects/i)
+      expect([seo.title, seo.bodyHtml, ...seo.jsonLd].join(' ')).not.toMatch(/\bcausal\b/i)
+      expect(seo.bodyHtml).toContain('before/after policy')
+    }
+    expect(country.bodyHtml).toContain('-3.2 µg/m³')
+    expect(country.bodyHtml).toContain('not a policy effect')
+  })
+
   it('indexes with methodology FAQPage JSON-LD and no fabricated results', () => {
     const seo = insightsPageSeo()
     expect(seo.robots).toBe('index, follow')
