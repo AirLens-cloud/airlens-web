@@ -1,7 +1,9 @@
 /// <reference types="node" />
 // public/_routes.json — which addresses skip the Pages Function. Static files
-// skip it, so they do not count against the daily Function requests. A route
-// under functions/ must never be skipped: it would stop answering.
+// skip it, so they do not count against the daily Function requests. That skips
+// functions/_middleware.ts (airlens.pages.dev to airlens.cloud) for them, on
+// purpose: pages still go through it. A route under functions/ must never be
+// skipped: it would stop answering.
 // Format and limits: https://developers.cloudflare.com/pages/functions/routing/
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
