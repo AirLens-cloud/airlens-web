@@ -136,10 +136,13 @@ export function currentSiteHref({ pathname, search, hash }: Address): string {
 /** `to`, carrying over the query and the `#` of the address that led here. */
 function moved(to: string, query: URLSearchParams, { pathname, hash }: Address): Place {
   const target = new URL(to, 'https://airlens.cloud')
-  const own = new Set(target.searchParams.keys())
+  // Not `target.searchParams`, which writes the whole address anew with every part.
+  const params = new URLSearchParams(target.search)
+  const own = new Set(params.keys())
   query.forEach((value, key) => {
-    if (!own.has(key)) target.searchParams.append(key, value)
+    if (!own.has(key)) params.append(key, value)
   })
+  target.search = params.toString()
   return {
     kind: 'moved',
     to: href(target.pathname + target.search + (target.hash || hash), pathname),

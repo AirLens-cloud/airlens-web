@@ -75,6 +75,10 @@ describe('resolve', () => {
   it('keeps the query and the # when it forwards', () => {
     expect(at('/insights?country=KR&lang=ko#cities')).toEqual({ kind: 'moved', to: '/country/KR?lang=ko#cities' })
     expect(at('/weather?lang=ko')).toEqual({ kind: 'moved', to: '/today?tab=conditions&lang=ko' })
+    // The server does this as well, and a very long query must not keep it busy.
+    const begun = performance.now()
+    at(`/weather?${'a&'.repeat(20_000)}`)
+    expect(performance.now() - begun).toBeLessThan(1_000)
     // The part of the page the address moved to beats a # from the old page.
     expect(at('/data-sources#openaq')).toEqual({ kind: 'moved', to: '/trust#sources' })
   })
