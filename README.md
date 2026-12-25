@@ -51,7 +51,7 @@ As of 2026-12-15:
 | Path | What it is | Deploys to |
 |---|---|---|
 | `src/next/` | The screens of [airlens.cloud](https://airlens.cloud): React 19 + Vite 8 + TypeScript, with one start page (`index.html`) for all of them | Cloudflare Pages project `airlens` |
-| `src/` | What the screens read and share (`api/`, `lib/`, `hooks/`, `content/`), and the former screens with their Three.js globe (`App.tsx`, `pages/`, `components/`). Those are still built, from `old.html`, but no address leads to them any more | Same Pages project |
+| `src/` | What the screens read and share (`api/`, `lib/`, `hooks/`, `content/`), and the former screens with their Three.js globe (`App.tsx`, `pages/`, `components/`). Those are still built, from `old.html`, but no link leads to them any more | Same Pages project |
 | `functions/` | Pages Functions: `[[path]].ts` gives every page its title, text and links and answers 404 for what is not there. Also the sitemap, `data/`, the visitor's rough location, and edge middleware | Same Pages project |
 | `workers/assistant/` | The air-quality interpretation assistant (`airlens-assistant`): Workers AI with Vectorize retrieval, guardrails, KV quota, rate limiting, chat logs to R2. See [`workers/assistant/README.md`](workers/assistant/README.md) | Cloudflare Worker (manual, see [Deploy](#deploy)) |
 | `workers/api/` | The application API (Worker `airlens-api`, D1 and KV), served at `airlens.cloud/api/*`. See [`workers/api/README.md`](workers/api/README.md) | Cloudflare Worker (CI on push to `main`, see [Deploy](#deploy)) |

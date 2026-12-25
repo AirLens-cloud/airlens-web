@@ -148,17 +148,13 @@ describe('the start page', () => {
     expect(packages).toEqual([])
   })
 
-  it('is where the addresses lead that this site or an earlier one had', () => {
+  it('is what Pages answers with where it has no file, and where the former one was', () => {
     const rules = read('public/_redirects')
       .split('\n')
       .filter((line) => line && !line.startsWith('#'))
       .map((line) => line.split(/\s+/))
-    // A browser keeps a 301 for good, so what may be taken back is not one.
+    // A browser would keep a 301 for good, and the former one may have to come back.
     expect(rules).toEqual([
-      ['/ko/*', '/:splat?lang=ko', '301'],
-      ['/ko', '/?lang=ko', '301'],
-      ['/next/*', '/:splat', '302'],
-      ['/next', '/', '302'],
       ['/old', '/', '302'],
       ['/*', '/index.html', '200'],
     ])

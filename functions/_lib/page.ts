@@ -19,6 +19,7 @@ import { html } from '../../src/next/plain/html'
 import { plainOf, type Found, type Plain } from '../../src/next/plain/pages'
 import { resolve, type Place } from '../../src/next/routes'
 import { withSite } from '../../src/next/titles'
+import { inTime } from './inTime'
 
 interface Ctx {
   request: Request
@@ -87,12 +88,7 @@ async function find(place: Shown, waitUntil: Ctx['waitUntil']): Promise<Texts> {
   const reading = read(place, texts)
   // Too late for this reader, they are there for the next one: both feeds are kept for a while.
   waitUntil(reading)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const enough = new Promise((done) => {
-    timer = setTimeout(done, PATIENCE_MS)
-  })
-  await Promise.race([reading, enough])
-  clearTimeout(timer)
+  await inTime(reading, PATIENCE_MS)
   return texts
 }
 
@@ -143,17 +139,26 @@ function fill(start: Response, plain: Plain, name: string, lang: Lang, given: Te
   return rewriter.transform(new Response(start.body, { status: plain.gone ? 404 : 200, headers }))
 }
 
-/** Where the screens stood while they were built. public/_redirects leads on from there. */
-const PREVIEW = /^\/next(?=\/|$)/
+/** This site stood at /next while it was built. An earlier one had its Korean pages at /ko, and
+    search engines still know them. */
+const FORMERLY = /^\/(next|ko)(?:\/|$)/
 
 export async function onRequest({ request, env, next, waitUntil }: Ctx): Promise<Response> {
-  const { pathname, search, searchParams, origin } = new URL(request.url)
-  const isRead = request.method === 'GET' || request.method === 'HEAD'
-  if (!isRead || PREVIEW.test(pathname)) return next(request)
+  if (request.method !== 'GET' && request.method !== 'HEAD') return next(request)
+
+  const url = new URL(request.url)
+  const { pathname, search, searchParams, origin } = url
+  const [before, name] = FORMERLY.exec(pathname) ?? []
+  if (before) {
+    url.pathname = pathname.slice(before.length)
+    if (name === 'ko') searchParams.set('lang', 'ko')
+    // What is new here is no 301 yet: a browser keeps that for good, and it may have to be taken back.
+    return Response.redirect(url.href, name === 'ko' ? 301 : 302)
+  }
 
   try {
     const place = resolve({ pathname, search, hash: '' })
-    // Only for now: a browser keeps a 301 for good, and this could then not be taken back.
+    // Nor is this.
     if (place.kind === 'moved') return Response.redirect(new URL(place.to, origin).href, 302)
 
     let file: Response | undefined

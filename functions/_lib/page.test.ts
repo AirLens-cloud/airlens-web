@@ -330,14 +330,23 @@ describe('an address', () => {
     }
   })
 
-  it('where this site stood while it was built is left to public/_redirects', async () => {
-    for (const address of ['/next', '/next/', '/next/today?lang=ko']) {
-      const there = Response.redirect('https://airlens.cloud/today', 302)
-      next.mockResolvedValueOnce(there)
-      expect(await ask(address)).toBe(there)
+  it('where this site stood while it was built leads on, and so does one of an earlier site', async () => {
+    for (const [from, code, to] of [
+      ['/next', 302, '/'],
+      ['/next/', 302, '/'],
+      ['/next/today?city=seoul&lang=ko', 302, '/today?city=seoul&lang=ko'],
+      ['/ko', 301, '/?lang=ko'],
+      ['/ko/insights?country=kr', 301, '/insights?country=kr&lang=ko'],
+      ['/ko/today?lang=en', 301, '/today?lang=ko'],
+      // It never leaves this site.
+      ['/next//example.com', 302, '/example.com'],
+      ['/ko///example.com', 301, '//example.com?lang=ko'],
+    ]) {
+      const { status, headers } = await ask(String(from))
+      expect([from, status, headers.get('location')]).toEqual([from, code, `https://airlens.cloud${to}`])
     }
-    expect(file).not.toHaveBeenCalled()
-    expect((await ask('/nextdoor')).status).toBe(404)
+    expect(next).not.toHaveBeenCalled()
+    for (const address of ['/nextdoor', '/korea']) expect((await ask(address)).status).toBe(404)
   })
 
   it('that has a screen does not ask Pages for a file', async () => {

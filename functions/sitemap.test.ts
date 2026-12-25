@@ -8,6 +8,7 @@ import { __resetBlogFeedCache, fetchBlogPostBySlug } from '../src/api/blog'
 import { RECORD } from '../src/next/countries/record'
 import { plainOf } from '../src/next/plain/pages'
 import { DOCUMENT_NAMES, resolve, SCREEN_PATHS } from '../src/next/routes'
+import { PATIENCE_MS } from './sitemap-dynamic.xml'
 import { onRequest } from './sitemap.xml'
 
 const ROOT = path.resolve(__dirname, '..')
@@ -53,6 +54,7 @@ async function read(posts?: object[]) {
 
 beforeEach(__resetBlogFeedCache)
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -78,6 +80,19 @@ describe('/sitemap.xml', () => {
         ...english.map((doc) => `${HOME}/legal/${doc}`),
       ].toSorted(),
     )
+  })
+
+  it('goes out without the stories when they do not come', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', () => new Promise(() => {}))
+    const map = onRequest({ request: new Request(`${HOME}/sitemap.xml`), next: vi.fn() })
+    await vi.advanceTimersByTimeAsync(PATIENCE_MS)
+    expect(await (await map).text()).toContain(`<loc>${HOME}/today</loc>`)
+  })
+
+  it('can be read whatever the feed says', async () => {
+    const pages = await read([story('odd', { published_at: '2026-12-01\u0000\ud800' })])
+    expect(pages.find(({ url }) => url === `${HOME}/blog/odd`)!.changed).toBe('2026-12-01')
   })
 
   it('has the stories in the languages that they are written in, and when that was', async () => {
