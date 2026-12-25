@@ -68,7 +68,21 @@ async function open(posts: object[] | 'lost' | 'late' = POSTS, search = '') {
   return view
 }
 
-const status = () => screen.getByRole('status').textContent!.replace(/\s+/g, ' ').trim()
+/** Once more, with others. */
+function openNext(posts: Parameters<typeof open>[0]) {
+  cleanup()
+  clearResourceCache()
+  __resetBlogFeedCache()
+  return open(posts)
+}
+
+/** What is said of the stories, up to the way to those of other newsrooms. */
+const status = () =>
+  screen
+    .getByRole('status')
+    .textContent!.replace(/\s+/g, ' ')
+    .replace(/(News from elsewhere|다른 매체 소식)$/, '')
+    .trim()
 const lead = () => document.querySelector<HTMLElement>('.nx-smoke-foot')
 const waits = () => document.querySelector('.nx-wait') !== null
 /** Whether those of other newsrooms are there. */
@@ -133,19 +147,21 @@ describe('Stories', () => {
 
   it('says how many of them AI wrote, if not all', async () => {
     const ours = post('ours', 1, { written_by: 'Min' })
-    async function next(posts: object[]) {
-      cleanup()
-      clearResourceCache()
-      __resetBlogFeedCache()
-      await open(posts)
-    }
     await open([...POSTS, ours])
     expect(status()).toBe('5 AirLens stories. AI wrote 4 of them. See the list')
-    await next([ours])
+    await openNext([ours])
     expect(status()).toBe('1 AirLens story.')
     useLang.setState({ lang: 'ko' })
-    await next([post(SMOKY, 7), ours])
+    await openNext([post(SMOKY, 7), ours])
     expect(status()).toBe('AirLens의 글 2편입니다. 그중 1편은 AI가 썼습니다. 목록 보기')
+  })
+
+  it('leads to the news of others once that is there', async () => {
+    const way = () => screen.queryByRole('link', { name: 'News from elsewhere' })
+    await open('late')
+    expect(way()).toBeNull()
+    await openNext(POSTS)
+    expect(way()!.getAttribute('href')).toBe('#elsewhere')
   })
 
   it('keeps the footer out of sight and the scene still while they are on their way', async () => {

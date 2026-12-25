@@ -87,6 +87,7 @@ it.each([
   ['Oil pollution in the delta', false],
   ['Smoked fish from the lake', false],
   ['Crops burn in the heat', false],
+  ['The council meets at 3pm 10 times a year', false],
 ])('takes “%s” for one about dirty air: %s', async (title, is) => {
   expect((await readRows([row(title)])).headlines[0].aboutAir).toBe(is)
   clearResourceCache()

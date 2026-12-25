@@ -251,24 +251,26 @@ describe('The list of stories', () => {
     expect(reload).toHaveBeenCalledTimes(2)
   })
 
-  it('says nothing of the values before both are in, and keeps the footer back until then', () => {
-    const waits = () => document.querySelector('.nx-tales > .nx-wait') !== null
+  it('says nothing of the values before both are in, and keeps the room for it', () => {
+    const covered = () => document.querySelector<HTMLElement>('.nx-tales > p')!.dataset.covered
+    const usual = 'The model analysis is from 12 hours ago. '
     open()
-    expect(waits()).toBe(false)
+    expect(covered()).toBeUndefined()
     cleanup()
     open({ values: 'loading', said: 'failed' })
-    expect([about(), waits(), retry()]).toEqual([undefined, true, null])
+    expect([covered(), retry()]).toEqual(['true', null])
+    expect(about()).toContain(`${usual}The city forecast is for this hour, and was fetched 3 hours ago.`)
     // A row that waits does not say that there is nothing.
     expect(foot(0)[0].slice(2)).toEqual(['…loading Model analysis', '–no value City forecast'])
     cleanup()
     open({ said: 'loading' })
-    expect([about(), waits()]).toEqual([undefined, true])
+    expect(covered()).toBe('true')
     cleanup()
-    // There is nothing to wait for.
+    open({ values: 'loading', stories: [story(ALMORA)] })
+    expect(about()).toContain(`${usual}The values come`)
+    cleanup()
+    // There are none to wait for.
     open({ said: 'loading', stories: [story(NOWHERE)] })
-    expect([about(), waits()]).toEqual([undefined, false])
-    cleanup()
-    open({ stories: [story(NOWHERE)] })
     expect(about()).toBeUndefined()
   })
 })
@@ -341,9 +343,12 @@ describe('The sky next to it', () => {
     act(() => near())
     expect(sky.pm25).toBe(69)
     expect(values()).toEqual(['69', '–'])
+    expect(pane().textContent).toContain('City forecast–Could not be loaded')
     cleanup()
+    // This one came, but has nothing to say of Delhi.
     open({ said: forecast({ Dhaka: 92 }) })
     expect(values()).toEqual(['69', '–'])
+    expect(pane().textContent).toContain('City forecast–No value for this hour')
   })
 
   it('says that a value is off the scale', () => {

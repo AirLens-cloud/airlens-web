@@ -34,12 +34,13 @@ const AIR = new RegExp(
 function toHeadline(article: NewsArticle): Headline[] {
   const { slug, title, summary, sourceName, articleUrl, category, publishedAt } = article
   const publishedMs = Date.parse(publishedAt ?? '')
-  if (Number.isNaN(publishedMs) || !articleUrl || !/^https?:\/\//i.test(articleUrl)) return []
+  const url = articleUrl ?? ''
+  if (Number.isNaN(publishedMs) || !/^https?:\/\//i.test(url)) return []
   return [
     {
       slug,
       title,
-      url: articleUrl,
+      url,
       // The feed names the section: "The Guardian Environment".
       newsroom: (sourceName ?? '').replace(/ Environment$/, ''),
       kind: category,

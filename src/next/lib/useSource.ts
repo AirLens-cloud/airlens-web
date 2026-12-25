@@ -8,6 +8,7 @@ export const WHY_SILENT: Record<Silence, Both> = {
   failed: ['Could not be loaded', '불러오지 못함'],
   'beyond-scale': ['Off our scale, so not used', '눈금을 벗어나 쓰지 않음'],
   'too-far': [`None within ${ADVICE_RADIUS_KM} km`, `${ADVICE_RADIUS_KM}km 안에 없음`],
+  'no-hour': ['No value for this hour', '지금 시각의 값 없음'],
 }
 
 export const AGE_UNKNOWN: Both = ['age unknown', '시각 모름']

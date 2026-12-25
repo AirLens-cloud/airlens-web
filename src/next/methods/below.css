@@ -81,7 +81,6 @@
   width: min(360px, 100%);
 }
 
-/* How many there are. Without a query it says nothing and takes no room. */
 .nx-words > div:last-child {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -120,6 +119,10 @@
 .nx-papers .nx-find {
   flex: none;
   width: min(330px, 34%);
+}
+
+.nx-papers {
+  --columns: 62px minmax(0, 1fr) 230px;
 }
 
 .nx-papers li p {
@@ -182,9 +185,9 @@
     width: 100%;
   }
 
-  .nx-papers li {
-    grid-template-columns: 46px minmax(0, 1fr);
-    column-gap: 12px;
+  .nx-papers {
+    --columns: 46px minmax(0, 1fr);
+    --gap: 12px;
   }
 
   .nx-papers li > :last-child {

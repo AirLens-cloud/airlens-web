@@ -155,8 +155,11 @@ it('offers to try again where they could not be loaded', () => {
   expect(said()).toBe('The headlines could not be loaded. That does not mean there were none.')
   press('Try again')
   expect(window.location.reload).toHaveBeenCalledOnce()
-  cleanup()
-  open([], 'empty')
-  expect(said()).toBe('There are none right now.')
-  expect(screen.queryByRole('button')).toBeNull()
+  // It may also have come without any that can be opened.
+  for (const status of ['empty', 'ready'] as const) {
+    cleanup()
+    open([], status)
+    expect(said()).toBe('There are none right now.')
+    expect(screen.queryByRole('button')).toBeNull()
+  }
 })

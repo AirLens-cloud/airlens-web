@@ -32,8 +32,11 @@ export interface Estimate {
   range?: [low: number, high: number]
 }
 
-/** Why a model says nothing about this place. */
-export type Silence = 'loading' | 'failed' | 'beyond-scale' | 'too-far'
+/** Why the analysis says nothing about this place. */
+type Gap = 'loading' | 'failed' | 'beyond-scale' | 'too-far'
+
+/** Why a model does not. The forecast may have come, and still have nothing for this hour. */
+export type Silence = Gap | 'no-hour'
 
 export type Estimates = Record<Model, Estimate | Silence>
 
@@ -51,7 +54,7 @@ export function analysisAt(
   frame: Frame | 'loading' | 'failed',
   spot: Spot,
   nowMs: number,
-): Estimate | Silence {
+): Estimate | Gap {
   if (typeof frame === 'string') return frame
   const pm25 = valueAt(frame, spot)
   if (pm25 === undefined) return 'too-far'

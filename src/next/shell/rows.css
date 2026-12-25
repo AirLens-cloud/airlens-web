@@ -1,4 +1,5 @@
-/* A list that leads away from here: in a row when, what, and where it is from. */
+/* A list that leads away from here: in a row when, what, and where it is from. How wide these
+   are is up to where it stands (--columns, --gap). */
 .nx-rows:not(:empty) {
   margin-top: 24px;
   border-top: 2px solid var(--nx-ink);
@@ -7,8 +8,8 @@
 .nx-rows li {
   position: relative;
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 230px;
-  gap: 0 24px;
+  grid-template-columns: var(--columns);
+  gap: 0 var(--gap, 24px);
   align-items: baseline;
   padding-block: 16px;
   border-bottom: 1px solid var(--nx-paper-line);

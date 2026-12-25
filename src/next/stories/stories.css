@@ -63,6 +63,10 @@
   white-space: nowrap;
 }
 
+.nx-smoke .nx-ask-side a + a {
+  margin-left: 12px;
+}
+
 .nx-smoke-foot {
   --tint: var(--nx-soot);
   --fade: 160px;
@@ -99,10 +103,6 @@
 }
 
 /* The others: a list, and next to it the sky of the one that is open. */
-.nx-tales > .nx-wait {
-  min-height: 0;
-}
-
 .nx-tales > p {
   margin-top: 24px;
   color: var(--nx-ink-soft);
@@ -179,7 +179,7 @@
   line-height: 1.5;
 }
 
-.nx-tales-note[data-covered] {
+.nx-tales [data-covered] {
   visibility: hidden;
 }
 
@@ -234,8 +234,8 @@
 }
 
 /* Those of other newsrooms. The day stands only in the first row of it. */
-.nx-elsewhere li {
-  grid-template-columns: 72px minmax(0, 1fr) 200px;
+.nx-elsewhere {
+  --columns: 80px minmax(0, 1fr) 200px;
 }
 
 .nx-elsewhere li > a {
@@ -254,6 +254,15 @@
     color: inherit;
   }
 
+  /* Aligned to the left here, where the second one can begin a line. */
+  .nx-smoke .nx-ask-side a:not(:last-child) {
+    margin-right: 12px;
+  }
+
+  .nx-smoke .nx-ask-side a + a {
+    margin-left: 0;
+  }
+
   .nx-smoke-foot > .nx-wrap {
     padding-right: var(--nx-gutter);
     padding-bottom: 24px;
@@ -263,8 +272,8 @@
     padding: 16px;
   }
 
-  .nx-elsewhere li {
-    grid-template-columns: minmax(0, 1fr);
+  .nx-elsewhere {
+    --columns: minmax(0, 1fr);
   }
 
   .nx-elsewhere li > a {
