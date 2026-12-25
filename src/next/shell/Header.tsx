@@ -11,6 +11,7 @@ const MENU = ['today', 'map', 'countries', 'stories', 'trust'] as const
 const SITS_UNDER: Partial<Record<Screen, Screen>> = {
   country: 'countries',
   story: 'stories',
+  article: 'stories',
   methods: 'trust',
 }
 

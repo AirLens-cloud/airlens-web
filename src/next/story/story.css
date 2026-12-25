@@ -1,0 +1,97 @@
+/* A text on the wall of the room (Room.tsx). */
+.nx-room-wall > * + *,
+.nx-story > section {
+  margin-top: var(--apart);
+}
+
+.nx-story h1 {
+  font-size: var(--nx-fs-beside);
+}
+
+.nx-story h1 span {
+  white-space: nowrap;
+}
+
+.nx-story .nx-lead {
+  margin-top: 24px;
+  font-weight: 500;
+}
+
+.nx-story .nx-button {
+  margin-top: 28px;
+}
+
+.nx-story-by {
+  margin-top: 16px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.5;
+}
+
+.nx-story-by + .nx-story-by {
+  margin-top: 4px;
+}
+
+.nx-room-wall h2 {
+  font-size: var(--nx-fs-part);
+  line-height: 1.25;
+}
+
+.nx-story .nx-marked {
+  --between: 20px;
+
+  font-size: var(--nx-fs-answer);
+  line-height: 1.7;
+}
+
+.nx-story h2 + .nx-marked {
+  margin-top: 16px;
+}
+
+/* In a story in Korean, on a page in English. */
+.nx-story [lang='ko'] {
+  word-break: keep-all;
+}
+
+.nx-story-sources {
+  padding-top: 20px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-story-sources ul {
+  margin-top: 8px;
+}
+
+.nx-story-sources a {
+  display: inline-block;
+  padding-block: 4px;
+}
+
+.nx-story-air .nx-told {
+  margin-top: 12px;
+}
+
+.nx-story-air > p {
+  margin-top: 12px;
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-small);
+  line-height: 1.5;
+}
+
+.nx-story-air > p[data-covered] {
+  visibility: hidden;
+}
+
+.nx-story-air .nx-button {
+  margin-top: 16px;
+}
+
+.nx-story-next .nx-rows {
+  --columns: minmax(0, 1fr);
+
+  margin-top: 16px;
+}
+
+.nx-story-next .nx-rows li > :last-child {
+  margin-top: 4px;
+}

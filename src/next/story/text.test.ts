@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import type { BlogPost } from '../../types/blog'
+import { readingOf } from './text'
+
+const post = (more: Partial<BlogPost> = {}): BlogPost => ({
+  slug: 'a-story',
+  title: '연기 이야기',
+  titleEn: 'A story of smoke',
+  dek: '첫 문단입니다.',
+  dekKo: '무엇을 다루는지',
+  dekEn: 'What it is about',
+  topic: 'pm25',
+  publishedAt: '2026-09-17T22:24:25Z',
+  readingMin: 3,
+  sourceRefsCount: 0,
+  bodyKo: '첫 문단입니다.',
+  bodyEn: 'The first paragraph.',
+  writtenBy: 'Hermes',
+  sourceRefs: [],
+  ...more,
+})
+const english = (more?: Partial<BlogPost>) => readingOf(post(more), 'en')
+const parts = (bodyEn: string) =>
+  english({ bodyEn }).parts.map(({ heading, text }) => [heading, text.trim()])
+const news = (ref: string, label = `About ${ref}`) => ({ type: 'news' as const, ref, label })
+const data = (ref: string, label: string) => ({ type: 'data' as const, ref, label })
+
+describe('the language of a story', () => {
+  it('is that of the page', () => {
+    expect(english()).toMatchObject({ lang: 'en', title: 'A story of smoke', about: 'What it is about' })
+    expect(readingOf(post(), 'ko')).toMatchObject({
+      lang: 'ko',
+      title: '연기 이야기',
+      about: '무엇을 다루는지',
+    })
+  })
+
+  it('is the other one where it was not written in that', () => {
+    const { lang, title, parts } = english({ titleEn: null, bodyEn: null })
+    expect([lang, title, parts[0].text.trim()]).toEqual(['ko', '연기 이야기', '첫 문단입니다.'])
+    expect(readingOf(post({ bodyKo: null }), 'ko')).toMatchObject({
+      lang: 'en',
+      title: 'A story of smoke',
+    })
+  })
+
+  it('keeps the title that there is', () => {
+    expect(english({ titleEn: null }).title).toBe('연기 이야기')
+  })
+})
+
+it('does not say what a story is about where the feed only repeats how it begins', () => {
+  expect(readingOf(post({ dekKo: null }), 'ko').about).toBeNull()
+})
+
+it('knows who wrote it and when, as far as the feed does', () => {
+  expect(english()).toMatchObject({ byAi: true, publishedMs: Date.UTC(2026, 8, 17, 22, 24, 25) })
+  expect(english({ writtenBy: 'Joy', publishedAt: null })).toMatchObject({ byAi: false, publishedMs: NaN })
+})
+
+describe('the parts of a story', () => {
+  it('begin at its headings', () => {
+    expect(parts('Before.\n\nStill.\n\n## One\n\nA line.\n\n### Two \n\nAnother.')).toEqual([
+      [undefined, 'Before.\n\nStill.'],
+      ['One', 'A line.'],
+      ['Two', 'Another.'],
+    ])
+  })
+
+  it('begin at a line that is all in bold, but not at one that only starts so', () => {
+    expect(parts('**What happened**\n\n**Air** got better.')).toEqual([
+      ['What happened', '**Air** got better.'],
+    ])
+  })
+
+  it('keep a heading that another follows right away', () => {
+    expect(parts('## One\n\n### Two\n\nA line.')).toEqual([
+      ['One', ''],
+      ['Two', 'A line.'],
+    ])
+  })
+
+  it('do without the title, which one of them has again', () => {
+    expect(parts('# A story of smoke\n\nIt begins.\n\n## One\n\nA line.')).toEqual([
+      [undefined, 'It begins.'],
+      ['One', 'A line.'],
+    ])
+  })
+
+  it('are none where there is no text', () => {
+    expect(english({ bodyEn: null, bodyKo: null }).parts).toEqual([])
+  })
+})
+
+describe('the sources of a story', () => {
+  const PAGE = 'https://news.example/2026/09/smoke-in-the-hills/'
+
+  it('are the pages that it links to, each once, by the names that came with them', () => {
+    const bodyEn = `See [the report](${PAGE}), and [again](${PAGE}). Also [a study](https://science.example/1), [too](https://science.example/1).`
+    const sourceRefs = [news('smoke-in-the-hills', 'Smoke in the hills'), news('something-else')]
+    expect(english({ bodyEn, sourceRefs }).sources).toEqual([
+      { name: 'Smoke in the hills', to: PAGE },
+      { name: 'a study', to: 'https://science.example/1' },
+    ])
+  })
+
+  it('has the only name that came for a page of another address', () => {
+    expect(
+      english({ bodyEn: `See [this](${PAGE}).`, sourceRefs: [news('peaks', 'The peaks')] }).sources,
+    ).toEqual([{ name: 'The peaks', to: PAGE }])
+  })
+
+  it('are not our own pages', () => {
+    const bodyEn = 'See [the map](/globe) and [mail](mailto:a@b.example).'
+    expect(english({ bodyEn, sourceRefs: [data(PAGE, 'The report')] }).sources).toEqual([
+      { name: 'The report', to: PAGE },
+    ])
+  })
+
+  it('are what came with it where it links to nothing', () => {
+    const report = `${PAGE}?id=7`
+    expect(english({ sourceRefs: [data(report, 'The report'), news('gone', 'Gone')] }).sources).toEqual([
+      { name: 'The report', to: report },
+      { name: 'Gone', to: '/news/gone' },
+    ])
+  })
+})
+
+describe('a link to our page about an article', () => {
+  const slug = 'smoke-in-the-hills'
+  const PAGE = `https://news.example/2026/09/${slug}/`
+  const bodyEn = `See [the report](/news/${slug}).`
+  const linked = (more: Partial<BlogPost>) => {
+    const { parts, sources } = english({ bodyEn, ...more })
+    return [parts[0].text.trim(), sources.map(({ to }) => to)]
+  }
+
+  it.each([
+    ['its picture', { heroImage: { url: '', sourceName: '', sourceUrl: `${PAGE}?utm_source=rss`, alt: null } }],
+    ['its text in the other language', { bodyKo: `[보도](${PAGE}#top)를 보세요.` }],
+    ['what came with it', { sourceRefs: [data(PAGE, 'The report')] }],
+  ])('leads to the article itself, whose address %s has', (_, more) => {
+    expect(linked(more)).toEqual([`See [the report](${PAGE}).`, [PAGE]])
+  })
+
+  it('leads to the one article that we looked up', () => {
+    const { sources } = english({
+      bodyEn: 'See [it](/news/heatwaves-fuel-worsening-air-pollution-in-india).',
+    })
+    expect(sources[0].to).toBe(
+      'https://airqualitynews.com/health/heatwaves-fuel-worsening-air-pollution-in-india/',
+    )
+  })
+
+  it('stays as it is where nobody knows, also next to one of a similar name', () => {
+    const similar = data('https://news.example/smoke-in-the-hills-of-peru/', 'Peru')
+    expect(linked({ sourceRefs: [similar] })).toEqual([bodyEn, [`/news/${slug}`]])
+  })
+})

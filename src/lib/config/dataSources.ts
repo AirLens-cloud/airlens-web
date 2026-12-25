@@ -28,6 +28,10 @@ export const SNAPSHOT_CDN_BASE: string =
 export const HF_LIVE_BASE: string =
   import.meta.env?.VITE_HF_LIVE_BASE ?? 'https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main';
 
+/** Our own stories, and the articles of other newsrooms. */
+export const BLOG_FEED_URL: string = `${HF_LIVE_BASE}/blog-data/posts.json`;
+export const NEWS_FEED_URL: string = `${HF_LIVE_BASE}/news-data/articles.json`;
+
 /**
  * SDID policy-impact feed base — single source for the one path 3 call
  * sites need (`src/api/policy.ts`, `functions/_lib/data.ts`, and

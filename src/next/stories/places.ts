@@ -3,6 +3,9 @@ import type { Spot } from '../lib/analysis'
 import type { Both } from '../lib/lang'
 import { cityName } from '../lib/place'
 
+/** The story that is about smoke, wherever that is. */
+export const SMOKY = 'wildfire-smoke-and-heat-are-testing-the-limits-of-air-quality-progress'
+
 export interface Place extends Spot {
   name: Both
   /** One of the cities that we follow: it has a forecast, and a day to open. */

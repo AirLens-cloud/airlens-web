@@ -5,12 +5,20 @@
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/shell.css'
-import { resolve } from './routes'
+import { BLOG_FEED_URL, NEWS_FEED_URL } from '../lib/config/dataSources'
+import { resolve, type Screen } from './routes'
 import { LATER } from './screens'
 
 // Cloudflare's visitor counter takes a change of the address for another page: the `#` of a
 // link, or the language that we put there. Here every page is a document of its own.
 Object.assign(window, { __cfBeacon: { spa: false } })
+
+/** The file with the text that a screen opens with. */
+const TEXTS: Partial<Record<Screen, string>> = {
+  stories: BLOG_FEED_URL,
+  story: BLOG_FEED_URL,
+  article: NEWS_FEED_URL,
+}
 
 const place = resolve(window.location)
 
@@ -18,7 +26,14 @@ if (place.kind === 'moved') {
   // replace, not assign: Back must not lead into the old address again.
   window.location.replace(place.to)
 } else {
-  // If it does not come, App says so.
-  if (place.kind === 'screen') LATER[place.screen]?.().catch(() => {})
+  if (place.kind === 'screen') {
+    // If it does not come, App says so.
+    LATER[place.screen]?.().catch(() => {})
+    const text = TEXTS[place.screen]
+    if (text) {
+      const early = { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: text }
+      document.head.append(Object.assign(document.createElement('link'), early))
+    }
+  }
   void import('./start').then(({ start }) => start(place))
 }

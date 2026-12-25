@@ -1,8 +1,9 @@
 /** What other newsrooms write about the environment, in their own words. */
-import { fetchDispatchFeed } from '../../api/news'
+import { fetchArticleBySlug, fetchDispatchFeed } from '../../api/news'
 import { useCachedResource } from '../../hooks/useCachedResource'
 import { FEED_CACHE_TTL_MS } from '../../lib/config/feeds'
 import type { DispatchFeedResult, NewsArticle } from '../../types/news'
+import { isWeb } from './isWeb'
 
 export interface Headline {
   slug: string
@@ -30,19 +31,20 @@ const AIR = new RegExp(
   'i',
 )
 
+/** The feed names the section: "The Guardian Environment". */
+export const newsroomOf = ({ sourceName }: NewsArticle) => (sourceName ?? '').replace(/ Environment$/, '')
+
 /** None without a day, or without an address on the web: there would be nothing to open. */
 function toHeadline(article: NewsArticle): Headline[] {
-  const { slug, title, summary, sourceName, articleUrl, category, publishedAt } = article
+  const { slug, title, summary, articleUrl: url, category, publishedAt } = article
   const publishedMs = Date.parse(publishedAt ?? '')
-  const url = articleUrl ?? ''
-  if (Number.isNaN(publishedMs) || !/^https?:\/\//i.test(url)) return []
+  if (Number.isNaN(publishedMs) || !isWeb(url)) return []
   return [
     {
       slug,
       title,
       url,
-      // The feed names the section: "The Guardian Environment".
-      newsroom: (sourceName ?? '').replace(/ Environment$/, ''),
+      newsroom: newsroomOf(article),
       kind: category,
       aboutAir: AIR.test(`${title} ${summary ?? ''}`),
       publishedMs,
@@ -56,5 +58,30 @@ export function useNews() {
   return {
     status: feed?.status ?? 'loading',
     headlines: feed?.status === 'ready' ? feed.articles.flatMap(toHeadline) : [],
+  }
+}
+
+async function loadArticle(slug: string) {
+  const found = await fetchArticleBySlug(slug)
+  // They all came in one file: this asks for nothing more.
+  return { found, feed: found.status === 'unavailable' ? found : await fetchDispatchFeed() }
+}
+
+/** One of them, and the others about air. */
+export function useArticle(slug: string) {
+  const loaded = useCachedResource<Awaited<ReturnType<typeof loadArticle>> | null>(
+    `article:${slug}`,
+    () => loadArticle(slug),
+    FEED_CACHE_TTL_MS,
+    null,
+  )
+  const { found, feed } = loaded ?? {}
+  return {
+    status: found?.status ?? 'loading',
+    article: found?.status === 'found' ? found.article : undefined,
+    others:
+      feed?.status === 'ready'
+        ? feed.articles.flatMap(toHeadline).filter((one) => one.aboutAir && one.slug !== slug)
+        : [],
   }
 }

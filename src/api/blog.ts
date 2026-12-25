@@ -9,7 +9,7 @@
  * `body_en` is documented in the pipeline but absent from every row seen so
  * far — treated as optional, never backfilled from `body_ko`.
  */
-import { HF_LIVE_BASE } from '../lib/config/dataSources'
+import { BLOG_FEED_URL } from '../lib/config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
 import {
@@ -22,8 +22,6 @@ import {
   type BlogTopic,
   type BlogVideo,
 } from '../types/blog'
-
-const BLOG_FEED_URL = `${HF_LIVE_BASE}/blog-data/posts.json`
 
 interface RawBlogRow {
   slug?: unknown

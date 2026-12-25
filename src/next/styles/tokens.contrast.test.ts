@@ -53,6 +53,7 @@ describe('colours of the redesigned screens', () => {
     ['--nx-ink', '--nx-card'],
     ['--nx-ink-soft', '--nx-card'],
     ['--nx-ink', '--nx-air'],
+    ['--nx-ink', '--nx-wall'],
     ['--nx-on-shade', '--nx-ink'],
     ['--nx-on-ink-soft', '--nx-ink'],
     ['--nx-on-ink-soft', '--nx-ink-deep'],

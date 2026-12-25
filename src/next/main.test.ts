@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { BLOG_FEED_URL, NEWS_FEED_URL } from '../lib/config/dataSources'
 
 /** Something that comes when the test says so. */
 function awaited<T>() {
@@ -23,6 +24,7 @@ async function open(address: string) {
 }
 
 beforeEach(() => {
+  document.head.replaceChildren()
   vi.resetModules()
   start.mockClear()
   asked = []
@@ -59,6 +61,21 @@ describe('the start', () => {
     delete (window as { __cfBeacon?: unknown }).__cfBeacon
     await open('/next/globe')
     expect(window).toHaveProperty('__cfBeacon', { spa: false })
+  })
+
+  it.each([
+    ['/next/blog', [BLOG_FEED_URL]],
+    ['/next/blog/a-story', [BLOG_FEED_URL]],
+    ['/next/news/an-article', [NEWS_FEED_URL]],
+    ['/next/globe', []],
+    ['/next/nowhere', []],
+  ])('asks for the text that %s opens with along with its code', async (address, files) => {
+    await open(address)
+    const early = [...document.head.querySelectorAll<HTMLLinkElement>('link[rel=preload]')]
+    // As the page will ask for them, or they would come twice.
+    expect(early.map(({ as, crossOrigin, href }) => [as, crossOrigin, href])).toEqual(
+      files.map((file) => ['fetch', 'anonymous', file]),
+    )
   })
 
   it('goes on when that code does not come', async () => {

@@ -155,39 +155,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.nx-reply {
+.nx-chat .nx-marked {
   max-width: 40em;
 }
 
-.nx-reply > * + *,
-.nx-reply + p {
+.nx-chat .nx-marked + p {
   margin-top: 16px;
-}
-
-.nx-reply :is(ul, ol) {
-  padding-left: 24px;
-}
-
-.nx-reply ul {
-  list-style: disc;
-}
-
-.nx-reply :is(li + li, li > ul, li > ol) {
-  margin-top: 8px;
-}
-
-.nx-reply b {
-  font-weight: 640;
-}
-
-/* As high in a list as in a paragraph. */
-.nx-reply a {
-  padding-block: 4px;
-}
-
-.nx-reply small {
-  color: var(--nx-ink-soft);
-  font-size: var(--nx-fs-small);
 }
 
 @media (max-width: 768px) {

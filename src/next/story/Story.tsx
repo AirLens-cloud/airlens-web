@@ -1,0 +1,167 @@
+import { useRef } from 'react'
+import { isWeb } from '../lib/isWeb'
+import { useLang, useT } from '../lib/lang'
+import { useStory } from '../lib/stories'
+import { useTitle } from '../lib/useTitle'
+import { href } from '../routes'
+import type { ScreenProps } from '../screens'
+import Marked, { type LinkProps } from '../shell/Marked'
+import { PLACES, SMOKY } from '../stories/places'
+import SkyOver from '../stories/SkyOver'
+import Smoke from '../stories/Smoke'
+import { useHere, useOwn, type Here } from '../stories/useHere'
+import Outside, { Sill, WindowNote } from './Outside'
+import Room from './Room'
+import { readingOf } from './text'
+import '../shell/rows.css'
+import './story.css'
+
+/** A link in a story: out to the web, or to a page of ours. */
+function Lead({ name, to }: LinkProps) {
+  if (isWeb(to)) return <a href={to}>{name}</a>
+  return /^\/(?!\/)/.test(to) ? <a href={href(to)}>{name}</a> : name
+}
+
+/** Words with a hyphen stay whole on a line, unless a small phone has no room for them. */
+const unbroken = (title: string) =>
+  title
+    .split(/(\S*-\S*)/)
+    .map((part, at) => (at % 2 === 1 && part.length < 16 ? <span key={at}>{part}</span> : part))
+
+interface ReadingProps {
+  slug: string
+  here?: Here
+}
+
+function Reading({ slug, here }: ReadingProps) {
+  const t = useT()
+  const asked = useLang((s) => s.lang)
+  const text = useRef<HTMLElement>(null)
+  const { status, post, others, writeDay } = useStory(slug)
+  const story = post && readingOf(post, asked)
+  const smoky = slug === SMOKY
+  useTitle(story?.title ?? t('Story', '글'))
+
+  const from = story?.sources.length ?? 0
+  const drawn = (
+    <p className="nx-story-by">
+      {smoky ? (
+        t(
+          'The room and the smoke outside are AI-made pictures. The smoke is not a reading.',
+          '방과 창밖의 연기는 AI로 만든 그림입니다. 연기는 측정값이 아닙니다.',
+        )
+      ) : (
+        <WindowNote here={here} />
+      )}
+    </p>
+  )
+
+  return (
+    <Room
+      outside={
+        smoky ? (
+          <Smoke word="" text={text} begun={status !== 'loading'} />
+        ) : (
+          <SkyOver here={here} text={text} />
+        )
+      }
+      sill={smoky ? t('Outside: smoke, made with AI', '창밖: AI로 만든 연기') : <Sill here={here} />}
+    >
+      <article ref={text} className="nx-story">
+        {story ? (
+          <>
+            <h1 lang={story.lang}>{unbroken(story.title)}</h1>
+            {story.about && (
+              <p className="nx-lead" lang={story.lang}>
+                {story.about}
+              </p>
+            )}
+            <p className="nx-story-by">
+              {!Number.isNaN(story.publishedMs) &&
+                t(
+                  `Published ${writeDay(story.publishedMs)}. `,
+                  `${writeDay(story.publishedMs)}에 올렸습니다. `,
+                )}
+              {story.byAi &&
+                (from === 0
+                  ? t('Written by AI. ', 'AI가 썼습니다. ')
+                  : t(
+                      `Written by AI from the ${from > 1 ? 'sources' : 'source'} below. `,
+                      '아래 출처를 바탕으로 AI가 썼습니다. ',
+                    ))}
+              {story.lang !== asked &&
+                t('There is no English version of it.', '한국어로 옮긴 글은 없습니다.')}
+            </p>
+            {drawn}
+            {story.parts.map(({ heading, text }, at) => (
+              <section key={at} lang={story.lang}>
+                {heading && <h2>{heading}</h2>}
+                <Marked text={text} Link={Lead} />
+              </section>
+            ))}
+            {from > 0 && (
+              <section className="nx-story-sources">
+                <h2>{from > 1 ? t('Sources', '출처') : t('Source', '출처')}</h2>
+                <ul>
+                  {story.sources.map((source) => (
+                    <li key={source.to}>
+                      <Lead {...source} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        ) : status === 'loading' ? (
+          <p className="nx-wait" role="status">
+            {t('Loading…', '불러오는 중입니다…')}
+          </p>
+        ) : status === 'not-found' ? (
+          <>
+            <h1>{t('There is no story at this address', '이 주소에는 글이 없습니다')}</h1>
+            {drawn}
+          </>
+        ) : (
+          <>
+            <h1>{t('The story could not be loaded', '글을 불러오지 못했습니다')}</h1>
+            <button type="button" className="nx-button" onClick={() => window.location.reload()}>
+              {t('Try again', '다시 불러오기')}
+            </button>
+            {drawn}
+          </>
+        )}
+      </article>
+      {story && here && <Outside here={here} />}
+      {others.length > 0 && (
+        <section className="nx-story-next">
+          <h2>{t('Read next', '이어서 읽을 글')}</h2>
+          <ul className="nx-rows">
+            {others.slice(0, 2).map(({ slug, heading, publishedMs }) => (
+              <li key={slug}>
+                <a href={href(`/blog/${slug}`)}>{heading}</a>
+                <span>{!Number.isNaN(publishedMs) && writeDay(publishedMs)}</span>
+              </li>
+            ))}
+          </ul>
+          <a className="nx-button" href={href('/blog')}>
+            {t('All stories', '모든 글')}
+          </a>
+        </section>
+      )}
+    </Room>
+  )
+}
+
+function AtItsPlace({ slug }: { slug: string }) {
+  return <Reading slug={slug} here={useHere()(slug)} />
+}
+
+function AtOurOwn({ slug }: { slug: string }) {
+  return <Reading slug={slug} here={useOwn()} />
+}
+
+/** One of our stories. The window looks out on the place that it is about, or else on where
+    the reader is. */
+export default function Story({ params: { slug } }: ScreenProps) {
+  return PLACES[slug] ? <AtItsPlace slug={slug} /> : <AtOurOwn slug={slug} />
+}

@@ -1,9 +1,8 @@
 import type { Ref } from 'react'
 import { useResolvedLocation } from '../../hooks/useResolvedLocation'
 import type { WeatherCity } from '../../lib/cityCatalog'
-import type { ResolvedLocation } from '../../lib/location/resolveLocation'
 import { useT, type Both } from '../lib/lang'
-import { cityName, cityOf, fullName } from '../lib/place'
+import { cityName, cityOf, whereIs } from '../lib/place'
 import FindCity from './FindCity'
 import './place.css'
 
@@ -16,24 +15,7 @@ const QUICK: WeatherCity[] = [
   { name: 'Cairo', lat: 30.0444, lon: 31.2357, countryCode: 'EG' },
 ]
 
-/** Whose place this is: a default or a guess is never passed off as the reader's. */
-function useWhere(location: ResolvedLocation | null): string {
-  const t = useT()
-  if (!location) return t('Finding the place…', '장소를 알아보는 중입니다…')
-  if (location.source === 'default') {
-    return t(
-      'Showing Seoul by default, not your location.',
-      '기본으로 서울을 보여 줍니다. 내 위치가 아닙니다.',
-    )
-  }
-  if (location.source === 'approx') {
-    return t('Placed roughly, from your connection.', '접속한 곳으로 어림한 위치입니다.')
-  }
-  const name = fullName(location)
-  return name
-    ? t(`Showing ${name[0]}.`, `지금 보는 곳은 ${name[1]}입니다.`)
-    : t('Showing your location.', '지금 보는 곳은 내 위치입니다.')
-}
+const FINDING: Both = ['Finding the place…', '장소를 알아보는 중입니다…']
 
 interface PlaceProps {
   /** The search field, for a button elsewhere that leads to it. */
@@ -50,7 +32,7 @@ interface PlaceProps {
 export default function Place({ search, quick = false, elsewhere, label }: PlaceProps) {
   const t = useT()
   const { location, requesting, denied, requestGeolocation, selectCity } = useResolvedLocation()
-  const where = useWhere(location)
+  const where = location ? whereIs(location) : FINDING
   const here = location && cityOf(location)?.[0]
   const mine = (
     <button type="button" onClick={requestGeolocation}>
@@ -61,7 +43,7 @@ export default function Place({ search, quick = false, elsewhere, label }: Place
   return (
     <div className="nx-place" data-short={!quick || undefined}>
       <div className="nx-place-where" aria-live="polite">
-        <p>{elsewhere ? t(...elsewhere) : where}</p>
+        <p>{t(...(elsewhere ?? where))}</p>
         {denied && (
           <p>
             {t(
