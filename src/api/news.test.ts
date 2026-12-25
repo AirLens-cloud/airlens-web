@@ -4,7 +4,7 @@
 // rendered broken.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fetchDispatchFeed, fetchArticleBySlug, __resetNewsFeedCache } from './news'
-import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
+import { FEED_CACHE_TTL_MS, FEED_FRESH_MS } from '../lib/config/feeds'
 
 function mockFetch(response: { ok: boolean; status?: number; body?: unknown; throws?: boolean }) {
   const spy = vi.fn(async () => {
@@ -183,6 +183,32 @@ describe('fetchArticleBySlug', () => {
     mockFetch({ ok: true, body: { articles: [ROW_A] } })
     const result = await fetchArticleBySlug('does-not-exist')
     expect(result.status).toBe('not-found')
+  })
+
+  it('reads the feed again before it says that there is no such article, unless it is new', async () => {
+    vi.useFakeTimers()
+    try {
+      const first = mockFetch({ ok: true, body: { articles: [ROW_A] } })
+      expect((await fetchArticleBySlug('new')).status).toBe('not-found')
+      vi.advanceTimersByTime(FEED_FRESH_MS - 1)
+      expect((await fetchArticleBySlug('new')).status).toBe('not-found')
+      expect(first).toHaveBeenCalledTimes(1)
+
+      const then = mockFetch({ ok: true, body: { articles: [ROW_A, { ...ROW_A, slug: 'new' }] } })
+      vi.advanceTimersByTime(1)
+      expect((await fetchArticleBySlug(ROW_A.slug)).status).toBe('found')
+      expect(then).not.toHaveBeenCalled()
+      expect((await fetchArticleBySlug('new')).status).toBe('found')
+      expect(then).toHaveBeenCalledTimes(1)
+
+      // It has what it read before, if it cannot do so.
+      const failed = mockFetch({ ok: false, throws: true })
+      vi.advanceTimersByTime(FEED_FRESH_MS)
+      expect((await fetchArticleBySlug('newer')).status).toBe('not-found')
+      expect(failed).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('returns found with the mapped article for a matching slug', async () => {

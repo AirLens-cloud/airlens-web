@@ -10,7 +10,7 @@
  * far — treated as optional, never backfilled from `body_ko`.
  */
 import { BLOG_FEED_URL } from '../lib/config/dataSources'
-import { FEED_CACHE_TTL_MS } from '../lib/config/feeds'
+import { FEED_CACHE_TTL_MS, FEED_FRESH_MS } from '../lib/config/feeds'
 import { logger } from '../lib/logger'
 import {
   BLOG_TOPICS,
@@ -197,8 +197,8 @@ export function __resetBlogFeedCache(): void {
 }
 
 /** Reuses the parsed feed for `FEED_CACHE_TTL_MS` — see that constant's comment for why a TTL matters here. */
-async function loadBlogFeed(): Promise<BlogPost[] | null> {
-  if (feedCache && Date.now() - feedCache.cachedAt < FEED_CACHE_TTL_MS) return feedCache.posts
+async function loadBlogFeed(maxAge = FEED_CACHE_TTL_MS): Promise<BlogPost[] | null> {
+  if (feedCache && Date.now() - feedCache.cachedAt < maxAge) return feedCache.posts
   try {
     const res = await fetch(BLOG_FEED_URL)
     if (!res.ok) {
@@ -233,11 +233,16 @@ export async function fetchBlogFeed(): Promise<BlogFeedResult> {
 
 export async function fetchBlogPostBySlug(slug: string): Promise<BlogPostLookupResult> {
   if (!slug) return { status: 'not-found' }
-  const posts = await loadBlogFeed()
-  // One without a single story is broken. It does not say that this one is gone.
-  if (!posts?.length) return { status: 'unavailable' }
-  const post = posts.find((p) => p.slug === slug)
-  return post ? { status: 'found', post } : { status: 'not-found' }
+  let answer: BlogPostLookupResult = { status: 'unavailable' }
+  for (const maxAge of [FEED_CACHE_TTL_MS, FEED_FRESH_MS]) {
+    const posts = await loadBlogFeed(maxAge)
+    // One without a single story is broken. It does not say that this one is gone.
+    if (!posts?.length) break
+    const post = posts.find((p) => p.slug === slug)
+    if (post) return { status: 'found', post }
+    answer = { status: 'not-found' }
+  }
+  return answer
 }
 
 /** Test-only handles — keep mappers private to runtime callers. */

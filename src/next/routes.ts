@@ -77,12 +77,20 @@ const screenAt = (path: string, screen: Screen, part?: string): Route<Place> => 
   render: (params) => ({ kind: 'screen', screen, params, part }),
 })
 
+/** What can be the code of a country (countries/record.ts). */
+const CODE = /^[a-z]{2}$/i
+
 const SCREENS: Route<Place>[] = [
   screenAt('/', 'home'),
   screenAt('/today', 'today'),
   screenAt('/globe', 'map'),
   screenAt('/insights', 'countries'),
-  screenAt('/country/:code', 'country'),
+  {
+    path: '/country/:code',
+    // Anything else would be on the page as the name of a country.
+    render: ({ code }) =>
+      CODE.test(code) ? { kind: 'screen', screen: 'country', params: { code } } : { kind: 'missing' },
+  },
   screenAt('/blog', 'stories'),
   screenAt('/dispatch', 'stories', 'elsewhere'),
   screenAt('/blog/:slug', 'story'),
@@ -145,7 +153,7 @@ export function resolve(address: Address): Place {
 
   // Posts, country pages and search results link to one country this way.
   const country = path === '/insights' ? query.get('country') : null
-  if (country && /^[a-z]{2,3}$/i.test(country)) {
+  if (country && CODE.test(country)) {
     query.delete('country')
     return moved(`/country/${country.toUpperCase()}`, query, address)
   }

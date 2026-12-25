@@ -92,8 +92,8 @@ interface Page {
   under?: Menu
   /** There is no such page. */
   gone?: true
-  /** The words on it are not ours: it is not for search results. */
-  borrowed?: true
+  /** It is not for search results: the words on it are not ours, or there are none. */
+  unlisted?: boolean
   /** What it is in the terms of schema.org. */
   fact?: Record<string, unknown>
 }
@@ -301,11 +301,14 @@ function story({ t, a, lang }: Say, slug: string, { story: post }: Found): Page 
   // The feed has one that it cut out of the text, in the first language that this has.
   const begins = post.bodyLang === own ? post.dek : null
   const about = written ?? begins ?? title
+  // None while its text is still to come.
+  const langs = (['en', 'ko'] as const).filter((one) => readingOf(post, one).lang === one)
   return {
     title,
     about,
     path,
-    langs: (['en', 'ko'] as const).filter((one) => readingOf(post, one).lang === one),
+    langs: langs.length > 0 ? langs : undefined,
+    unlisted: langs.length === 0,
     under: 'stories',
     words: html`${own !== lang && html`<p>${t(...NO_VERSION)}</p>`}
 <article lang="${own}"><h1>${title}</h1>${written && html`<p>${written}</p>`}
@@ -332,7 +335,7 @@ function article({ t, a, lang }: Say, slug: string, { article: found }: Found): 
   if (found === null) {
     return without(t(...HEADS.noArticle), path, t(...NOT_KEPT), true)
   }
-  if (!found) return { ...without(t('Article', '기사'), path), borrowed: true }
+  if (!found) return { ...without(t('Article', '기사'), path), unlisted: true }
   const { title, articleUrl: url, countryCode: code } = found
   const newsroom = newsroomOf(found)
   const begins = newsExcerpt(found.summaryEn, found.summaryKo, found.summary)
@@ -342,7 +345,7 @@ function article({ t, a, lang }: Say, slug: string, { article: found }: Found): 
     title,
     about: begins ?? title,
     path,
-    borrowed: true,
+    unlisted: true,
     under: 'stories',
     words: html`<article><h1 lang="${langOf(title)}">${title}</h1>
 <p>${by}</p>
@@ -502,7 +505,7 @@ export function plainOf(place: Exclude<Place, { kind: 'moved' }>, asked: Asked):
   const [name, params] = place.kind === 'screen' ? [place.screen, place.params] : ['missing' as const, {}]
   const page = PAGES[name](say, params, asked)
 
-  const { title, about, words, under, gone = false, borrowed, fact } = page
+  const { title, about, words, under, gone = false, unlisted, fact } = page
   const langs = page.langs ?? ['en', 'ko']
   const own = langs.includes(lang) ? lang : langs[0]
   const at = (to: string, one = own) => CANONICAL_ORIGIN + inLanguage(href(to, from), one)
@@ -517,7 +520,7 @@ export function plainOf(place: Exclude<Place, { kind: 'moved' }>, asked: Asked):
     about,
     gone,
     // Under /next it is a preview: the pages of the current site are the ones to list.
-    listed: !gone && !borrowed && !/^\/next(?=\/|$)/.test(from),
+    listed: !gone && !unlisted && !/^\/next(?=\/|$)/.test(from),
     isArticle: name === 'story' && !gone,
     url,
     others:

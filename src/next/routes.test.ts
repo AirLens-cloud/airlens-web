@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { routes as currentRoutes } from '../App'
 import { LEGACY_REDIRECTS } from '../app/redirects'
 import { LEGAL_DOCS } from '../content/legal'
+import { RECORD } from './countries/record'
 import { currentSiteHref, DOCUMENT_NAMES, href, resolve, SCREEN_PATHS, type Place } from './routes'
 
 const at = (address: string): Place => resolve(new URL(address, 'https://airlens.cloud'))
@@ -93,6 +94,16 @@ describe('resolve', () => {
   it('says so when there is no such page', () => {
     for (const address of ['/nowhere', '/next/nowhere', '/nextdoor', '/country/%']) {
       expect(at(address), address).toEqual({ kind: 'missing' })
+    }
+  })
+
+  it('takes no other words for the code of a country', () => {
+    for (const words of ['korea', 'KOR', 'K', 'K1', 'KR%20', 'Account%20locked', '%3Cb%3E']) {
+      expect(at(`/country/${words}`), words).toEqual({ kind: 'missing' })
+      expect(at(`/insights?country=${words}`), words).toMatchObject({ screen: 'countries' })
+    }
+    for (const { code } of [...RECORD.countries, { code: 'kr' }]) {
+      expect(at(`/country/${code}`), code).toMatchObject({ screen: 'country', params: { code } })
     }
   })
 })
