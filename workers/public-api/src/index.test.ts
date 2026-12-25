@@ -347,6 +347,123 @@ describe('upstream failures', () => {
   });
 });
 
+// A read of the data host gets 8 seconds for headers and body together.
+// AbortSignal.timeout runs on a timer that fake timers cannot drive, so these
+// tests swap in the same signal built on setTimeout.
+describe('slow or broken data host', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+      return controller.signal;
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Headers arrive after `headerMs`, then part of the body, then `after` runs. */
+  function partialBody(
+    signal: AbortSignal | null | undefined,
+    after: (body: ReadableStreamDefaultController<Uint8Array>) => void,
+  ) {
+    return new Response(
+      new ReadableStream<Uint8Array>({
+        start(body) {
+          body.enqueue(new TextEncoder().encode('{"points":['));
+          signal?.addEventListener('abort', () => body.error(signal.reason));
+          after(body);
+        },
+      }),
+      { status: 200 },
+    );
+  }
+
+  const hosts = {
+    'never answers': (_input: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }),
+    'stops in the middle of the body': async (_input: unknown, init?: RequestInit) =>
+      partialBody(init?.signal, () => {}),
+    'answers late and then stops': (_input: unknown, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        setTimeout(() => resolve(partialBody(init?.signal, () => {})), 5000);
+      }),
+    'breaks off in the middle of the body': async (_input: unknown, init?: RequestInit) =>
+      partialBody(init?.signal, (body) => {
+        setTimeout(() => body.error(new TypeError('terminated')), 100);
+      }),
+  };
+
+  /** The response, which has to be there once 8 seconds have passed. */
+  async function within8s(pending: Response | Promise<Response>): Promise<Response> {
+    let res: Response | undefined;
+    void Promise.resolve(pending).then((r) => {
+      res = r;
+    });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(res).toBeDefined();
+    return res as Response;
+  }
+
+  describe.each(Object.entries(hosts))('a host that %s', (label, host) => {
+    it('gives 502 on /v1', async () => {
+      vi.stubGlobal('fetch', host);
+      const res = await within8s(get('/v1/grid/latest?variable=pm25'));
+      expect(res.status).toBe(502);
+      expect((await readBody(res)).message).toBe(
+        label === 'never answers' ? 'snapshot origin unreachable' : 'snapshot origin stopped answering',
+      );
+    });
+
+    it('gives an in-band tool error on /mcp', async () => {
+      vi.stubGlobal('fetch', host);
+      const call = {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'get_pollutant_at', arguments: { lat: 37, lon: 127 } },
+      };
+      const res = await within8s(
+        worker.fetch(
+          new Request('https://api.airlens.cloud/mcp', {
+            method: 'POST',
+            body: JSON.stringify([call, { ...call, id: 2 }]),
+          }),
+          makeEnv(),
+        ),
+      );
+      expect(res.status).toBe(200);
+      const replies = await readBody(res);
+      expect(replies).toHaveLength(2);
+      for (const reply of replies) expect(reply.result.isError).toBe(true);
+    });
+  });
+
+  it('says so when the file is not JSON', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<html>', { status: 200 }));
+    const res = await get('/v1/grid/latest?variable=pm25');
+    expect(res.status).toBe(502);
+    expect((await readBody(res)).message).toBe('snapshot is not valid JSON');
+  });
+
+  it('does not cut off a read before 8 seconds', async () => {
+    vi.stubGlobal('fetch', hosts['never answers']);
+    let settled = false;
+    void Promise.resolve(get('/v1/stations')).then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+  });
+});
+
 describe('DATA_ORIGIN handling', () => {
   it('trailing slash on DATA_ORIGIN does not double the slash', async () => {
     let captured = '';
