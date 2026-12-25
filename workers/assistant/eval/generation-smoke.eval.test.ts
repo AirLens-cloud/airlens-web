@@ -41,6 +41,7 @@ import wranglerToml from '../wrangler.toml?raw';
 import { GENERATOR_ENABLED, generateAnswer, wranglerVars } from './generate';
 import { buildRagStream } from '../src/chat-stream';
 import type { RetrievedMatch } from '../src/rag';
+import { CASES } from './cases'; // TEMPORARY, with the block at the end
 import type { ChatStreamEvent, CorpusVectorMetadata, Env } from '../src/types';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -295,4 +296,124 @@ describe.skipIf(!GENERATOR_ENABLED)('first visible word — buildRagStream again
       expect(firstMs, 'ms to the first visible word').toBeLessThanOrEqual(FIRST_WORDS_MS);
     }, 70_000);
   }
+});
+
+// ── TEMPORARY: one-off thinking on/off measurement — remove after one run ───
+
+const RUNS = 5;
+const NEURON_CEILING = 1500;
+const MODES = ['true', 'false'] as const;
+// Thinking-on answers run well past the 30 s used above.
+const LONG_CHAT_TIMEOUT_MS = 120_000;
+
+interface Usage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  neurons?: number;
+}
+
+function neuronsOf(usage: Usage | null): number {
+  if (typeof usage?.neurons === 'number') return usage.neurons;
+  if (typeof usage?.prompt_tokens === 'number' && typeof usage.completion_tokens === 'number') {
+    return usage.prompt_tokens * 0.0091 + usage.completion_tokens * 0.0273;
+  }
+  return 60;
+}
+
+function medianAndMax(values: number[]): { median: number; max: number } {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = (sorted.length - 1) / 2;
+  return { median: (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2, max: sorted[sorted.length - 1] };
+}
+
+const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+describe.skipIf(!GENERATOR_ENABLED)('TEMPORARY thinking on/off measurement', () => {
+  it('logs every answer with thinking on and off', async () => {
+    let neurons = 0;
+    let failed = 0;
+    const timings = new Map<string, { mode: string; question: string; first: number[]; total: number[] }>();
+    const log = (line: object) => console.log(`[10wh] ${JSON.stringify(line)}`);
+    const checkCeiling = () => {
+      if (neurons > NEURON_CEILING) throw new Error(`neuron ceiling passed: ${neurons.toFixed(0)}`);
+    };
+
+    try {
+      for (let run = 1; run <= RUNS; run++) {
+        for (const { question } of FIRST_WORDS_CASES) {
+          for (const mode of run % 2 === 1 ? MODES : [...MODES].reverse()) {
+            checkCeiling();
+            try {
+              const answer = await askWorker(question, { ENABLE_THINKING: mode }, LONG_CHAT_TIMEOUT_MS);
+              const { firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, text, failures } = answer;
+              neurons += neuronsOf(usage);
+              if (failures.length === 0 && finishReason !== null && contentChars !== null && firstMs !== null) {
+                const key = `${mode} ${question}`;
+                const seen = timings.get(key) ?? { mode, question, first: [], total: [] };
+                seen.first.push(firstMs);
+                seen.total.push(totalMs);
+                timings.set(key, seen);
+              } else {
+                failed++;
+              }
+              log({ mode, question, run, firstMs, totalMs, reasoningChars, contentChars, usage, finishReason, failures, text });
+            } catch (err) {
+              neurons += neuronsOf(null);
+              failed++;
+              log({ mode, question, run, error: message(err) });
+            }
+          }
+        }
+      }
+
+      for (const testCase of CASES) {
+        for (const mode of MODES) {
+          checkCeiling();
+          let usage: Usage | null = null;
+          const withMode: typeof fetch = async (url, init) => {
+            const body = {
+              ...(JSON.parse(init?.body as string) as object),
+              chat_template_kwargs: { enable_thinking: mode === 'true' },
+            };
+            const res = await fetch(url, {
+              ...init,
+              body: JSON.stringify(body),
+              signal: AbortSignal.timeout(LONG_CHAT_TIMEOUT_MS),
+            });
+            if (res.ok) usage = ((await res.clone().json()) as { result?: { usage?: Usage } }).result?.usage ?? null;
+            return res;
+          };
+          const started = performance.now();
+          try {
+            const { text, finishReason } = await generateAnswer(
+              { model: wranglerVars().chatModel, ...testCase },
+              withMode,
+            );
+            const ms = Math.round(performance.now() - started);
+            const lower = text.toLowerCase();
+            neurons += neuronsOf(usage);
+            log({
+              mode,
+              case: testCase.id,
+              ms,
+              neurons: neuronsOf(usage),
+              finishReason,
+              mustAvoidHit: (testCase.mustAvoid ?? []).filter((s) => lower.includes(s)),
+              mustMentionOk: testCase.mustMentionOneOf?.some((s) => lower.includes(s)) ?? null,
+              text,
+            });
+          } catch (err) {
+            neurons += neuronsOf(usage);
+            failed++;
+            log({ mode, case: testCase.id, error: message(err) });
+          }
+        }
+      }
+    } finally {
+      for (const { mode, question, first, total } of timings.values()) {
+        log({ summary: true, mode, question, answers: first.length, firstMs: medianAndMax(first), totalMs: medianAndMax(total) });
+      }
+      log({ summary: true, failed, neurons: Math.round(neurons) });
+    }
+  }, 25 * 60_000);
 });
