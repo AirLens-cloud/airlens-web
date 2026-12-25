@@ -304,8 +304,8 @@ export default function How() {
               ? readings === 'loading' && loading
               : stations.length > 0 &&
                 t(
-                  `OpenAQ, measured ${ago(now - readings.hourMs)}`,
-                  `OpenAQ, ${ago(now - readings.hourMs)}에 측정`,
+                  `AirKorea, through OpenAQ, measured ${ago(now - readings.hourMs)}`,
+                  `에어코리아(OpenAQ 경유), ${ago(now - readings.hourMs)}에 측정`,
                 )
           }
         >

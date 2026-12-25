@@ -141,7 +141,9 @@ export function startScene(
     set('uRidge', PICTURES[state.picture!].ridge)
     set('uSunAt', PICTURES[state.picture!].sun)
     set('uPm25', hazes[0].value)
-    set('uCover', state.cover.value)
+    const aside = state.view!.aside?.()
+    set('uCover', aside === undefined ? state.cover.value : 1)
+    set('uAside', (aside ?? 0) * scale * (1 - state.cover.value))
     // Without a word there is no picture of one either.
     set('uInk', state.word ? state.ink.value : 0)
     set('uTime', time)

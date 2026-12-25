@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore } from '../store/locationChoiceStore'
+import { useLang } from './lib/lang'
 import { start } from './start'
 
 // Their code is not needed here.
@@ -27,6 +28,28 @@ it('opens in the language of the address, and in the last one chosen when it com
   const back = Object.assign(new Event('pageshow'), { persisted: true })
   await act(async () => window.dispatchEvent(back))
   expect(screen.getByText('There is no page at this address.')).toBeDefined()
+})
+
+it('keeps the language when Back only leads to another place on the page', async () => {
+  chosen = null
+  window.history.replaceState(null, '', '/next/nowhere?lang=ko')
+  await act(async () => start({ kind: 'missing' }))
+  // The reader has changed to English since. The address of that place is still the Korean one.
+  act(() => useLang.getState().choose('en'))
+  window.history.replaceState(null, '', '/next/nowhere?lang=ko')
+  const back = () => act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
+  await back()
+  expect(screen.getByText('There is no page at this address.')).toBeDefined()
+  expect(window.location.href).toBe('http://localhost:3000/next/nowhere')
+  // What is chosen in another tab is not for this one: a link to a place on it does the same.
+  chosen = 'ko'
+  await back()
+  expect(screen.getByText('There is no page at this address.')).toBeDefined()
+  // And the other way round.
+  act(() => useLang.getState().choose('ko'))
+  window.history.replaceState(null, '', '/next/nowhere')
+  await back()
+  expect(window.location.search).toBe('?lang=ko')
 })
 
 it('goes to the part of the screen that the address stands for', async () => {

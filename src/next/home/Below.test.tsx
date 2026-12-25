@@ -98,7 +98,7 @@ describe('Where the number comes from', () => {
       'Instruments that measure the air where they stand. We have readings from 3 of them within ' +
         '20\u00a0km of Seoul: 8.3 to 42\u00a0µg/m³ in the same hour. Where there is no station nothing ' +
         'is measured. We do not mix this into the two values at the top.',
-      'OpenAQ, 10 hours ago',
+      'AirKorea, through OpenAQ, 10 hours ago',
     ])
     // 4 km are a fifth of the way to the edge. North is up.
     expect(holes()).toEqual([[50, 50], [59, 41], [68, 32]])
@@ -118,14 +118,14 @@ describe('Where the number comes from', () => {
     )
     expect(holes()).toEqual([])
     // Nothing was measured here ten hours ago either.
-    expect(texts(source('Stations on the ground'))[1]).toBe('OpenAQ')
+    expect(texts(source('Stations on the ground'))[1]).toBe('AirKorea, through OpenAQ')
   })
 
   it('does not take a failed request for a place without stations', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     open({ readings: GONE })
     await screen.findByText(/Their readings could not be loaded\.$/)
-    expect(texts(source('Stations on the ground'))[1]).toBe('OpenAQ')
+    expect(texts(source('Stations on the ground'))[1]).toBe('AirKorea, through OpenAQ')
     cleanup()
     clearResourceCache()
     open({ readings: NEVER })
@@ -173,7 +173,7 @@ describe('Where the number comes from', () => {
     expect(texts(source('땅 위의 관측 지점'))).toEqual([
       '서 있는 자리의 공기를 직접 잽니다. 서울 20km 안에서는 2곳의 값을 받고 있고, 같은 시각에 잰 값은 ' +
         '20~42\u00a0µg/m³입니다. 지점이 없는 자리에는 잰 값이 없습니다. 맨 위의 두 값에는 섞지 않습니다.',
-      'OpenAQ, 10시간 전',
+      '에어코리아(OpenAQ 경유), 10시간 전',
     ])
     expect(lead()).toBe('한 풍경을 세 가지 자료가 아는 만큼만 그렸습니다. 서울 종묘와 북한산. Pexels 영상.')
   })

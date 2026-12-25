@@ -22,6 +22,9 @@ import type { OpenMeteoWeatherHourly, OpenMeteoWeatherProxyResponse } from '../t
 const FETCH_TIMEOUT_MS = 8000
 const DEFAULT_HOURS = 24
 
+/** As exact as weather gets, about a kilometre: nobody needs to know which house it is for. */
+const roughly = (degrees: number) => String(Math.round(degrees * 100) / 100)
+
 async function fetchProxyHourly<T>(
   route: string,
   lat: number,
@@ -29,7 +32,7 @@ async function fetchProxyHourly<T>(
   hours: number,
 ): Promise<T | null> {
   if (!COMMUNITY_API_BASE) return null
-  const params = new URLSearchParams({ lat: String(lat), lon: String(lon), hours: String(hours) })
+  const params = new URLSearchParams({ lat: roughly(lat), lon: roughly(lon), hours: String(hours) })
   try {
     const res = await fetch(`${COMMUNITY_API_BASE}${route}?${params}`, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

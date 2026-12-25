@@ -2,7 +2,7 @@ import { StrictMode, type ComponentProps } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { showAsked } from './lib/askedCity'
-import { startLang } from './lib/lang'
+import { keepLang, startLang } from './lib/lang'
 import { scrollBack } from './lib/scrollBack'
 
 export function start(place: ComponentProps<typeof App>['place']): void {
@@ -15,6 +15,8 @@ export function start(place: ComponentProps<typeof App>['place']): void {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) startLang(true)
   })
+  // Or only a place on this page, and the address that this had then.
+  window.addEventListener('popstate', keepLang)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App place={place} />

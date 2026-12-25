@@ -13,17 +13,18 @@ const PATIENCE_MS = 20_000
  * grows when the forecast is in, and again when the reader comes near its lower part.
  */
 export function scrollBack(visit: NavigationTimingType | undefined, opensAt = ''): void {
-  const key = `airlens-scroll:${window.location.pathname}`
+  // The documents of /legal change the address without a new page.
+  const key = () => `airlens-scroll:${window.location.pathname}`
   const again = visit === 'reload' || visit === 'back_forward'
   const { hash } = window.location
   // A reload goes without the :target, too: its mark is for finding the part on arrival.
   const named = again ? '' : hash.slice(1) || opensAt
   // Where to go; 0 once the reader is there, or goes their own way.
-  let top = again ? Number(recall(key, 'sessionStorage')) : 0
+  let top = again ? Number(recall(key(), 'sessionStorage')) : 0
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      remember(key, String(top || Math.round(window.scrollY)), 'sessionStorage')
+      remember(key(), String(top || Math.round(window.scrollY)), 'sessionStorage')
     }
   })
 

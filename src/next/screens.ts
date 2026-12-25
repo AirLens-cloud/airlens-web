@@ -19,4 +19,5 @@ export const LATER: Partial<
   article: () => import('./story/Article'),
   trust: () => import('./trust/Trust'),
   methods: () => import('./methods/Methods'),
+  about: () => import('./about/About'),
 }

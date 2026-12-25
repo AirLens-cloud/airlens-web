@@ -12,7 +12,13 @@ const SCREENS: Partial<Record<string, ComponentType<ScreenProps>>> = Object.from
 )
 
 /** These say in their title what they are about. */
-const OWN_TITLE: ReadonlySet<Screen | null> = new Set(['today', 'country', 'story', 'article'] as const)
+const OWN_TITLE: ReadonlySet<Screen | null> = new Set([
+  'today',
+  'country',
+  'story',
+  'article',
+  'about',
+] as const)
 
 export default function App({ place }: { place: Exclude<Place, { kind: 'moved' }> }) {
   const t = useT()

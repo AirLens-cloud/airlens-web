@@ -586,7 +586,7 @@ const TODAY_FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Why is there no uncertainty range next to the PM2.5 number?',
-    a: 'Because neither model is published with one, and the page says so instead of inventing it. AirLens does publish a p10-p90 range of its own for 45 cities on the Insights page: the value is expected to fall inside it about 80% of the time.',
+    a: 'Because neither model is published with one, and the page says so instead of inventing it. AirLens does publish a p10-p90 range of its own for some of the cities on the Insights page: the value is expected to fall inside it about 80% of the time.',
   },
   {
     q: 'What is a DQSS grade?',

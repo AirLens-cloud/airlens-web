@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { routes as currentRoutes } from '../App'
 import { LEGACY_REDIRECTS } from '../app/redirects'
 import { LEGAL_DOCS } from '../content/legal'
-import { currentSiteHref, href, resolve, SCREEN_PATHS, type Place } from './routes'
+import { currentSiteHref, DOCUMENT_NAMES, href, resolve, SCREEN_PATHS, type Place } from './routes'
 
 const at = (address: string): Place => resolve(new URL(address, 'https://airlens.cloud'))
 
@@ -51,6 +51,19 @@ describe('resolve', () => {
   it('opens the stories at those from elsewhere for the address of the former news page', () => {
     expect(at('/dispatch')).toEqual({ kind: 'screen', screen: 'stories', params: {}, part: 'elsewhere' })
     expect(at('/blog')).toEqual({ kind: 'screen', screen: 'stories', params: {} })
+  })
+
+  it('opens a document on the screen that says who we are, at the documents', () => {
+    expect(at('/legal/terms')).toEqual({
+      kind: 'screen',
+      screen: 'about',
+      params: { doc: 'terms' },
+      part: 'docs',
+    })
+    expect(at('/about')).toEqual({ kind: 'screen', screen: 'about', params: {} })
+    // The current site shows the first of them for a name that it does not know.
+    expect(at('/legal/nothing')).toEqual({ kind: 'missing' })
+    expect(Object.keys(DOCUMENT_NAMES)).toEqual(LEGAL_DOCS.map((doc) => doc.id))
   })
 
   it('opens the country page for a link to one country', () => {

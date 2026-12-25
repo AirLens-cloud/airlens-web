@@ -31,9 +31,9 @@ describe('fetchWeatherHours', () => {
     ])
   })
 
-  it('tells nobody more than the neighbourhood', async () => {
+  it('asks for enough of them that the last of a day is still there in an old answer', async () => {
     vi.mocked(fetchWeather).mockResolvedValue(SEOUL)
-    await fetchWeatherHours(37.566535, 126.977969)
+    await fetchWeatherHours(37.57, 126.98)
     expect(vi.mocked(fetchWeather).mock.calls).toEqual([[37.57, 126.98, 30]])
   })
 

@@ -1,0 +1,341 @@
+/* Who we are. What lies right of --split is covered: the sky first, and under it the part of a
+   list that is not finished. */
+.nx-about {
+  --split: 58%; /* split.ts keeps it out of the words of the menu */
+  --line: rgb(var(--nx-shade) / 0.26);
+}
+
+.nx-about-view {
+  position: relative;
+}
+
+.nx-about-view > .nx-sky {
+  --horizon: calc(100cqh * 0.585);
+}
+
+/* The outer two columns are what a wide window has left beside the page. */
+.nx-halves {
+  --edge: max(0px, (100% - var(--nx-width)) / 2);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--edge) calc(var(--split) - var(--edge)) minmax(0, 1fr) var(--edge);
+}
+
+.nx-about-can {
+  grid-column: 2;
+  padding-inline: var(--nx-gutter) 48px;
+}
+
+.nx-about-cannot {
+  grid-column: 3;
+  padding-inline: 40px var(--nx-gutter);
+}
+
+.nx-about-view > .nx-halves {
+  min-height: max(100svh, 640px);
+}
+
+.nx-about-view .nx-about-can {
+  align-self: start;
+  padding-top: clamp(88px, 12.2svh, 128px);
+}
+
+.nx-about-view .nx-about-cannot {
+  align-self: end;
+  padding-block: 128px 56px;
+}
+
+/* Without a canvas nothing covers the other half of the still. */
+:is(.nx-sky:not(:has([data-covered])) ~ .nx-halves, .nx-about-state) {
+  background: linear-gradient(to right, #0000 var(--split), var(--nx-air) 0);
+}
+
+.nx-about h1 {
+  max-width: 12em;
+  font-size: var(--nx-fs-finding);
+}
+
+.nx-about h2 {
+  font-size: var(--nx-fs-day);
+}
+
+.nx-about-view .nx-about-can p {
+  max-width: 34em;
+  margin-top: 16px;
+  font-weight: 520;
+  line-height: 1.45;
+}
+
+.nx-about-view .nx-about-can p + p {
+  margin-top: 4px;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-about ul {
+  margin-top: 28px;
+}
+
+.nx-about-cannot :is(li, ul + p) {
+  padding-block: 16px;
+  border-top: 1.5px solid var(--line);
+}
+
+.nx-about-cannot h3 {
+  font-size: var(--nx-fs-answer);
+  line-height: 1.3;
+}
+
+.nx-about-cannot :is(li p, ul + p) {
+  margin-top: 4px;
+  color: var(--nx-ink-soft);
+  line-height: 1.45;
+}
+
+.nx-about-cannot ul + p {
+  margin-top: 0;
+  font-size: var(--nx-fs-small);
+}
+
+.nx-about-state > * {
+  padding-block: clamp(64px, 8vw, 112px);
+}
+
+.nx-about-can li {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.52fr) minmax(0, 1fr);
+  gap: 4px 24px;
+  align-items: baseline;
+  padding-block: 16px;
+  border-top: 1px solid var(--nx-paper-line);
+}
+
+.nx-about-can li:first-child {
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-about-can h3 {
+  font-size: var(--nx-fs-part);
+}
+
+.nx-about-can li p {
+  color: var(--nx-ink-soft);
+  line-height: 1.5;
+}
+
+/* One paper for all that comes below. */
+.nx-about ~ .nx-section + .nx-section {
+  padding-top: 0;
+}
+
+.nx-asked {
+  margin-top: clamp(36px, 4vw, 56px);
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-asked article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px clamp(32px, 6vw, 96px);
+  padding-block: 28px;
+  border-bottom: 1px solid var(--nx-paper-line);
+}
+
+.nx-asked p {
+  max-width: 38em;
+}
+
+/* Where to read on. */
+.nx-asked p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 8px;
+  font-weight: 560;
+}
+
+.nx-docs {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 36px clamp(32px, 6vw, 96px);
+  padding-top: 24px;
+  border-top: 2px solid var(--nx-ink);
+}
+
+.nx-docs > div {
+  position: sticky;
+  top: var(--nx-bar-room);
+}
+
+.nx-docs > div h2 {
+  font-size: var(--nx-fs-day);
+}
+
+.nx-docs nav {
+  display: grid;
+  margin-top: 20px;
+}
+
+.nx-docs nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  border-top: 1px solid var(--nx-paper-line);
+  color: var(--nx-ink-soft);
+  font-size: var(--nx-fs-answer);
+  text-decoration: none;
+}
+
+.nx-docs nav a:is(:hover, [aria-current]) {
+  color: var(--nx-ink);
+}
+
+.nx-docs nav [aria-current] {
+  font-weight: 640;
+}
+
+.nx-docs nav [aria-current]::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 4px solid var(--nx-ink);
+  border-radius: var(--nx-r-pill);
+}
+
+.nx-docs article {
+  max-width: 44em;
+}
+
+.nx-docs article > .nx-lead {
+  margin-top: 16px;
+}
+
+.nx-docs article > .nx-lead + p {
+  margin-top: 12px;
+  color: var(--nx-ink-soft);
+}
+
+.nx-docs article > section {
+  margin-top: 36px;
+}
+
+.nx-docs h3 {
+  font-size: var(--nx-fs-lead);
+  line-height: 1.3;
+}
+
+.nx-docs section > :last-child {
+  margin-top: 8px;
+}
+
+.nx-docs dl {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px 20px;
+}
+
+.nx-docs dt {
+  color: var(--nx-ink-soft);
+}
+
+@media (max-width: 768px) {
+  /* The view on top, and what it cannot say on a cover below it. */
+  .nx-about {
+    --view: max(72svh, 470px);
+  }
+
+  .nx-about-view > .nx-sky {
+    --horizon: calc(100cqh * 0.6);
+
+    bottom: auto;
+    height: var(--view);
+  }
+
+  .nx-halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-about-view > .nx-halves {
+    grid-template-rows: minmax(var(--view), auto) auto;
+    min-height: 0;
+  }
+
+  :is(.nx-about-can, .nx-about-cannot) {
+    grid-column: 1;
+    padding-inline: var(--nx-gutter);
+  }
+
+  .nx-about-view .nx-about-can {
+    padding-top: 72px;
+  }
+
+  .nx-about-view .nx-about-can p {
+    margin-top: 12px;
+  }
+
+  .nx-about-cannot,
+  .nx-about-view .nx-about-cannot {
+    padding-block: 40px;
+    background: var(--nx-air);
+  }
+
+  :is(.nx-sky:not(:has([data-covered])) ~ .nx-halves, .nx-about-state) {
+    background: none;
+  }
+
+  .nx-about-can li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.nx-asked article, .nx-docs) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-docs > div {
+    position: static;
+  }
+
+  .nx-docs nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .nx-docs nav a {
+    min-height: var(--nx-tap);
+    padding-inline: 16px;
+    border: 0;
+    border-radius: var(--nx-r-pill);
+    background: var(--nx-floor);
+    color: var(--nx-ink);
+    font-size: var(--nx-fs-small);
+  }
+
+  .nx-docs nav a[aria-current] {
+    background: var(--nx-ink);
+    color: var(--nx-paper);
+  }
+
+  .nx-docs nav [aria-current]::after {
+    display: none;
+  }
+
+  .nx-docs dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .nx-docs dd + dt {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* The title takes three lines, and the text still ends above the hills. */
+  .nx-about {
+    --view: max(72svh, 560px);
+  }
+}

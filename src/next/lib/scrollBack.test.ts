@@ -147,6 +147,17 @@ describe('a page that is loaded again', () => {
     expect(window.scrollY).toBe(0)
   })
 
+  it('finds it under the address that the page had when it was left', () => {
+    load('navigate')
+    growTo(6200)
+    window.history.pushState(null, '', '/next/legal/terms')
+    scrollTo(2500)
+    leave()
+    load('reload')
+    growTo(6200)
+    expect(window.scrollY).toBe(2500)
+  })
+
   it('does without it where storage is blocked', () => {
     const blocked = () => {
       throw new Error('blocked')

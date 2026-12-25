@@ -139,7 +139,7 @@ export default function Sources({ location, city, analysis, now }: SourcesProps)
             {t(...aboutStations(near, city))}
           </p>
           <p className="nx-cut-source">
-            OpenAQ
+            {t('AirKorea, through OpenAQ', '에어코리아(OpenAQ 경유)')}
             {typeof readings !== 'string' &&
               stations.length > 0 &&
               `, ${writeAge(now - readings.hourMs, lang)}`}

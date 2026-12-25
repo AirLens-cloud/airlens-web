@@ -74,7 +74,7 @@ export const METHODOLOGY_SECTIONS: MethodologySection[] = [
     title: 'Nature: forecast',
     what: 'A value describing a future condition, produced by a model run ahead of time rather than observed as it happens.',
     why: 'Forecasts let you plan ahead of a pollution event instead of reacting to it after the fact.',
-    limitations: 'Forecast skill decreases the further out the horizon extends. Most forecasts here are a single number, because the models behind them (CAMS and GEFS-Aerosols) are published without a range. AirLens adds a p10–p90 range of its own for 45 cities (as of December 2026).',
+    limitations: 'Forecast skill decreases the further out the horizon extends. Most forecasts here are a single number, because the models behind them (CAMS and GEFS-Aerosols) are published without a range. AirLens adds a p10–p90 range of its own for some of the cities.',
     relatedTermIds: ['forecast', 'p10-p90'],
     exampleLabel: 'See forecasts on Weather',
     exampleHref: '/weather',

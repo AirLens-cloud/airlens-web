@@ -61,7 +61,7 @@ a {
 }
 
 /* In a line of text a link is still 24px high for a finger. The lines stay where they are. */
-p a {
+:is(p, dd) a {
   padding-block: 4px;
 }
 

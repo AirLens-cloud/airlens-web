@@ -43,7 +43,7 @@ export function Still({ picture, waits, ...more }: StillProps) {
  * the graphics allow it a moving canvas goes over both and lifts a cover of its
  * own, a film goes on from the still, and the header offers to pause it all.
  */
-export default function Sky({ picture, word, pm25, moment, cut, text, label }: SkyProps) {
+export default function Sky({ picture, word, pm25, moment, cut, aside, text, label }: SkyProps) {
   const [begun, setBegun] = useState(false)
   if (pm25 !== null && !begun) setBegun(true)
   const { host, still, scene, playing, hasScene } = useScene(startScene, text, begun)
@@ -52,8 +52,8 @@ export default function Sky({ picture, word, pm25, moment, cut, text, label }: S
   const covered = pm25 === null || loaded !== picture || hasScene
 
   useEffect(
-    () => scene.current?.show({ picture, word, pm25, moment, cut }),
-    [scene, picture, word, pm25, moment, cut, begun],
+    () => scene.current?.show({ picture, word, pm25, moment, cut, aside }),
+    [scene, picture, word, pm25, moment, cut, aside, begun],
   )
 
   return (

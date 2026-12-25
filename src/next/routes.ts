@@ -47,6 +47,24 @@ export const SCREEN_PATHS = {
   about: '/about',
 } as const satisfies Partial<Record<Screen, string>>
 
+export type DocumentId =
+  | 'privacy'
+  | 'terms'
+  | 'ai-disclaimer'
+  | 'aup'
+  | 'data-contribution'
+  | 'model-card'
+
+/** What stands at /legal/…, and what it is called. */
+export const DOCUMENT_NAMES: Record<DocumentId, [en: string, ko: string]> = {
+  privacy: ['Privacy', '개인정보'],
+  terms: ['Terms', '이용약관'],
+  'ai-disclaimer': ['AI disclaimer', 'AI 안내'],
+  aup: ['Acceptable use', '이용 규칙'],
+  'data-contribution': ['Data contribution', '자료 보내기'],
+  'model-card': ['Model card', '모델 카드'],
+}
+
 /** What an address leads to. */
 export type Place =
   /** `part` is the id of what it opens at, unless a `#` names another. */
@@ -73,7 +91,12 @@ const SCREENS: Route<Place>[] = [
   screenAt('/methodology', 'methods'),
   screenAt('/glossary', 'methods', 'terms'),
   screenAt('/about', 'about'),
-  screenAt('/legal/:doc', 'about'),
+  ...Object.keys(DOCUMENT_NAMES).map(
+    (doc): Route<Place> => ({
+      path: `/legal/${doc}`,
+      render: () => ({ kind: 'screen', screen: 'about', params: { doc }, part: 'docs' }),
+    }),
+  ),
 ]
 
 /** Pages of the current site that became a part of another screen. */
