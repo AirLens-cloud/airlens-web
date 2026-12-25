@@ -151,9 +151,11 @@ describe('fetchBlogPostBySlug', () => {
       expect((await fetchBlogPostBySlug('new')).status).toBe('found')
       expect(then).toHaveBeenCalledTimes(1)
 
-      mockFetch({ ok: false, throws: true })
+      // It has what it read before, if it cannot do so.
+      const failed = mockFetch({ ok: false, throws: true })
       vi.advanceTimersByTime(FEED_FRESH_MS)
-      expect((await fetchBlogPostBySlug('newer')).status).toBe('unavailable')
+      expect((await fetchBlogPostBySlug('newer')).status).toBe('not-found')
+      expect(failed).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }

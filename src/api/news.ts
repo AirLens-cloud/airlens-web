@@ -163,14 +163,16 @@ export async function fetchDispatchFeed(): Promise<DispatchFeedResult> {
  */
 export async function fetchArticleBySlug(slug: string): Promise<ArticleLookupResult> {
   if (!slug) return { status: 'not-found' }
+  let answer: ArticleLookupResult = { status: 'unavailable' }
   for (const maxAge of [FEED_CACHE_TTL_MS, FEED_FRESH_MS]) {
     const feed = await loadNewsFeed(maxAge)
     // One without a single article is broken. It does not say that this one is gone.
-    if (!feed?.articles.length) return { status: 'unavailable' }
+    if (!feed?.articles.length) break
     const article = feed.articles.find((a) => a.slug === slug)
     if (article) return { status: 'found', article }
+    answer = { status: 'not-found' }
   }
-  return { status: 'not-found' }
+  return answer
 }
 
 /** Test-only handle — keeps the mapper private to runtime callers. */

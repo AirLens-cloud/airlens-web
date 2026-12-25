@@ -233,14 +233,16 @@ export async function fetchBlogFeed(): Promise<BlogFeedResult> {
 
 export async function fetchBlogPostBySlug(slug: string): Promise<BlogPostLookupResult> {
   if (!slug) return { status: 'not-found' }
+  let answer: BlogPostLookupResult = { status: 'unavailable' }
   for (const maxAge of [FEED_CACHE_TTL_MS, FEED_FRESH_MS]) {
     const posts = await loadBlogFeed(maxAge)
     // One without a single story is broken. It does not say that this one is gone.
-    if (!posts?.length) return { status: 'unavailable' }
+    if (!posts?.length) break
     const post = posts.find((p) => p.slug === slug)
     if (post) return { status: 'found', post }
+    answer = { status: 'not-found' }
   }
-  return { status: 'not-found' }
+  return answer
 }
 
 /** Test-only handles — keep mappers private to runtime callers. */
