@@ -52,6 +52,18 @@ const aqUpstreamBody = {
   hourly: { pm2_5: [10], pm10: [20], ozone: [30], nitrogen_dioxide: [5] },
 };
 
+/** Stand-in for the Rate Limiting binding: `max` requests per key, no window. */
+function countingLimiter(max: number): RateLimit {
+  const counts = new Map<string, number>();
+  return {
+    limit: async ({ key }) => {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return { success: count <= max };
+    },
+  };
+}
+
 describe('handleOpenMeteoProxy (unit)', () => {
   const fetchMock = vi.fn();
 
@@ -186,7 +198,7 @@ describe('handleOpenMeteoProxy (unit)', () => {
   it('rate-limits a single IP past the 30/min proxy budget', async () => {
     // Arrange
     fetchMock.mockResolvedValue(new Response(JSON.stringify(weatherUpstreamBody), { status: 200 }));
-    const env = stubEnv();
+    const env = stubEnv({ PROXY_RATE_LIMIT: countingLimiter(30) });
 
     // Act
     let last: Response | undefined;
@@ -202,6 +214,53 @@ describe('handleOpenMeteoProxy (unit)', () => {
 
     // Assert
     expect(last?.status).toBe(429);
+    expect(last?.headers.get('Retry-After')).toBe('60');
+    await expect(last?.json()).resolves.toEqual({ error: 'rate_limited', retry_after_seconds: 60 });
+  });
+
+  it('makes no KV call for a weather request', async () => {
+    // Arrange
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(weatherUpstreamBody), { status: 200 }));
+    const get = vi.fn(async () => null);
+    const put = vi.fn(async () => undefined);
+    const env = stubEnv({ RL_KV: { get, put } as unknown as KVNamespace, PROXY_RATE_LIMIT: countingLimiter(30) });
+
+    // Act
+    await handleOpenMeteoProxy(
+      'open-meteo-weather',
+      makeRequest('/api/proxy/open-meteo-weather', { lat: '37.5', lon: '127.0' }),
+      env,
+      undefined,
+      null,
+    );
+
+    // Assert
+    expect(get.mock.calls.length + put.mock.calls.length).toBe(0);
+  });
+
+  it.each([
+    ['hangs', () => new Promise<never>(() => {})],
+    ['throws', () => Promise.reject(new Error('KV unavailable'))],
+  ])('answers weather the same when KV %s', { timeout: 2000 }, async (_label, broken) => {
+    // Arrange
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(weatherUpstreamBody), { status: 200 }));
+    const env = stubEnv({
+      RL_KV: { get: broken, put: broken } as unknown as KVNamespace,
+      PROXY_RATE_LIMIT: countingLimiter(30),
+    });
+
+    // Act
+    const res = await handleOpenMeteoProxy(
+      'open-meteo-weather',
+      makeRequest('/api/proxy/open-meteo-weather', { lat: '37.5', lon: '127.0' }),
+      env,
+      undefined,
+      null,
+    );
+
+    // Assert
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual(weatherUpstreamBody);
   });
 
   it('caches a successful response and serves the second identical request from cache', async () => {
