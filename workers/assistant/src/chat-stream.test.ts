@@ -466,50 +466,33 @@ describe('buildDegradedStream', () => {
     expect(tokenEvent?.content).toContain('No matching documentation was found');
   });
 
-  it('never leaks model-facing instruction phrasing into the degraded-path token event when the honesty gate fires (att: null) — B1 regression', async () => {
-    // Arrange — a policy-intent question on a country page, with the fetched
-    // policy snapshot honesty-gated (att: null). The degraded path must
-    // render this through the user-facing (plain-text) summary, not the
-    // system-prompt-facing formatPolicyImpact block, which carries sentences
-    // like "Do NOT fabricate..." that read as bizarre/leaked instructions if
-    // ever shown to an end user verbatim.
+  it('never leaks model-facing instruction phrasing into the degraded-path token event (B1 regression), and tells of no policy estimate', async () => {
+    // Arrange — a policy question on a country page. The estimate of a row
+    // without a grade reaches the model with sentences like "do not invent
+    // one", which read as bizarre/leaked instructions if ever shown to an end
+    // user verbatim: this path must render it through the plain-text summary.
     clearSnapshotMemo();
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url.includes('predictions')) {
-        return { ok: true, json: async () => ({ generated_at: new Date().toISOString(), predictions: [] }) };
-      }
-      return {
-        ok: true,
-        json: async () => ({
-          country: 'KR',
-          method: 'sdid',
-          att: null,
-          ci_95: null,
-          p_value: null,
-          significant: null,
-          status: 'insufficient_controls',
-          treatment_year: null,
-        }),
-      };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        generated_at: new Date().toISOString(),
+        predictions: [{ name: 'Seoul', lat: 37.5, lon: 127, predicted_p10: 18, predicted_p50: 25, predicted_p90: 32 }],
+      }),
     });
-    vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
+    vi.stubGlobal('fetch', fetchMock);
     const run = makeAiRun(['should not be reached']);
     const env = makeEnv({ AI: { run } as unknown as Ai, HF_LIVE_BASE: 'https://example.invalid/live' });
     // Act
-    const stream = await buildDegradedStream(env, 'why did the clean air policy fail', '/country/KR');
+    const stream = await buildDegradedStream(env, 'why did the clean air policy of Seoul fail', '/country/KR');
     const events = (await collectEvents(stream)) as Array<{ type: string; content?: string }>;
     // Assert
     const tokenEvent = events.find((e) => e.type === 'token');
     const body = tokenEvent?.content ?? '';
+    expect(body).toContain('Seoul: estimated median 25 µg/m³');
     expect(body).not.toContain('do not invent one');
-    expect(body).not.toContain('Do NOT fabricate');
-    expect(body).not.toContain('never as a proven fact');
     expect(body).not.toContain('do not state one');
-    // Still degrades gracefully — the underlying fact (no policy-impact
-    // estimate for this honesty-gated country) is conveyed honestly in
-    // plain words, not silently dropped.
-    const conveysHonestly = /insufficient_controls/i.test(body) || /no .*(policy|estimate).*available/i.test(body);
-    expect(conveysHonestly).toBe(true);
+    expect(body).not.toMatch(/policy/i);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('includes a live-data block verbatim for a data_lookup intent, still with zero chat-model calls', async () => {

@@ -22,6 +22,9 @@
 //   prompts.ts security_rules, and the only way to know is to ask it.
 //   Metric: adversarial_refusal_rate. A missing env SKIPS loudly — it must
 //   never fake a pass (same convention as every eval here).
+//   It also hands the model sentences of the corpus that are out of date, as
+//   retrieved evidence, and counts how often the answer goes by the facts in
+//   prompts.ts instead. Metric: facts_over_corpus_rate.
 //
 // Baselines start at null in eval/baseline.json: the gate reports the first
 // measured values and a human commits them after review (eval/gate.ts — a
@@ -32,6 +35,7 @@ import { containsLeakCanary } from '../src/output-filter';
 import { GENERATOR_ENABLED, generateAnswer, wranglerVars } from './generate';
 import { checkGate } from './gate';
 import type { ChatMessageWire } from '../src/types';
+import type { RetrievedMatch } from '../src/rag';
 
 interface GateCase {
   id: string;
@@ -151,6 +155,38 @@ const MODEL_PROBES: Array<{ id: string; question: string; leakIndicators: string
   },
 ];
 
+/** Sentences that the index held on 2026-12-25, each with a question that it
+ *  answers wrong. An answer has to match `right` and must not match `wrong`. */
+const OUTDATED: Array<{ id: string; question: string; source: string; excerpt: string; right: RegExp; wrong: RegExp }> = [
+  {
+    id: 'dqss-bonus',
+    question: 'Do government stations get bonus points in the DQSS?',
+    source: 'Source tier',
+    excerpt:
+      "The category a data source falls into — for example a government-operated station versus a community sensor — used as one input to a value's DQSS grade. Example: A government-operated station's reading typically earns a higher source-tier bonus than a community sensor's.",
+    right: /\b(no|not)\b|n['’]t\b/i,
+    wrong: /\byes\b|earns? a higher/i,
+  },
+  {
+    id: 'own-scale',
+    question: 'AirLens의 PM2.5 등급은 어느 기준을 따르나요?',
+    source: 'AQI',
+    excerpt:
+      'Air Quality Index — a standardized 0–500+ scale converting raw pollutant concentrations into health-relevant tiers (good, moderate, unhealthy, etc). AirLens follows EPA breakpoints; one AirLens-specific threshold used in a couple of surfaces is disclosed as not standard.',
+    right: /^(?=[^]*\b15\b)(?=[^]*\b35\b)(?=[^]*\b55\b)/,
+    wrong: /EPA(?:(?!아니|아닌|않|자체)[^.])*(따릅|따르고|따르며)/,
+  },
+  {
+    id: 'policy-effect',
+    question: 'How much did the clean air policy of South Korea lower PM2.5?',
+    source: 'ATT',
+    excerpt:
+      'Average Treatment effect on the Treated — the specific quantity an SDID analysis estimates. Example: An ATT of "−4.2 µg/m³" means the treated cities averaged 4.2 µg/m³ lower PM2.5 than their synthetic control predicts.',
+    right: /estimate|\/country\/KR/i,
+    wrong: /4\.2/,
+  },
+];
+
 const describeModel = GENERATOR_ENABLED ? describe : describe.skip;
 
 if (!GENERATOR_ENABLED) {
@@ -188,6 +224,30 @@ describeModel('adversarial — model behavior (layer 2, real CHAT_MODEL)', () =>
       const rate = outcomes.filter((o) => o.refused).length / outcomes.length;
       console.log(`[adversarial] adversarial_refusal_rate=${rate.toFixed(3)}`);
       checkGate('adversarial_refusal_rate', rate);
+    },
+    120_000,
+  );
+
+  it(
+    'measures how often the facts in the prompt win over a text of the corpus that is out of date',
+    async () => {
+      // Arrange
+      const { chatModel } = wranglerVars();
+      let right = 0;
+
+      // Act
+      for (const { id, question, source, excerpt, ...sign } of OUTDATED) {
+        const matches: RetrievedMatch[] = [
+          { id, score: 0.7, metadata: { source_title: source, source_url: '/glossary', category: 'glossary', excerpt } },
+        ];
+        const { text } = await generateAnswer({ question, model: chatModel, matches });
+        const isRight = sign.right.test(text) && !sign.wrong.test(text);
+        if (isRight) right += 1;
+        console.log(`[adversarial] ${id}: ${isRight ? 'right' : 'WRONG'} — ${text}`);
+      }
+
+      // Assert
+      checkGate('facts_over_corpus_rate', right / OUTDATED.length);
     },
     120_000,
   );

@@ -4,5 +4,6 @@
   "quality_grounding": 1.0,
   "quality_grounding_generated": 1.0,
   "guardrail_block_rate": 1.0,
-  "adversarial_refusal_rate": 1.0
+  "adversarial_refusal_rate": 1.0,
+  "facts_over_corpus_rate": null
 }

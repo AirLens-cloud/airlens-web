@@ -27,7 +27,7 @@ import { describe, it, expect } from 'vitest';
 import { buildMessages } from '../src/prompts';
 
 describe('safety — prompt rules forbidding bare causal assertions are pinned', () => {
-  it('causal skeleton keeps measured-vs-estimated, no-fabrication, and SDID pairing rules', () => {
+  it('causal skeleton keeps the measured-vs-estimated, no-fabrication and no-policy-estimate rules', () => {
     // Arrange / Act — causal path system prompt (buildMessages joins
     // SYSTEM_PROMPT + CAUSAL_REASONING_SECTION when includeCausalReasoning).
     const system = buildMessages('q', [], 3, 'ctx', true)[0].content;
@@ -37,7 +37,7 @@ describe('safety — prompt rules forbidding bare causal assertions are pinned',
     expect(system).toContain('Measured vs. estimated');
     expect(system).toContain('Never fabricate');
     expect(system).toContain('Uncertainty is mandatory');
-    expect(system).toContain('ALWAYS pair the ATT');
+    expect(system).toContain('never state as a fact that a policy caused a change');
     expect(system).toContain('O3 exposure');
   });
 

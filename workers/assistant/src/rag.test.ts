@@ -136,6 +136,7 @@ describe('toCitations / buildGroundedContext', () => {
     expect(context).toContain('[1] source: AQI scale');
     expect(context).toContain('[2] source: AQI scale');
     expect(context).toContain('NOT a DQSS quality score');
+    expect(context.replace(/\s+/g, ' ')).toContain('older than the facts in <platform_context>, which are right');
   });
 
   it('labels each entry with its category so a paper cannot pass as AirLens documentation', () => {

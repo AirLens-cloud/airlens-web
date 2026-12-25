@@ -28,6 +28,8 @@ const CASES: RoutingCase[] = [
   { q: 'What caused the spike in air pollution yesterday?', expected: 'causal' },
   { q: 'Is there a reason the AQI jumped this morning?', expected: 'causal' },
   { q: 'why does air quality get worse in winter', expected: 'causal' },
+  { q: 'How come the air is bad today?', expected: 'causal' },
+  { q: 'What makes the air so bad in winter?', expected: 'causal' },
   // ── causal wins over policy (mixed cue) ──
   { q: '왜 그 정책이 미세먼지를 줄였나요?', expected: 'causal' },
   { q: 'why did the emission standard fail to help?', expected: 'causal' },

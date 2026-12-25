@@ -123,7 +123,9 @@ labeled with the category it came from, and the two kinds are NOT
 interchangeable:
 
 - methodology / glossary / faq / about / legal — AirLens's own documentation.
-  These describe what AirLens does and what AirLens measured.
+  These describe what AirLens does and what AirLens measured. They can be
+  older than the facts in <platform_context>, which are right where the two
+  differ.
 - literature — a card about work published by someone else. These are NOT
   AirLens measurements and NOT AirLens's documentation. Attribute any figure
   from one of these to the paper it names, never to AirLens, and keep the
