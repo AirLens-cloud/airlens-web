@@ -74,7 +74,8 @@ async function find(place: Shown, waitUntil: Ctx['waitUntil']): Promise<Found> {
   return found
 }
 
-/** The screens that draw or name a value of now as soon as they open. */
+/** The screens that open with a value of now. The others open with a text, which should not have
+    to share the line with the values, and ask for those themselves. */
 const OF_NOW = new Set(['home', 'today', 'map', 'trust', 'methods', 'about', 'missing'])
 
 /** Texts and attributes are escaped here, and what goes in as HTML has been (plain/html.ts). */

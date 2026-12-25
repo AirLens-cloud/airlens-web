@@ -19,7 +19,7 @@
 }
 
 /* Where scripts run, the screen is on its way, and it may be in another language. The words show
-   only if it has not come by then. Out of the flow, they do not make the page longer. */
+   only if the scripts have not come by then. Out of the flow, they do not make the page longer. */
 @media (scripting: enabled) {
   .nx-plain {
     position: fixed;

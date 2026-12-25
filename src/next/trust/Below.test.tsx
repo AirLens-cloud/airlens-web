@@ -11,6 +11,7 @@ it('has the sources, then what the API has, and leads on', () => {
   render(<Below />)
   const sources = document.getElementById('sources')!
   const api = document.getElementById('api')!
+  expect(api.querySelector('h2')!.textContent).toBe('A public API, no key needed')
   expect(sources.compareDocumentPosition(api)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   expect([...api.querySelectorAll('dt')].map((path) => path.textContent)).toEqual([
     '/v1/grid/latest',

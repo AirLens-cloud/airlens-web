@@ -209,6 +209,8 @@ describe('its text', () => {
   it.each([
     ['cannot be read', () => Promise.reject(new Error('offline'))],
     ['is refused', async () => new Response('', { status: 500 })],
+    ['says something else', async () => Response.json({ error: 'busy' })],
+    ['is empty', async () => Response.json([])],
   ])('is left to the screen when a feed %s', async (_how, answer) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})

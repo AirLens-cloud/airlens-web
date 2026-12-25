@@ -162,7 +162,8 @@ export async function fetchDispatchFeed(): Promise<DispatchFeedResult> {
 export async function fetchArticleBySlug(slug: string): Promise<ArticleLookupResult> {
   if (!slug) return { status: 'not-found' }
   const feed = await loadNewsFeed()
-  if (!feed) return { status: 'unavailable' }
+  // One without a single article is broken. It does not say that this one is gone.
+  if (!feed?.articles.length) return { status: 'unavailable' }
   const article = feed.articles.find((a) => a.slug === slug)
   return article ? { status: 'found', article } : { status: 'not-found' }
 }

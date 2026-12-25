@@ -12,7 +12,7 @@ import type { BlogPost, BlogPostSummary } from '../../types/blog'
 import type { NewsArticle } from '../../types/news'
 import { QUESTIONS } from '../about/asked'
 import { MODELS } from '../about/models'
-import { DOCS } from '../about/texts'
+import { DOCS, writeState } from '../about/texts'
 import {
   latest,
   RECORD,
@@ -30,7 +30,16 @@ import {
   writeWithin,
   yearsOf,
 } from '../countries/years'
-import { daysIn, inLang, langOf, newsroomOf, toHeadline } from '../lib/feeds'
+import {
+  daysIn,
+  inLang,
+  langOf,
+  newsroomOf,
+  NO_VERSION,
+  NOT_KEPT,
+  NOT_OURS,
+  toHeadline,
+} from '../lib/feeds'
 import { isWeb } from '../lib/isWeb'
 import type { Both, Lang } from '../lib/lang'
 import { askAbout, cityName, fullCountryName, isNamed, slugOf } from '../lib/place'
@@ -47,6 +56,7 @@ import {
 } from '../routes'
 import { readingOf } from '../story/text'
 import { HEADS, TITLES, writeDayHead, writeDayTitle, writeYearsTitle } from '../titles'
+import { API, API_SPEC, PATHS } from '../trust/api'
 import { html, marked, type Link, type Piece } from './html'
 
 /** What the server has read for a page. `null` is not there, and `undefined` did not come. */
@@ -112,7 +122,8 @@ interface Say {
 function inLanguage(to: string, lang: Lang): string {
   const url = new URL(to, CANONICAL_ORIGIN)
   if (lang !== 'en') url.searchParams.set('lang', lang)
-  return url.pathname + url.search + url.hash
+  // Two slashes would lead to another site, and `/..//` is only now that.
+  return url.pathname.replace(/^\/+/, '/') + url.search + url.hash
 }
 
 const sayIn = (lang: Lang, path: string): Say => ({
@@ -265,7 +276,7 @@ function document({ t, a, lang }: Say, doc: DocumentId): Page {
     under: 'about',
     words: html`<h1>${title}</h1>
 <p>${t(...about)}</p>
-<p>${t(`Last changed on ${day}`, `마지막으로 고친 날: ${day}`)}</p>${parts.map(
+<p>${t(...writeState(day, parts.length > 0))}</p>${parts.map(
       ([name, text]) => html`
 <h2>${t(...name)}</h2>
 <div lang="en">${marked(text, a)}</div>`,
@@ -287,15 +298,17 @@ function story({ t, a, lang }: Say, slug: string, { story: post }: Found): Page 
   }
   if (!post) return without(t('Story', '글'), path)
   const { lang: own, title, about: written, publishedMs, byAi, parts, sources } = readingOf(post, lang)
-  const about = written ?? post.dek ?? ''
+  // The feed has one that it cut out of the text, in the first language that this has.
+  const begins = post.bodyLang === own ? post.dek : null
+  const about = written ?? begins ?? title
   return {
     title,
     about,
     path,
     langs: (['en', 'ko'] as const).filter((one) => readingOf(post, one).lang === one),
     under: 'stories',
-    words: html`<article lang="${own}"><h1>${title}</h1>
-<p>${about}</p>
+    words: html`${own !== lang && html`<p>${t(...NO_VERSION)}</p>`}
+<article lang="${own}"><h1>${title}</h1>${written && html`<p>${written}</p>`}
 <p>${!Number.isNaN(publishedMs) && `${daysIn(own)(publishedMs)}. `}${
       byAi && (own === 'ko' ? 'AI가 썼습니다.' : 'Written by AI.')
     }</p>${parts.map(({ heading, text }) => [heading && html`<h2>${heading}</h2>`, marked(text, a)])}
@@ -317,7 +330,7 @@ function story({ t, a, lang }: Say, slug: string, { story: post }: Found): Page 
 function article({ t, a, lang }: Say, slug: string, { article: found }: Found): Page {
   const path = `/news/${slug}`
   if (found === null) {
-    return without(t(...HEADS.noArticle), path, undefined, true)
+    return without(t(...HEADS.noArticle), path, t(...NOT_KEPT), true)
   }
   if (!found) return { ...without(t('Article', '기사'), path), borrowed: true }
   const { title, articleUrl: url, countryCode: code } = found
@@ -334,6 +347,7 @@ function article({ t, a, lang }: Say, slug: string, { article: found }: Found): 
     words: html`<article><h1 lang="${langOf(title)}">${title}</h1>
 <p>${by}</p>
 <p lang="${langOf(begins ?? '')}">${begins}</p>
+<p>${t(...NOT_OURS)}</p>
 <p>${isWeb(url) && a(url, t(`Read it at ${newsroom}`, `${newsroom}에서 읽기`))}</p>${
       code &&
       isNamed(code, `${title} ${begins ?? ''}`) &&
@@ -411,11 +425,17 @@ const PAGES: Record<
   trust: screen(
     'trust',
     HEADS.trust,
-    ({ t }) =>
-      html`<p>${t(
+    ({ t, a }) =>
+      html`<p id="sources">${t(
         'We draw from NOAA GEFS-Aerosols and GFS, Copernicus CAMS (through Open-Meteo), Open-Meteo, AirKorea (through OpenAQ), WashU SatPM and NASA FIRMS. The two models of PM2.5 stand next to each other: we never average them.',
         'NOAA GEFS-Aerosols와 GFS, 코페르니쿠스 CAMS(Open-Meteo 경유), Open-Meteo, 에어코리아(OpenAQ 경유), WashU SatPM, NASA FIRMS의 자료를 씁니다. PM2.5의 두 모델은 나란히 보여 드리고 평균 내지 않습니다.',
-      )}</p>`,
+      )}</p>
+<h2 id="api">${t(...API)}</h2>
+<dl>${PATHS.map(
+        ([path, what]) => html`
+<dt>${path}</dt><dd>${t(...what)}</dd>`,
+      )}</dl>
+<p>${a(API_SPEC, t('The API spec', 'API 규격'))}</p>`,
   ),
 
   methods: screen(
@@ -425,20 +445,20 @@ const PAGES: Record<
       html`
 <h2>${t('How a value can come about', '값이 생기는 길')}</h2>
 <dl>${KINDS.map(
-        ({ name, what, short }) => html`
-<dt>${t(...name)}</dt><dd>${t(...what)} ${t(...short)}</dd>`,
+        ({ id, name, what, short }) => html`
+<dt id="${id}">${t(...name)}</dt><dd>${t(...what)} ${t(...short)}</dd>`,
       )}</dl>
 <h2>${t('Reading a value', '값을 읽을 때')}</h2>
 <dl>${NOTES.map(
-        ({ name, text, short }) => html`
-<dt>${t(...name)}</dt><dd>${t(...text)} ${t(...short)}</dd>`,
+        ({ id, name, text, short }) => html`
+<dt id="${id}">${t(...name)}</dt><dd>${t(...text)} ${t(...short)}</dd>`,
       )}</dl>`,
       WORDS.map(
         ([group, terms]) => html`
 <h2>${t(...group)}</h2>
 <dl>${terms.map(
-          ({ name, means }) => html`
-<dt>${t(...name)}</dt><dd>${t(...means)}</dd>`,
+          ({ id, name, means }) => html`
+<dt${id && html` id="${id}"`}>${t(...name)}</dt><dd>${t(...means)}</dd>`,
         )}</dl>`,
       ),
     ],
@@ -453,7 +473,7 @@ const PAGES: Record<
         HEADS.about,
         ({ a }) => [
           html`
-<h2>${t('Questions people ask', '자주 묻는 질문')}</h2>`,
+<h2 id="faq">${t('Questions people ask', '자주 묻는 질문')}</h2>`,
           QUESTIONS.map(
             ({ ask, answer, ways }) => html`
 <h3>${t(...ask)}</h3>
@@ -519,7 +539,8 @@ export function plainOf(place: Exclude<Place, { kind: 'moved' }>, asked: Asked):
               '@type': 'ListItem',
               position: i + 1,
               name,
-              item: at(to),
+              // Its name is in the language of the reader, and only the page itself is in its own.
+              item: at(to, i < above.length ? lang : own),
             })),
           },
         ].flatMap((one) => (one ? [{ '@context': 'https://schema.org', ...one }] : [])),

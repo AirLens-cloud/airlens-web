@@ -58,11 +58,10 @@
       }
     </script>
 
-    <!-- The newest PM2.5 analysis, for the first screen, today, the map and the
-         cities of a country, and the city forecasts, for all of these but the
-         map. They are most of what the values wait for, so they do not wait for
-         the scripts as well. The other screens have no use for them:
-         functions/_lib/page.ts leaves these two lines out there. -->
+    <!-- The newest PM2.5 analysis, and the city forecasts, where the map has its
+         cities from as well. They are most of what the values wait for, so they do
+         not wait for the scripts as well. For the screens that open with a text,
+         functions/_lib/page.ts leaves these two lines out: there it comes first. -->
     <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/timeline/pm25-latest.v1.ndjson" crossorigin />
     <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/forecast.json" crossorigin />
 

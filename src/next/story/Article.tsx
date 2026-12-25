@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { newsExcerpt } from '../../lib/content/newsExcerpt'
-import { daysIn, langOf, newsroomOf } from '../lib/feeds'
+import { daysIn, langOf, newsroomOf, NOT_KEPT, NOT_OURS } from '../lib/feeds'
 import { isWeb } from '../lib/isWeb'
 import { useLang, useT } from '../lib/lang'
 import { useArticle } from '../lib/news'
@@ -23,7 +23,8 @@ export default function Article({ params: { slug } }: ScreenProps) {
   const text = useRef<HTMLElement>(null)
   const here = useOwn()
   const { status, article, others } = useArticle(slug)
-  useTitle(article?.title ?? t('Article', '기사'))
+  // Until it is here, the tab keeps the title that the server wrote.
+  useTitle(article?.title ?? (status === 'not-found' ? t(...HEADS.noArticle) : undefined))
 
   const newsroom = article && newsroomOf(article)
   const day = Date.parse(article?.publishedAt ?? '')
@@ -48,12 +49,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
                 {begins}
               </p>
             )}
-            <p className="nx-story-by">
-              {t(
-                'The words are those of the newsroom. AirLens did not write or check them.',
-                '매체가 쓴 글을 그대로 옮긴 것입니다. AirLens가 쓰거나 확인하지 않았습니다.',
-              )}
-            </p>
+            <p className="nx-story-by">{t(...NOT_OURS)}</p>
             {isWeb(article.articleUrl) && (
               <a className="nx-button" href={article.articleUrl}>
                 {t(`Read it at ${newsroom}`, `${newsroom}에서 읽기`)}
@@ -74,12 +70,7 @@ export default function Article({ params: { slug } }: ScreenProps) {
         ) : status === 'not-found' ? (
           <>
             <h1>{t(...HEADS.noArticle)}</h1>
-            <p className="nx-lead">
-              {t(
-                'We keep only the newest ones. The newsroom that published it may still have it.',
-                '목록에는 새로 나온 기사만 둡니다. 기사를 낸 매체에는 남아 있을 수 있습니다.',
-              )}
-            </p>
+            <p className="nx-lead">{t(...NOT_KEPT)}</p>
           </>
         ) : (
           <>

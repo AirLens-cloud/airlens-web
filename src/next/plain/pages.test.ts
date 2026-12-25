@@ -6,7 +6,10 @@ import { MODELS } from '../about/models'
 import { DOCS } from '../about/texts'
 import { RECORD } from '../countries/record'
 import type { Lang } from '../lib/lang'
+import { WORDS } from '../methods/glossary'
+import { KINDS, NOTES } from '../methods/kinds'
 import { DOCUMENT_NAMES, resolve, SCREEN_PATHS } from '../routes'
+import { API_SPEC, PATHS } from '../trust/api'
 import { plainOf, type Found } from './pages'
 
 const post = (more: Partial<BlogPost> = {}): BlogPost => ({
@@ -21,6 +24,7 @@ const post = (more: Partial<BlogPost> = {}): BlogPost => ({
   readingMin: 3,
   sourceRefsCount: 1,
   writtenBy: 'airlens-writer',
+  bodyLang: 'ko',
   bodyKo: '본문 [자료](https://who.int/a)',
   bodyEn: '## Why\nBody with [data](https://who.int/a) and [the map](/globe).',
   sourceRefs: [],
@@ -96,6 +100,21 @@ describe('every page', () => {
       expect(resolve({ pathname, search, hash: '' }).kind, to).toBe('screen')
       expect(searchParams.get('lang'), to).toBe(korean ? 'ko' : null)
     }
+  })
+
+  it('has the place that a link to a part of it names', () => {
+    const links = ADDRESSES.flatMap((address) =>
+      [...ask(address).page.querySelectorAll('a[href^="/"][href*="#"]')].map((a) => a.getAttribute('href')!),
+    )
+    // Without scripts there is nobody to ask.
+    const named = new Set(links.filter((to) => to !== '/methodology#ask'))
+    expect(named.size).toBeGreaterThan(5)
+    for (const to of [...named, '/about#faq']) {
+      const { pathname, hash } = new URL(to, 'https://airlens.cloud')
+      expect(ask(pathname).page.getElementById(hash.slice(1)), to).not.toBeNull()
+    }
+    const ids = [...KINDS, ...NOTES, ...WORDS.flatMap(([, words]) => words)].flatMap(({ id }) => id ?? [])
+    expect([...ask('/glossary').page.querySelectorAll('dt[id]')].map(({ id }) => id)).toEqual(ids)
   })
 
   it('has a name of its own', () => {
@@ -246,6 +265,17 @@ describe('a document', () => {
     expect(names('/legal/model-card')).toHaveLength(MODELS.length)
     expect(names('/legal/privacy')).toHaveLength(DOCS.privacy.parts.length)
   })
+
+  it('says first that it is a draft, and which language it is not in', () => {
+    const first = (address: string) => ask(address).page.querySelectorAll('p')[1].textContent
+    expect(first('/legal/terms')).toBe(
+      'Draft 0.1, not checked by a lawyer yet. Last changed on December 25, 2026. It has not been written in Korean yet.',
+    )
+    expect(first('/legal/terms?lang=ko')).toBe(
+      '초안 0.1이고 아직 변호사 검토를 받지 않았습니다. 마지막으로 고친 날은 2026년 12월 25일입니다. 한국어판이 아직 없어 영어 원문을 그대로 싣습니다.',
+    )
+    expect(first('/legal/model-card')).toMatch(/Last changed on December \d+, 2026\.$/)
+  })
 })
 
 describe('a story', () => {
@@ -271,29 +301,56 @@ describe('a story', () => {
   it('does with what the feed has of it', () => {
     const story = post({
       publishedAt: null,
-      dek: 'Short.',
+      dek: 'How it begins.',
       dekEn: null,
+      bodyLang: 'en',
+      bodyKo: null,
       bodyEn: 'No link.',
       sourceRefs: [{ type: 'news', ref: 'haze', label: 'Haze' }],
     })
     const { page, about, facts } = ask('/blog/smoke', { story })
-    expect(about).toBe('Short.')
-    expect(page.querySelectorAll('p')[1].textContent).toBe('Written by AI.')
+    expect(about).toBe('How it begins.')
+    // That is only for a search result: on the page the text itself begins so.
+    expect([...page.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Written by AI.', 'No link.'])
     // The source is a page of ours, and those are not what it is based on.
     expect(page.querySelector('ul a')!.getAttribute('href')).toBe('/news/haze')
     expect(facts[0]).toMatchObject({ datePublished: undefined, citation: [] })
   })
 
+  it('has no Korean words on its English page', () => {
+    const story = post({ dek: '연기는 어디서 오나', dekEn: null })
+    const { page, about, facts } = ask('/blog/smoke', { story })
+    expect(about).toBe('A story of smoke')
+    expect(facts[0]).toMatchObject({ inLanguage: 'en', description: 'A story of smoke' })
+    expect(page.querySelector('article')!.textContent).not.toMatch(/[가-힣]/)
+  })
+
+  it('says that it is only in the other language', () => {
+    const first = (address: string, story = post()) => ask(address, { story }).page.querySelector('p')!.textContent
+    expect(first('/blog/smoke', post({ titleEn: null, bodyEn: null }))).toBe('There is no English version of it.')
+    expect(first('/blog/smoke?lang=ko', post({ bodyLang: 'en', bodyKo: null }))).toBe('한국어로 옮긴 글은 없습니다.')
+    expect(first('/blog/smoke')).toBe('What smoke is.')
+  })
+
   it('never turns into HTML of its own, or leads to another site by a trick', () => {
-    const { page } = ask('/blog/smoke', {
-      story: post({
-        titleEn: '<script>alert(1)</script>',
-        bodyEn: '<img src=x onerror=alert(1)> [a](javascript:alert(1)) [b](//evil.example) [c](/\\evil.example)',
-      }),
+    const story = post({
+      titleEn: '<script>alert(1)</script>',
+      bodyEn: '<img src=x onerror=alert(1)> [a](javascript:alert(1)) [b](//evil.example) [c](/\\evil.example)',
     })
+    const { page } = ask('/blog/smoke', { story })
     expect(page.querySelector('script, img')).toBeNull()
     expect([...page.querySelectorAll('article a')]).toEqual([])
     expect(page.querySelector('h1')!.textContent).toBe('<script>alert(1)</script>')
+    // These have two slashes at the front only once they are put in order.
+    const odd = post({ bodyEn: '[a](/..//evil.example/a) [b](/.//evil.example) [c](/x/../..//evil.example)' })
+    for (const address of ['/blog/smoke', '/next/blog/smoke', '/blog/smoke?lang=ko']) {
+      const links = [...ask(address, { story: { ...odd, bodyKo: odd.bodyEn } }).page.querySelectorAll('article p a')]
+      expect(links).toHaveLength(3)
+      for (const link of links) {
+        const to = link.getAttribute('href')!
+        expect(new URL(to, 'https://airlens.cloud').host, to).toBe('airlens.cloud')
+      }
+    }
   })
 
   it('is gone only if the feed came without it', () => {
@@ -310,6 +367,7 @@ describe('an article of another newsroom', () => {
     const { page, listed, gone, about, text } = ask('/news/haze', { article: piece() })
     expect([listed, gone, about]).toEqual([false, false, 'The air in Delhi was thick.'])
     expect(text).toContain('The Guardian, December 24, 2026')
+    expect(text).toContain('AirLens did not write or check them.')
     const links = [...page.querySelectorAll('article a')].map((a) => [a.textContent, a.getAttribute('href')])
     expect(links).toEqual([
       ['Read it at The Guardian', 'https://news.example/haze'],
@@ -332,7 +390,9 @@ describe('an article of another newsroom', () => {
   })
 
   it('is gone once newer ones have taken its place, and not while the feed is away', () => {
-    expect(ask('/news/haze', { article: null })).toMatchObject({ gone: true, listed: false })
+    const gone = ask('/news/haze', { article: null })
+    expect(gone).toMatchObject({ gone: true, listed: false, head: 'This article is not on our list' })
+    expect(gone.text).toContain('We keep only the newest ones.')
     expect(ask('/news/haze')).toMatchObject({ gone: false, listed: false, title: 'Article' })
   })
 })
@@ -354,6 +414,13 @@ it('lists our stories of the language, and the news about air', () => {
   // The page is for the stories. Of the news it has the first.
   found.articles = Array.from({ length: 40 }, () => piece())
   expect(items('/blog')[1]).toHaveLength(30)
+})
+
+it('says what the API has, and leads to its spec', () => {
+  const { page } = ask('/trust')
+  expect([...page.querySelectorAll('dt')].map((path) => path.textContent)).toEqual(PATHS.map(([path]) => path))
+  expect([...page.querySelectorAll('dd')].map((what) => what.textContent)).toEqual(PATHS.map(([, what]) => what[0]))
+  expect(page.querySelector(`a[href="${API_SPEC}"]`)!.textContent).toBe('The API spec')
 })
 
 it('answers what people ask in the words of the screen', () => {
@@ -383,10 +450,16 @@ it('has the way back to the pages above it', () => {
     (ask(address, { story: post() }).facts.at(-1)!.itemListElement as { name: string; item: string }[]).map(
       ({ name, item }) => [name, item],
     )
+  // The document itself is in English only.
   expect(trail('/legal/terms?lang=ko')).toEqual([
-    ['AirLens', 'https://airlens.cloud/'],
-    ['소개', 'https://airlens.cloud/about'],
+    ['AirLens', 'https://airlens.cloud/?lang=ko'],
+    ['소개', 'https://airlens.cloud/about?lang=ko'],
     ['이용약관', 'https://airlens.cloud/legal/terms'],
+  ])
+  expect(trail('/blog/smoke')).toEqual([
+    ['AirLens', 'https://airlens.cloud/'],
+    ['Stories', 'https://airlens.cloud/blog'],
+    ['A story of smoke', 'https://airlens.cloud/blog/smoke'],
   ])
   expect(trail('/trust')).toHaveLength(2)
   expect(ask('/').facts).toEqual([])

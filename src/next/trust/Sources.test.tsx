@@ -5,6 +5,7 @@ import { useForecast } from '../lib/forecast'
 import { useLang } from '../lib/lang'
 import { useRanges } from '../lib/ranges'
 import { useReadings } from '../lib/readings'
+import { plainOf } from '../plain/pages'
 import Sources from './Sources'
 import { useTime } from './time'
 
@@ -128,6 +129,21 @@ it('says of each whose it is, what it cannot tell and what its license is', () =
   act(() => useLang.setState({ lang: 'ko' }))
   expect(rows()[4].textContent).toContain('에어코리아, OpenAQ를 거쳐 받는 실시간 측정값(확정 전)')
   expect(rows()[8].textContent).toContain('1998년부터의 170개국 값. 한국은 정부가 관측 지점에서 잰 연평균도 함께 씁니다')
+})
+
+it('has nobody that the words of the server leave out', () => {
+  render(<Sources />)
+  // Those of the values. The government's averages are named on the page of its country.
+  const makers = rows()
+    .flatMap((row) => [...row.querySelectorAll('p:nth-of-type(1) a, div + p a')])
+    .map((link) => link.textContent!.replace(/ V[\d.GL]+$/, ''))
+    .filter((name) => !name.includes('government'))
+  expect(new Set(makers).size).toBeGreaterThan(6)
+  const { body } = plainOf(
+    { kind: 'screen', screen: 'trust', params: {} },
+    { lang: 'en', path: '/trust' },
+  )
+  for (const word of new Set(makers.flatMap((name) => name.split(' ')))) expect(body).toContain(word)
 })
 
 it('draws no line for a time that is still on its way, that is not to be had or that makes no sense', () => {

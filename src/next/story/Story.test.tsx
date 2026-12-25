@@ -243,10 +243,11 @@ describe('a story', () => {
 describe('without the story', () => {
   it('waits for it, and keeps the footer away', () => {
     ask.mockReturnValue(new Promise(() => {}))
+    document.title = 'As the server wrote it'
     render(<Story params={{ slug: SMOKY }} />)
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(document.querySelector('.nx-wait')).not.toBeNull()
-    expect(document.title).toBe('Story · AirLens')
+    expect(document.title).toBe('As the server wrote it')
     // A film would hold the text up.
     expect(smoky!.begun).toBe(false)
     expect(sheet()).toBeNull()
@@ -255,6 +256,7 @@ describe('without the story', () => {
   it('says that there is none at the address, and names others', async () => {
     await open(NOWHERE, [row('another')])
     expect(title().textContent).toBe('There is no story at this address')
+    expect(document.title).toBe('There is no story at this address · AirLens')
     expect(linksOf(next()!)[0]).toEqual(['The title of another', '/blog/another'])
     // The room is there all the same.
     expect(by()).toEqual([expect.stringContaining('The room is an AI-made picture')])

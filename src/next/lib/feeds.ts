@@ -6,7 +6,7 @@ import { isAiWriter } from '../../lib/content/blogByline'
 import type { BlogPostSummary, BlogTopic } from '../../types/blog'
 import type { NewsArticle } from '../../types/news'
 import { isWeb } from './isWeb'
-import type { Lang } from './lang'
+import type { Both, Lang } from './lang'
 
 /** The language of a text that comes without a word of it. */
 export const langOf = (text: string): Lang => (/[가-힣]/.test(text) ? 'ko' : 'en')
@@ -16,6 +16,21 @@ export const daysIn = (lang: Lang) => {
   const day = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' })
   return (ms: number) => day.format(ms)
 }
+
+/** Said with a story that is only in the other language. */
+export const NO_VERSION: Both = ['There is no English version of it.', '한국어로 옮긴 글은 없습니다.']
+
+/** Said with an article. */
+export const NOT_OURS: Both = [
+  'The words are those of the newsroom. AirLens did not write or check them.',
+  '매체가 쓴 글을 그대로 옮긴 것입니다. AirLens가 쓰거나 확인하지 않았습니다.',
+]
+
+/** Said where an article was. */
+export const NOT_KEPT: Both = [
+  'We keep only the newest ones. The newsroom that published it may still have it.',
+  '목록에는 새로 나온 기사만 둡니다. 기사를 낸 매체에는 남아 있을 수 있습니다.',
+]
 
 export interface Story {
   slug: string
