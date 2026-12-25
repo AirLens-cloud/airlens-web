@@ -225,6 +225,20 @@ describe('Smoke', () => {
     expect(given.uInk).toBe(1)
   })
 
+  it('only changes the font of a word whose letters are late', async () => {
+    const { given, pen } = fakeGraphics()
+    let come = () => {}
+    vi.mocked(document.fonts.load).mockReturnValueOnce(new Promise((goOn) => (come = () => goOn([]))))
+    render(<Stage word="연기" />)
+    await pass(30)
+    expect(pen.fillText).toHaveBeenCalledOnce()
+    expect(given.uInk).toBe(1)
+    come()
+    await pass(0.1)
+    expect(pen.fillText).toHaveBeenCalledTimes(2)
+    expect(given.uInk).toBe(1)
+  })
+
   it('has the last word that was asked for, whichever font is here first', async () => {
     const { pen } = fakeGraphics()
     const fonts: Record<string, () => void> = {}
