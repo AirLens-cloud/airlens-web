@@ -1,5 +1,6 @@
 import type {
   ChatBudgetStatus,
+  ChatIntent,
   ChatMessageWire,
   ChatStreamEvent,
   Env,
@@ -18,6 +19,12 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const VALID_REASONING_EFFORTS = new Set(['low', 'medium', 'high']);
+
+/** Whether CHAT_MODEL reasons, out of sight, before it answers this kind of
+ *  question. `thinkingIntents` is wrangler.toml's THINKING_INTENTS. */
+export function thinksFirst(thinkingIntents: string | undefined, intent: ChatIntent): boolean {
+  return (thinkingIntents ?? '').split(',').some((kind) => kind.trim() === intent);
+}
 
 // Zero-token generation is a real, user-visible failure (an empty answer
 // bubble next to real citation links) even though the upstream request
@@ -177,9 +184,9 @@ export async function buildRagStream(
     temperature: Number.isFinite(temperature) ? temperature : 0.3,
     // CHAT_MODEL is a thinking model: its reasoning is never shown, delays the
     // first visible word and draws from the max_tokens budget above (see the
-    // module-level comment on GENERATION_EMPTY_NOTICE_EN). Off unless
-    // ENABLE_THINKING is 'true'; reasoning_effort only matters when it is.
-    chat_template_kwargs: { enable_thinking: env.ENABLE_THINKING === 'true' },
+    // module-level comment on GENERATION_EMPTY_NOTICE_EN). So it thinks only
+    // for the kinds of question that need it (wrangler.toml THINKING_INTENTS).
+    chat_template_kwargs: { enable_thinking: thinksFirst(env.THINKING_INTENTS, intent) },
     reasoning_effort: reasoningEffort,
     stream: true,
   })) as ReadableStream<Uint8Array>;

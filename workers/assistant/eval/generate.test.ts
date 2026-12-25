@@ -20,7 +20,7 @@ MAX_TOKENS = "1024"
 TEMPERATURE = "0.3"
 MAX_HISTORY_TURNS = "10"
 REASONING_EFFORT = "low"
-ENABLE_THINKING = "false"
+THINKING_INTENTS = "data_lookup,causal,policy"
 `;
 
 describe('parseWranglerVars', () => {
@@ -34,19 +34,8 @@ describe('parseWranglerVars', () => {
       temperature: 0.3,
       maxHistoryTurns: 10,
       reasoningEffort: 'low',
-      enableThinking: false,
+      thinkingIntents: 'data_lookup,causal,policy',
     });
-  });
-
-  it('turns thinking on only for the exact string "true"', () => {
-    const withValue = (value: string) => parseWranglerVars(TOML.replace('ENABLE_THINKING = "false"', `ENABLE_THINKING = "${value}"`));
-    expect(withValue('true').enableThinking).toBe(true);
-    expect(withValue('TRUE').enableThinking).toBe(false);
-  });
-
-  it('throws when ENABLE_THINKING is absent', () => {
-    const missing = TOML.replace(/^ENABLE_THINKING.*$/m, '');
-    expect(() => parseWranglerVars(missing)).toThrow(/ENABLE_THINKING/);
   });
 
   it('throws when a setting is absent rather than defaulting silently', () => {
@@ -210,14 +199,21 @@ const noSleep = async (): Promise<void> => {};
 const REQ = { model: '@cf/test/model', question: '지금 서울 미세먼지 얼마나 심해?' };
 
 describe('generateAnswer request body', () => {
-  it('sends the deployed thinking and reasoning settings', async () => {
+  // Spelled out on purpose: a typo in wrangler.toml's THINKING_INTENTS would
+  // otherwise switch the reasoning off without a sound.
+  it.each([
+    ['DQSS 점수가 뭔가요?', false],
+    ['지금 서울 미세먼지 얼마나 심해?', true],
+    ['겨울에는 왜 공기가 나쁜 날이 더 많나요?', true],
+    ['베트남 대기질 정책 효과가 얼마나 됐어?', true],
+  ])('sends the deployed settings: "%s" thinks first: %s', async (question, thinks) => {
     // Arrange
     const fetchImpl = stubWorkersAi(['ok']);
     // Act
-    await generateAnswer(REQ, fetchImpl, noSleep);
+    await generateAnswer({ ...REQ, question }, fetchImpl, noSleep);
     // Assert
     const body = JSON.parse(vi.mocked(fetchImpl).mock.calls[0][1]!.body as string);
-    expect(body.chat_template_kwargs).toEqual({ enable_thinking: wranglerVars().enableThinking });
+    expect(body.chat_template_kwargs).toEqual({ enable_thinking: thinks });
     expect(body.reasoning_effort).toBe(wranglerVars().reasoningEffort);
   });
 });

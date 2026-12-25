@@ -259,15 +259,18 @@ describe('buildRagStream', () => {
   });
 
   it.each([
-    ['is "false"', 'false', false],
-    ['is absent', undefined, false],
-    ['is "true"', 'true', true],
-  ])('asks the model to think only when ENABLE_THINKING is "true": %s', async (_label, value, expected) => {
+    ['general', 'What does DQSS mean?', 'causal,policy', false],
+    ['data_lookup', '지금 서울 미세먼지 얼마나 심해?', 'causal,policy', false],
+    ['causal', '겨울에는 왜 공기가 나쁜 날이 더 많나요?', 'causal,policy', true],
+    ['policy', '베트남 대기질 정책 효과가 얼마나 됐어?', 'causal, policy', true],
+    ['causal', '겨울에는 왜 공기가 나쁜 날이 더 많나요?', '', false],
+    ['causal', '겨울에는 왜 공기가 나쁜 날이 더 많나요?', undefined, false],
+  ])('asks the model to think first only for the kinds of question listed: %s, "%s", THINKING_INTENTS %j', async (_kind, question, listed, expected) => {
     // Arrange
     const run = makeAiRun(['ok']);
-    const env = makeEnv({ AI: { run } as unknown as Ai, ENABLE_THINKING: value });
+    const env = makeEnv({ AI: { run } as unknown as Ai, THINKING_INTENTS: listed });
     // Act
-    await buildRagStream(env, 'hi', [], 'ok');
+    await buildRagStream(env, question, [], 'ok');
     // Assert
     const chatCall = run.mock.calls.find((call) => (call[1] as { messages?: unknown }).messages !== undefined);
     expect((chatCall![1] as { chat_template_kwargs?: unknown }).chat_template_kwargs).toEqual({ enable_thinking: expected });

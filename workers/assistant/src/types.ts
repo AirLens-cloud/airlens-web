@@ -71,15 +71,15 @@ export interface Env {
   EMBEDDING_MODEL: string;
   MAX_TOKENS: string;
   TEMPERATURE: string;
-  /** Whether CHAT_MODEL writes hidden reasoning before the answer. Anything
-   *  other than the exact string 'true' means off (same convention as
-   *  CHATLOG_ENABLED). */
-  ENABLE_THINKING?: string;
+  /** Question kinds (guardrails.ts classifyIntent) for which CHAT_MODEL writes
+   *  hidden reasoning before it answers, comma-separated. Absent or empty means
+   *  none. */
+  THINKING_INTENTS?: string;
   /** 'low' | 'medium' | 'high' — CHAT_MODEL is a reasoning-capable model
    *  whose thinking tokens draw from the SAME MAX_TOKENS budget as the
    *  visible answer. `reasoning_effort` is no longer in the published input
    *  schema of gemma-4-26b-a4b-it (read 2026-12-25); it is still sent so that
-   *  turning ENABLE_THINKING on sends what was sent before. Left unset in
+   *  nothing else changes for questions in THINKING_INTENTS. Left unset in
    *  production, some questions spent the entire 512-token budget on
    *  reasoning and streamed zero `token` events — citations only, an empty
    *  answer bubble, no error anywhere (A-5 incident, chat-stream.ts

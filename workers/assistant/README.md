@@ -56,7 +56,7 @@ The caller key behind the counters is a hash of the client IP, salted with the U
 | `DAILY_REQUEST_BUDGET` | `"10000"` | Account-wide daily budget, set to the Workers AI free allowance of 10,000 neurons per day. Each allowed turn is charged `REQUEST_COST_ESTIMATE` (`"65"`) against it, so 153 turns fit (`floor(10000 / 65)`). After that, replies are retrieval-only. |
 | `CHAT_MODEL` | `"@cf/google/gemma-4-26b-a4b-it"` | Generation model. |
 | `EMBEDDING_MODEL` | `"@cf/baai/bge-m3"` | Embedding model, 1024 dimensions. |
-| `ENABLE_THINKING` | `"false"` | Whether `CHAT_MODEL` writes hidden reasoning before the answer, which delays the first visible word. Anything but the exact string `"true"` is off. |
+| `THINKING_INTENTS` | `"data_lookup,causal,policy"` | Question kinds (`classifyIntent`: `general`, `data_lookup`, `causal`, `policy`) for which `CHAT_MODEL` writes hidden reasoning before the answer. It delays the first visible word by about 20 seconds. |
 
 Model ids are variables, not code, so a model swap is a configuration change. The other variables in `[vars]` are `SESSION_TTL_SECONDS`, `MAX_MESSAGE_LENGTH`, `MAX_HISTORY_TURNS`, `MAX_TOKENS`, `TEMPERATURE`, `REASONING_EFFORT`, `RAG_TOP_K`, `ALLOWED_ORIGINS` and `HF_LIVE_BASE` (the public dataset the live-data snapshots come from).
 

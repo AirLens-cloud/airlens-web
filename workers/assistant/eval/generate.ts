@@ -21,6 +21,7 @@ import wranglerToml from '../wrangler.toml?raw';
 import { buildMessages } from '../src/prompts';
 import { buildGroundedContext } from '../src/rag';
 import { classifyIntent } from '../src/guardrails';
+import { thinksFirst } from '../src/chat-stream';
 import type { RetrievedMatch } from '../src/rag';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -36,7 +37,7 @@ export interface WranglerVars {
   temperature: number;
   maxHistoryTurns: number;
   reasoningEffort: string;
-  enableThinking: boolean;
+  thinkingIntents: string;
 }
 
 /**
@@ -70,7 +71,7 @@ export function parseWranglerVars(toml: string): WranglerVars {
     temperature: num('TEMPERATURE'),
     maxHistoryTurns: num('MAX_HISTORY_TURNS'),
     reasoningEffort: read('REASONING_EFFORT'),
-    enableThinking: read('ENABLE_THINKING') === 'true',
+    thinkingIntents: read('THINKING_INTENTS'),
   };
 }
 
@@ -235,7 +236,7 @@ export async function generateAnswer(
   if (fetchImpl === fetch && !GENERATOR_ENABLED) {
     throw new Error('generator env not set (CLOUDFLARE_ACCOUNT_ID/CLOUDFLARE_WORKERS_AI_TOKEN)');
   }
-  const { maxTokens, temperature, reasoningEffort, enableThinking } = wranglerVars();
+  const { maxTokens, temperature, reasoningEffort, thinkingIntents } = wranglerVars();
   const messages = buildEvalMessages(req);
 
   let res!: Response;
@@ -252,7 +253,7 @@ export async function generateAnswer(
           messages,
           max_tokens: maxTokens,
           temperature,
-          chat_template_kwargs: { enable_thinking: enableThinking },
+          chat_template_kwargs: { enable_thinking: thinksFirst(thinkingIntents, classifyIntent(req.question)) },
           reasoning_effort: reasoningEffort,
         }),
       },
