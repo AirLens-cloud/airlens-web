@@ -150,7 +150,7 @@ const ACCEPTABLE_USE: Doc['parts'] = [
   ],
   [
     ['Credit', '출처 표시'],
-    'Name the source next to the values that you use, and keep to its terms. [Trust](/trust#sources) has both. What the API calls **observed_pm25** is a reading of AirKorea that we get through OpenAQ. The response does not say so yet.',
+    'Name the source next to the values that you use, and keep to its terms. [Trust](/trust#api) says whose they are, and what those terms are. What the API calls **observed_pm25** is a reading of AirKorea that we get through OpenAQ. The response does not say so yet.',
   ],
   [
     ['Attacks', '공격'],
