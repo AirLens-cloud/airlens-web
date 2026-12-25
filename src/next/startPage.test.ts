@@ -69,6 +69,18 @@ describe('start page of the redesign', () => {
     expect(page('next.html').querySelector('link[rel="stylesheet"]')).toBeNull()
   })
 
+  it('writes in every font that it describes, ours before those of the device', () => {
+    const css = read('src/next/styles/base.css')
+    const described = [...css.matchAll(/@font-face \{\s*font-family: '([^']+)'/g)].map(([, name]) => name)
+    const used = css.match(/\nbody \{[^}]*font-family:([^;]+);/)?.[1].split(',').map((name) => name.trim())
+    expect(used).toEqual([
+      "'Wanted Sans Variable'",
+      ...[...new Set(described)].map((name) => `'${name}'`),
+      'system-ui',
+      'sans-serif',
+    ])
+  })
+
   it('loads nothing from a company that its privacy text does not name', () => {
     // Every one of them sees the reader's address (about/texts.ts). The current page has its
     // fonts from Google, as src/content/legal.ts says. This one has its own.

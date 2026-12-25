@@ -2,8 +2,11 @@ import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocationChoiceStore } from '../store/locationChoiceStore'
 import { useLang, useT } from './lib/lang'
+import { keptLetters } from './lib/letters'
 import type { ScreenCode } from './screens'
 import { start } from './start'
+
+vi.mock(import('./lib/letters'), { spy: true })
 
 /** Any of the screens. */
 const Page = () => <p>{useT()('Nothing here', '없습니다')}</p>
@@ -28,6 +31,12 @@ it('takes the place of the words from the server', async () => {
   await act(async () => start({ kind: 'missing' }, page()))
   expect(document.querySelector('.nx-plain')).toBeNull()
   expect(screen.getAllByText('Nothing here')).toHaveLength(1)
+})
+
+it('looks for letters that the browser kept, before the code of the screen is there', async () => {
+  vi.mocked(keptLetters).mockClear()
+  await act(async () => start({ kind: 'missing' }, new Promise(() => {})))
+  expect(keptLetters).toHaveBeenCalledOnce()
 })
 
 it('opens in the language of the address, and in the last one chosen when it comes back', async () => {

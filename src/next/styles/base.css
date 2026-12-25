@@ -14,6 +14,31 @@
     U+20A0-20CF, U+2122, U+2190-2199, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Until the others are here, Korean is written in the letters of the device. Apple's are as wide as
+   ours (0.864 em). These two are wider, so that lines would break elsewhere and what is below them
+   would move. */
+@font-face {
+  font-family: 'Windows letters';
+  src: local('Malgun Gothic'), local('MalgunGothic');
+  size-adjust: 86.4%; /* of 1 em */
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: 'Windows letters';
+  font-weight: 700;
+  src: local('Malgun Gothic Bold'), local('MalgunGothicBold');
+  size-adjust: 86.4%;
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
+}
+
+@font-face {
+  font-family: 'Android letters';
+  src: local('Noto Sans CJK KR'), local('NotoSansCJKkr-Regular');
+  size-adjust: 93.9%; /* of 0.92 em */
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
+}
+
 *,
 *::before,
 *::after {
@@ -35,7 +60,8 @@ body {
   overflow-x: clip;
   background: var(--nx-paper);
   color: var(--nx-ink);
-  font-family: 'Wanted Sans Variable', 'First letters', system-ui, sans-serif;
+  font-family:
+    'Wanted Sans Variable', 'First letters', 'Windows letters', 'Android letters', system-ui, sans-serif;
   font-size: var(--nx-fs-body);
   font-weight: 450;
   line-height: 1.6;

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { showAsked } from './lib/askedCity'
 import { keepLang, startLang } from './lib/lang'
+import { keptLetters } from './lib/letters'
 import { scrollBack } from './lib/scrollBack'
 import type { ScreenCode, ScreenProps } from './screens'
 
@@ -10,6 +11,7 @@ import type { ScreenCode, ScreenProps } from './screens'
 const PATIENCE_MS = 100
 
 export function start(place: ComponentProps<typeof App>['place'], code: Promise<ScreenCode>): void {
+  keptLetters()
   const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
   startLang(visit?.type === 'back_forward')
   const screen = place.kind === 'screen' ? place : undefined
