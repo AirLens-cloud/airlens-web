@@ -1,7 +1,8 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { GLOSSARY_TERMS } from '../../content/glossaryTerms'
 import { METHODOLOGY_SECTIONS } from '../../content/methodologySections'
-import { buildMessages } from '../../../workers/assistant/src/prompts'
 import { LEVEL_ENDS, LEVEL_NAMES } from '../lib/air'
 import { entryAt, langOf, leadOf } from './markup'
 
@@ -48,19 +49,22 @@ it('leads to all that the answers are made from', () => {
   expect(links.filter((link) => !leadOf(link))).toEqual([])
 })
 
+/** What the assistant is told of this site. */
+const TOLD = readFileSync('workers/assistant/src/prompts.ts', 'utf8').match(
+  /<platform_context>\n[^]+?<\/response_format>/,
+)![0]
+
 it('leads to all that the assistant is told to point to', () => {
-  const [{ content }] = buildMessages('hello', [], 1, '')
-  const links = content.match(/(?<=[(\s])\/[a-z][\w/-]*/gi)!
+  const links = TOLD.match(/(?<=[(\s])\/[a-z][\w/-]*/gi)!
   expect(links).toContain('/data-sources')
   expect(links).toContain('/legal/model-card')
   expect(links.filter((link) => !leadOf(link))).toEqual([])
 })
 
 it('tells the assistant of the levels that the pages have', () => {
-  const [{ content }] = buildMessages('hello', [], 1, '')
   const ends = LEVEL_ENDS.map(([, end]) => end).filter(Number.isFinite)
   const names = LEVEL_ENDS.map(([level]) => LEVEL_NAMES[level][0].toLowerCase())
-  expect(content.replace(/\s+/g, ' ')).toContain(
+  expect(TOLD.replace(/\s+/g, ' ')).toContain(
     `${ends.slice(0, -1).join(', ')} and ${ends.at(-1)} µg/m³: ${names.join(', ')}.`,
   )
 })

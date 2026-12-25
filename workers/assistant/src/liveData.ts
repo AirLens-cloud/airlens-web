@@ -2,9 +2,8 @@
 // §1 D-5). Fetches the same public HF snapshot of AirLens's own estimates as
 // `src/api/predictions.ts` (this worker keeps its own minimal type mirror
 // rather than importing browser code, same convention as rag.ts's
-// CorpusVectorMetadata) and formats it into a labeled evidence block for the
-// system prompt (`<structured_context>`, referenced by prompts.ts's
-// response_format section since C2).
+// CorpusVectorMetadata) and formats it into a labeled evidence block
+// (`<structured_context>`) that prompts.ts's response_format section refers to.
 //
 // The estimates of what a policy did to the air (`insights-data/policy-impact`)
 // are left out on purpose: they compare a country with a blend of others that
