@@ -44,7 +44,8 @@ export async function lookUpArticle(slug: string): Promise<ArticleLookup> {
   return { found, others: all.filter((one) => one.aboutAir && one.slug !== slug).slice(0, 3) }
 }
 
-/** What the server has put into the page. Nothing if it could not read the feed in time. */
+/** What the server has put into the page. Nothing if it could not read the feed in time, or did
+    not find it there. Every page is a document of its own: it is always the text of this address. */
 export function readGiven<T extends StoryLookup | ArticleLookup>(): T | null {
   const given = document.getElementById('given')
   return given && (JSON.parse(given.textContent) as T)

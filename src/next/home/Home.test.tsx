@@ -183,7 +183,7 @@ describe('First screen', () => {
     expect(room.children[0].textContent).toBe('The two models are within 5 of each other. ')
     expect(room.dataset.longest).toBeUndefined()
     cleanup()
-    // No more than an advice is there a comparison for an old value.
+    // An old value is only compared with one on another level, and that is not the usual.
     open(analysis(8, 60), LOADING)
     expect((last()[0] as HTMLElement).dataset.longest).toBeUndefined()
   })

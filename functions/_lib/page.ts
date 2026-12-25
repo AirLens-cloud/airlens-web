@@ -21,7 +21,7 @@ import { withSite } from '../../src/next/titles'
 interface Ctx {
   request: Request
   env: { ASSETS: { fetch: (address: string) => Promise<Response> } }
-  next: () => Promise<Response>
+  next: (request: Request) => Promise<Response>
   waitUntil: (work: Promise<unknown>) => void
 }
 
@@ -41,22 +41,27 @@ declare const HTMLRewriter: new () => Rewriter
 type Shown = Exclude<Place, { kind: 'moved' }>
 
 interface Texts extends Found {
-  /** For the screen, so that it does not have to ask again. */
+  /** For the screen, so that it does not have to ask again. Not if there is none of that name:
+      the feed that is kept here can be older than the text, and then the screen still finds it. */
   given?: StoryLookup | ArticleLookup
 }
 
 /** Fills in the texts that a page is about. One that cannot be read is left out. */
 async function read({ screen, params: { slug } }: Shown & { kind: 'screen' }, texts: Texts) {
   if (screen === 'story') {
-    const given = await lookUpStory(slug)
-    if (given.found.status === 'unavailable') return
-    texts.story = given.found.status === 'found' ? given.found.post : null
-    texts.given = given
+    const story = await lookUpStory(slug)
+    if (story.found.status === 'not-found') texts.story = null
+    if (story.found.status === 'found') {
+      texts.story = story.found.post
+      texts.given = story
+    }
   } else if (screen === 'article') {
-    const given = await lookUpArticle(slug)
-    if (given.found.status === 'unavailable') return
-    texts.article = given.found.status === 'found' ? given.found.article : null
-    texts.given = given
+    const article = await lookUpArticle(slug)
+    if (article.found.status === 'not-found') texts.article = null
+    if (article.found.status === 'found') {
+      texts.article = article.found.article
+      texts.given = article
+    }
   } else if (screen === 'stories') {
     await Promise.all([
       fetchBlogFeed().then((feed) => {
@@ -138,7 +143,7 @@ function fill(start: Response, plain: Plain, name: string, lang: Lang, given: Te
 export const pagesFrom =
   (at: string) =>
   async ({ request, env, next, waitUntil }: Ctx): Promise<Response> => {
-    if (request.method !== 'GET' && request.method !== 'HEAD') return next()
+    if (request.method !== 'GET' && request.method !== 'HEAD') return next(request)
 
     const { pathname, search, searchParams, origin } = new URL(request.url)
     const place = resolve({ pathname, search, hash: '' })
@@ -149,7 +154,8 @@ export const pagesFrom =
     if (!start.ok) return start
     if (place.kind === 'missing') {
       // It can be a file, or an address of public/_redirects. For all others the start page comes.
-      const file = await next()
+      // Without its body, as HEAD would have it, there would be nothing to know it by.
+      const file = await next(new Request(request, { method: 'GET' }))
       const isPage = file.ok && file.headers.get('content-type')?.includes('text/html')
       if (!isPage || (await file.clone().text()) !== (await start.clone().text())) return file
     }

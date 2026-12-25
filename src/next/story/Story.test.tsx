@@ -276,14 +276,11 @@ describe('a story that the server has put into the page', () => {
     expect(ask).not.toHaveBeenCalled()
   })
 
-  it('can also be that there is none', async () => {
-    await give(NOWHERE, [row('another', { published_at: null })])
+  it('makes up no day for one without: 1970 is not one', async () => {
+    await give(NOWHERE, [row(NOWHERE), row('another', { published_at: null })])
     render(<Story params={{ slug: NOWHERE }} />)
-    expect(title().textContent).toBe('There is no story at this address')
-    // One without a day is not from 1970.
     expect(next()!.querySelector('li')!.textContent).toBe('The title of another')
     await act(async () => {})
-    expect(ask).not.toHaveBeenCalled()
   })
 })
 

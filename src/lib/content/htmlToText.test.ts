@@ -127,6 +127,17 @@ describe('htmlToPlainText — no-DOMParser fallback (workerd)', () => {
     vi.stubGlobal('DOMParser', undefined)
     expect(htmlToPlainText('El Ni&#241;o Risks')).toBe('El Niño Risks')
   })
+
+  it('decodes the marks that newsrooms write by name as a browser does', () => {
+    const input =
+      '&ldquo;It&rsquo;s bad&rdquo; &ndash; 35 &micro;g/m&sup3; at 30&deg;C &mdash; &lsquo;for now&hellip;&rsquo;'
+    const inBrowser = htmlToPlainText(input)
+    vi.stubGlobal('DOMParser', undefined)
+    expect(htmlToPlainText(input)).toBe(inBrowser)
+    expect(inBrowser).toBe('“It’s bad” – 35 µg/m³ at 30°C — ‘for now…’')
+    // One that is not known here stays as it is.
+    expect(htmlToPlainText('&copy9; &nope;')).toBe('&copy9; &nope;')
+  })
 })
 
 describe('truncateText', () => {

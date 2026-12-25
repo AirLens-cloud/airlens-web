@@ -87,7 +87,7 @@ class Rewriter {
   }
 }
 
-let next: ReturnType<typeof vi.fn<() => Promise<Response>>>
+let next: ReturnType<typeof vi.fn<(request: Request) => Promise<Response>>>
 let file: ReturnType<typeof vi.fn<(address: string) => Promise<Response>>>
 let kept: Promise<unknown>[]
 
@@ -117,8 +117,10 @@ beforeEach(() => {
   __resetBlogFeedCache()
   __resetNewsFeedCache()
   kept = []
-  // Where there is no file, Pages answers with the start page.
-  next = vi.fn(async () => start())
+  // Where there is no file, Pages answers with the start page, or with only its headers.
+  next = vi.fn(async ({ method }: Request) =>
+    method === 'HEAD' ? new Response(null, { headers: start().headers }) : start(),
+  )
   file = vi.fn(async () => start())
   vi.stubGlobal('HTMLRewriter', Rewriter)
   feeds()
@@ -226,12 +228,9 @@ describe('its text', () => {
       return text && JSON.parse(text)
     }
     expect(await givenAt('/next/news/haze')).toMatchObject({ found: { article: { slug: 'haze' } } })
-    // That there is no such story is known as well, and which others there are.
-    expect(await givenAt('/next/blog/none')).toMatchObject({
-      found: { status: 'not-found' },
-      others: [{ slug: 'smoke' }],
-    })
-    expect(await givenAt('/next/news/none')).toMatchObject({ found: { status: 'not-found' } })
+    // That there is none can be old news, so the screen has a look of its own.
+    expect(await givenAt('/next/blog/none')).toBeUndefined()
+    expect(await givenAt('/next/news/none')).toBeUndefined()
     expect(await givenAt('/next/blog')).toBeUndefined()
     expect(await givenAt('/next/today')).toBeUndefined()
   })
@@ -301,6 +300,8 @@ describe('an address', () => {
     expect(answer.status).toBe(404)
     expect(page.title).toBe('There is no page here · AirLens')
     expect(meta('robots')).toBe('noindex')
+    // Also for whoever only asks whether it is there.
+    expect((await ask('/next/nothing', 'HEAD')).status).toBe(404)
   })
 
   it('of a file, or one that Pages itself leads on, is left to Pages', async () => {
