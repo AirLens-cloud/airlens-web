@@ -43,8 +43,8 @@ export default function Footer({ inert }: { inert: boolean }) {
             <h2>{t('Data', '자료')}</h2>
             <p>
               {t(
-                'NOAA GEFS-Aerosols and GFS, Copernicus CAMS via Open-Meteo, OpenAQ, WashU SatPM, NASA FIRMS and Blue Marble.',
-                'NOAA GEFS-Aerosols·GFS, 코페르니쿠스 CAMS(Open-Meteo 경유), OpenAQ, WashU SatPM, NASA FIRMS·Blue Marble.',
+                'NOAA GEFS-Aerosols and GFS, Copernicus CAMS via Open-Meteo, AirKorea via OpenAQ, WashU SatPM, NASA FIRMS and Blue Marble.',
+                'NOAA GEFS-Aerosols·GFS, 코페르니쿠스 CAMS(Open-Meteo 경유), 한국환경공단 에어코리아(OpenAQ 경유), WashU SatPM, NASA FIRMS·Blue Marble.',
               )}
             </p>
             <p>

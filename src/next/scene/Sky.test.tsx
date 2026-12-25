@@ -30,9 +30,10 @@ interface StageProps {
   word?: string
   moment?: () => Moment | null
   cut?: Cut
+  aside?: () => number
 }
 
-function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut }: StageProps) {
+function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut, aside }: StageProps) {
   const text = useRef<HTMLDivElement>(null)
   return (
     <>
@@ -42,6 +43,7 @@ function Stage({ pm25, picture = 'hills', word = 'Seoul', moment, cut }: StagePr
         pm25={pm25}
         moment={moment}
         cut={cut}
+        aside={aside}
         text={text}
         label="A landscape"
       />
@@ -470,6 +472,55 @@ describe('Sky with graphics', () => {
     expect(loseContext).toHaveBeenCalledOnce()
     expect(offersPause()).toBe(false)
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('Sky with a cover that is only drawn aside', () => {
+  let edge: number
+  const aside = () => edge
+
+  beforeEach(() => {
+    edge = 60
+    vi.stubGlobal('devicePixelRatio', 1.25)
+  })
+
+  it('opens from the left up to there, and stays covered beyond', async () => {
+    const graphics = fakeGraphics()
+    render(<Stage pm25={22} aside={aside} />)
+    const seen: number[] = []
+    for (let i = 0; i < 100; i++) {
+      await pass(0.1)
+      expect(graphics.given.uCover).toBe(1)
+      seen.push(graphics.given.uAside)
+    }
+    expect(seen).toEqual(seen.toSorted((a, b) => a - b))
+    expect(seen[0]).toBeLessThan(20)
+    // In the pixels of the canvas.
+    expect(seen.at(-1)).toBeCloseTo(75)
+    // The menu has moved, and the page with it.
+    edge = 80
+    await pass(0.1)
+    expect(graphics.given.uAside).toBeCloseTo(100)
+  })
+
+  it('closes when the value goes', async () => {
+    const graphics = fakeGraphics()
+    const { rerender } = render(<Stage pm25={22} aside={aside} />)
+    await pass(10)
+    rerender(<Stage pm25={null} aside={aside} />)
+    await pass(10)
+    expect(graphics.given.uCover).toBe(1)
+    expect(graphics.given.uAside).toBeCloseTo(0)
+  })
+
+  it('is lifted whole without a place to stop at', async () => {
+    const graphics = fakeGraphics()
+    const { rerender } = render(<Stage pm25={22} aside={aside} />)
+    await pass(10)
+    rerender(<Stage pm25={22} />)
+    await pass(0.1)
+    expect(graphics.given.uCover).toBeCloseTo(0)
+    expect(graphics.given.uAside).toBe(0)
   })
 })
 

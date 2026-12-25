@@ -12,6 +12,7 @@ import { useHere, useOwn, type Here } from '../stories/useHere'
 import Outside, { Sill, WindowNote } from './Outside'
 import Room from './Room'
 import SmokyRoom from './SmokyRoom'
+import { STAGES } from './stages'
 import { readingOf } from './text'
 import '../shell/rows.css'
 import './story.css'
@@ -40,7 +41,8 @@ function Reading({ slug, here }: ReadingProps) {
   const text = useRef<HTMLElement>(null)
   const { status, post, others, writeDay } = useStory(slug)
   const story = post && readingOf(post, asked)
-  const smoky = slug === SMOKY
+  // It has one view for each of its parts. Rewritten in more or fewer, it has the ordinary window.
+  const smoky = slug === SMOKY && (!story || story.parts.length === STAGES.length)
   useTitle(story?.title ?? t('Story', '글'))
 
   const from = story?.sources.length ?? 0

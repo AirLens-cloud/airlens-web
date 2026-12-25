@@ -403,8 +403,13 @@ describe('the window of a story that is about no place', () => {
 })
 
 describe('the story about smoke', () => {
+  /** With this many headings below its first lines. */
+  const parted = (headings: number) => [
+    row(SMOKY, { body_en: `It begins.${'\n\n## What happened\n\nThere was smoke.'.repeat(headings)}` }),
+  ]
+
   it('has a view that goes with its text, and stands for no value', async () => {
-    await open(SMOKY)
+    await open(SMOKY, parted(4))
     expect(sky).toBeUndefined()
     expect(smoky!.begun).toBe(true)
     expect(smoky!.text.current).toBe(article())
@@ -414,5 +419,12 @@ describe('the story about smoke', () => {
     // The air where the reader is goes with it.
     expect(sheet()!.textContent).toContain('Latest PM2.5 for Seoul')
     expect(sheet()!.textContent).toContain('These values are not from the text.')
+  })
+
+  // Its views are told apart by which part is being read, and there are five of them.
+  it.each([3, 5])('has an ordinary window with %i headings instead of four', async (headings) => {
+    await open(SMOKY, parted(headings))
+    expect(sky).toMatchObject({ pm25: 19 })
+    expect(by()[1]).toContain('The haze outside has nothing to do with the text.')
   })
 })

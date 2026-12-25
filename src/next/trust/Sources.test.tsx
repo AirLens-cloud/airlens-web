@@ -98,7 +98,7 @@ it('says of each whose it is, what it cannot tell and what its license is', () =
     // All but our own forecast lead to their makers.
     expect(row.querySelectorAll('a').length > 0).toBe(!row.textContent!.includes('Made by AirLens'))
   }
-  const [, forecast, , range, , , , , years] = rows().map((row) =>
+  const [, forecast, , range, stations, , , , years] = rows().map((row) =>
     [...row.children].slice(2).map((part) => part.textContent),
   )
   expect(forecast).toEqual([
@@ -111,6 +111,14 @@ it('says of each whose it is, what it cannot tell and what its license is', () =
     'It is meant to hold 8 readings out of 10, so about 2 out of 10 fall outside.',
     'License: Made by AirLens',
   ])
+  // They come through somebody else, and with the terms of those who measured them.
+  expect(stations).toEqual([
+    'AirKorea, through OpenAQ: live readings, before they are final',
+    'A reading is about the air around its station only, and so far we have none from outside South Korea.',
+    'License: KOGL Type 3 (name the source, change nothing)',
+  ])
+  const pages = [...rows()[4].querySelectorAll('a')].map(({ href }) => href)
+  expect(pages.at(-1)).toBe('https://www.data.go.kr/data/15073861/openapi.do')
   expect(years[0]).toBe(
     'WashU SatPM V5.GL.07.02, 170 countries from 1998 on, and for South Korea the averages its government measured',
   )
@@ -118,7 +126,7 @@ it('says of each whose it is, what it cannot tell and what its license is', () =
   // Nothing says under what terms those of the government come.
   expect(years[2]).toBe('License: CC BY 4.0 (WashU) van Donkelaar et al. (2021)')
   act(() => useLang.setState({ lang: 'ko' }))
-  expect(rows()[4].textContent).toContain('OpenAQ를 거쳐 받는 측정값')
+  expect(rows()[4].textContent).toContain('에어코리아, OpenAQ를 거쳐 받는 실시간 측정값(확정 전)')
   expect(rows()[8].textContent).toContain('1998년부터의 170개국 값. 한국은 정부가 관측 지점에서 잰 연평균도 함께 씁니다')
 })
 

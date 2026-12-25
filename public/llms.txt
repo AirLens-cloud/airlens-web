@@ -29,7 +29,8 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
   made with synthetic difference-in-differences (SDID). Re-checked on
   2026-12-24: do not read or quote them as policy effects. The comparison
   countries were not similar enough, and in Europe PM2.5 fell in neighbouring
-  countries too. Also a p10-p90 PM2.5 forecast range for 45 cities.
+  countries too. Also a p10-p90 PM2.5 forecast range for some of the
+  cities.
 - [Country hubs](https://airlens.cloud/country): per-country air quality +
   policy registry pages with Dataset JSON-LD.
 - [Blog](https://airlens.cloud/blog) · [Methodology](https://airlens.cloud/methodology)
@@ -41,7 +42,7 @@ Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
 - PM2.5 map: NOAA GEFS-Aerosols model output on a 1-degree grid. It is not an
   AirLens model and has no per-cell range or quality grade.
 - City forecast: Copernicus CAMS through Open-Meteo, single values. AirLens adds
-  a p10-p90 range for 45 cities (TimesFM with conformal calibration).
+  a p10-p90 range for some cities (TimesFM with conformal calibration).
 - Policy estimates: SDID (synthetic difference-in-differences) on Washington
   University's satellite-based yearly PM2.5 (ACAG). A re-check on 2026-12-24
   found no basis to read these numbers as effects of a policy, so please do not

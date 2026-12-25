@@ -27,6 +27,9 @@ vi.mock('./story/Story', () => ({
 vi.mock('./story/Article', () => ({
   default: ({ params }: ScreenProps) => <h1>Their article: {params.slug}</h1>,
 }))
+vi.mock('./about/About', () => ({
+  default: ({ params }: ScreenProps) => <h1>Our document: {params.doc}</h1>,
+}))
 
 const open = (name: Screen, params = {}) =>
   render(<App place={{ kind: 'screen', screen: name, params }} />)
@@ -42,6 +45,7 @@ beforeAll(async () => {
     import('./methods/Methods'),
     import('./story/Story'),
     import('./story/Article'),
+    import('./about/About'),
   ])
 })
 
@@ -92,6 +96,7 @@ describe('App', () => {
     ['country', { code: 'KR' }, 'One of them: KR'],
     ['story', { slug: 'smoke' }, 'Our story: smoke'],
     ['article', { slug: 'smoke' }, 'Their article: smoke'],
+    ['about', { doc: 'terms' }, 'Our document: terms'],
   ] as const)('brings the %s of the address, and leaves the tab to it', async (name, params, title) => {
     open(name, params)
     expect(await screen.findByRole('heading', { name: title })).toBeDefined()

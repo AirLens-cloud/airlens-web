@@ -152,7 +152,7 @@ describe('Scale', () => {
       ],
     ])
     expect(notes()).toBe(
-      'PM2.5 in µg/m³. The stations come through OpenAQ. The yellow ranges are our own forecast, ' +
+      'PM2.5 in µg/m³. The stations are those of AirKorea in South Korea, through OpenAQ. The yellow ranges are our own forecast, ' +
         'made 4 hours ago, of what the middle one of the city’s stations will read. The dark line ' +
         'is our best guess. On past days, in all the cities we forecast, that reading was inside ' +
         'the range about 8 times in 10.',
@@ -173,7 +173,7 @@ describe('Scale', () => {
       '서울 일대의 공기를 두 모델이 설명하고, 둘은 12만큼 다릅니다. 평균 내지 않고 둘 다 보여 줍니다.',
     )
     expect(notes()).toBe(
-      'PM2.5, 단위 µg/m³. 관측 지점 값은 OpenAQ에서 받습니다. 노란 범위는 도시 관측 지점들의 ' +
+      'PM2.5, 단위 µg/m³. 관측 지점 값은 한국 에어코리아의 것을 OpenAQ에서 받습니다. 노란 범위는 도시 관측 지점들의 ' +
         '가운뎃값을 4시간 전에 직접 예측한 것이고, 짙은 선이 가장 그럴듯한 값입니다. ' +
         '우리가 예측하는 모든 도시에서 지난 날짜로 시험했을 때, 실제 가운뎃값은 10번 중 8번쯤 ' +
         '범위 안에 들었습니다.',
@@ -339,7 +339,7 @@ describe('Scale', () => {
     await open({ readings: NEVER })
     expect(rows()[2]).toEqual(['Stations Loading…', ''])
     // Said from the start: one line more once they come would move all that is below.
-    expect(notes()).toMatch(/^PM2\.5 in µg\/m³\. The stations come through OpenAQ\./)
+    expect(notes()).toMatch(/^PM2\.5 in µg\/m³\. The stations are those of AirKorea in South Korea, through OpenAQ\./)
     cleanup()
     const busan = { lat: 35.18, lon: 129.08, observed_pm25: 20, input_updated_at: '2026-12-23T21:00Z' }
     await open({ readings: () => Response.json({ predictions: [busan] }) })
@@ -359,7 +359,7 @@ describe('Scale', () => {
     await open({ ranges: async () => band([]) })
     expect(later()).toEqual([['Later Forecast range', 'None that we can show now']])
     expect(notes()).toBe(
-      'PM2.5 in µg/m³. The stations come through OpenAQ. So far we forecast 2 cities ourselves.',
+      'PM2.5 in µg/m³. The stations are those of AirKorea in South Korea, through OpenAQ. So far we forecast 2 cities ourselves.',
     )
     cleanup()
     await open({ ranges: async () => band(undefined, undefined, '') })
@@ -372,7 +372,7 @@ describe('Scale', () => {
         return file
       },
     })
-    expect(notes()).toBe('PM2.5 in µg/m³. The stations come through OpenAQ.')
+    expect(notes()).toBe('PM2.5 in µg/m³. The stations are those of AirKorea in South Korea, through OpenAQ.')
   })
 
   it('has the ranges of the city that the forecast is for, and says which', async () => {

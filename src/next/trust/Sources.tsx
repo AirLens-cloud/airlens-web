@@ -162,9 +162,13 @@ export default function Sources() {
       name: ['Ground stations', '관측 지점'],
       who: (
         <>
-          {t('Readings through ', '')}
+          {page(
+            t('AirKorea', '에어코리아'),
+            t('https://www.airkorea.or.kr/eng/', 'https://www.airkorea.or.kr/web/'),
+          )}
+          {t(', through ', ', ')}
           {page('OpenAQ', 'https://openaq.org/')}
-          {t('', '를 거쳐 받는 측정값')}
+          {t(': live readings, before they are final', '를 거쳐 받는 실시간 측정값(확정 전)')}
         </>
       ),
       blind: [
@@ -172,7 +176,12 @@ export default function Sources() {
         '지점 둘레의 공기만 알려 주고, 아직 한국 밖의 값은 없습니다.',
       ],
       age: <WhenNear><StationsAge /></WhenNear>,
-      license: CC_BY,
+      license: (
+        <>
+          {page(t('KOGL Type 3', '공공누리 제3유형'), 'https://www.data.go.kr/data/15073861/openapi.do')}
+          {t(' (name the source, change nothing)', '(출처 표시, 변경 금지)')}
+        </>
+      ),
     },
     {
       name: ['Weather', '날씨'],

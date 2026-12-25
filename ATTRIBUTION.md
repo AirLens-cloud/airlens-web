@@ -22,7 +22,8 @@ providers behind those snapshots:
 
 | Source | License | Required attribution |
 |---|---|---|
-| [OpenAQ](https://openaq.org) | CC BY 4.0 | Data from OpenAQ. |
+| [AirKorea](https://www.airkorea.or.kr) of the Korea Environment Corporation (한국환경공단 에어코리아), through OpenAQ: every ground reading that the site shows | [KOGL Type 3](https://www.data.go.kr/data/15073861/openapi.do) (공공누리 제3유형): name the source, change nothing | AirKorea, through OpenAQ. The readings are live, and can still change before they are final. |
+| [OpenAQ](https://openaq.org) | None of its own for the data: [the terms of each source](https://docs.openaq.org/about/citation) apply | Data from OpenAQ, named next to the source it came from. |
 | [Sensor.Community](https://sensor.community) | ODbL 1.0 | Data from Sensor.Community contributors. |
 | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 | Data from Open-Meteo.com. |
 | [CAMS (Copernicus Atmosphere Monitoring Service)](https://atmosphere.copernicus.eu) | CC BY 4.0 | **"Generated using Copernicus Atmosphere Monitoring Service information 2026."** The wording is specified by the licence, not optional — reproduce it verbatim wherever CAMS-derived forecasts are shown. |
