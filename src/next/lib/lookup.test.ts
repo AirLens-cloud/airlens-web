@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { __resetBlogFeedCache } from '../../api/blog'
+import { __resetBlogFeedCache, fetchBlogFeed } from '../../api/blog'
 import { __resetNewsFeedCache } from '../../api/news'
-import { lookUpArticle, lookUpStory, readGiven } from './lookup'
+import { listOf, lookUpArticle, lookUpStory, readGiven } from './lookup'
 
 const post = (slug: string, day: number, more: object = {}) => ({
   slug,
@@ -96,6 +96,29 @@ it.each([
     others: [],
   })
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('lists the stories with what is told of them in a list, and no more', async () => {
+  feed({ posts: [post('smoke', 9, { dek_en: 'In short', topic: 'pm25', written_by: 'Hermes' })] })
+  const stories = await fetchBlogFeed()
+  if (stories.status !== 'ready') throw new Error(stories.status)
+  expect(listOf(stories.posts)).toEqual({
+    status: 'ready',
+    posts: [
+      {
+        slug: 'smoke',
+        title: 'smoke 제목',
+        titleEn: 'On smoke',
+        // How its text begins.
+        dek: '본문',
+        dekKo: null,
+        dekEn: 'In short',
+        topic: 'pm25',
+        publishedAt: '2026-12-19T00:00:00Z',
+        writtenBy: 'Hermes',
+      },
+    ],
+  })
 })
 
 it('reads what the server has put into the page, if anything', () => {

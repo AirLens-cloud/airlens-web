@@ -43,9 +43,9 @@ export const useLang = create<LangState>((set) => ({
 /**
  * Run before the first render, and again when Back or Forward returns to the
  * page. Its address then still names the language it was left in, so a choice
- * made since goes first.
+ * made since goes first. Says whether the last page was in this language too.
  */
-export function startLang(returning = false): void {
+export function startLang(returning = false): boolean {
   const asked = asLang(new URLSearchParams(window.location.search).get('lang'))
   const last = asLang(recall(STORAGE_KEY))
   const lang = (returning ? (last ?? asked) : (asked ?? last)) ?? 'en'
@@ -53,6 +53,7 @@ export function startLang(returning = false): void {
   if (lang === asked) remember(STORAGE_KEY, lang)
   announce(lang)
   useLang.setState({ lang })
+  return lang === (last ?? 'en')
 }
 
 /** For Back to another place on the page: only its address is from before a change of language. */

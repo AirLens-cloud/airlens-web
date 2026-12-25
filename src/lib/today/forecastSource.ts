@@ -7,13 +7,13 @@
  * browser never calls Open-Meteo directly (Server-Collect, Client-Display).
  */
 import type { ForecastPayload } from '../../types/forecast'
-import { HF_LIVE_BASE } from '../config/dataSources'
+import { FORECAST_URL } from '../config/dataSources'
 import { FEED_CACHE_TTL_MS } from '../config/feeds'
 import { readCached } from '../resourceCache'
 
 const FORECAST_SOURCES: string[] = [
   // 1. HF live-data repo — cron refreshes the CAMS forecast every 6h
-  `${HF_LIVE_BASE}/aq-data/forecast.json`,
+  FORECAST_URL,
   // 2. Static fallback — bundled cams_forecast.json, a verbatim mirror of
   //    source 1 refreshed on every build by scripts/prefetch-fallback-data.mjs
   //    (may lag by up to one build/deploy cycle if HF was briefly unreachable
@@ -82,8 +82,8 @@ export function fetchForecast(): Promise<ForecastPayload | null> {
   return (
     readCached('forecast-feed', () => loadForecast([live]), FEED_CACHE_TTL_MS)
       .then(current)
-      // Not kept: after one lost request the next reader is to try the live feed again.
-      .catch(() => loadForecast(bundled).then(current))
+      // Shared but not kept: after one lost request the next reader is to try the live feed again.
+      .catch(() => readCached('forecast-copy', () => loadForecast(bundled), 0).then(current))
       .catch(() => null)
   )
 }

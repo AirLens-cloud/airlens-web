@@ -24,4 +24,5 @@ The first line is from `OFL.txt`, the second from the stylesheet's header.
 **Reserved Font Name: yes.** A changed copy may not be called "Wanted Sans
 Variable". Cutting our own subset, renaming a family or converting a file makes
 a changed copy, so these files stay exactly as released. To save bytes, change
-which pieces are preloaded, not the pieces.
+which pieces are preloaded (`next.html`) and when the stylesheet comes
+(`src/next/lib/letters.ts`), not the pieces.

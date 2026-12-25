@@ -17,6 +17,9 @@ interface Entry<T> {
   fetchedAt: number
 }
 
+/** Enough for a page to draw what came, and to ask for what that needs. */
+const MOMENT_MS = 100
+
 const cache = new Map<string, Entry<unknown>>()
 const inflight = new Map<string, Promise<unknown>>()
 
@@ -42,6 +45,17 @@ export async function readCached<T>(
     })
   inflight.set(key, p)
   return p as Promise<T>
+}
+
+/**
+ * When all that has been asked for is here, or has failed. What comes can make a page ask for more,
+ * as can a failure: it is all when nothing has been on its way for a moment.
+ */
+export async function allHere(): Promise<void> {
+  do {
+    await Promise.allSettled(inflight.values())
+    await new Promise((goOn) => setTimeout(goOn, MOMENT_MS))
+  } while (inflight.size > 0)
 }
 
 /** Test seam — drops every cached value and in-flight handle. */

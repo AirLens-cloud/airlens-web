@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { readCached, clearResourceCache } from './resourceCache'
+import { allHere, readCached, clearResourceCache } from './resourceCache'
 
 const TTL = 1000
 
@@ -73,5 +73,35 @@ describe('readCached', () => {
     // Assert
     expect(second).toBe('recovered')
     expect(loader).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('allHere', () => {
+  beforeEach(() => {
+    clearResourceCache()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('waits for what has been asked for, and for what that makes a page ask for', async () => {
+    // Arrange
+    const done = vi.fn()
+    let come = () => {}
+    let fail = (_: Error) => {}
+    void readCached('text', () => new Promise<void>((goOn) => (come = goOn)), TTL)
+    // Act
+    void allHere().then(done)
+    come()
+    await vi.advanceTimersByTimeAsync(99)
+    readCached('value', () => new Promise<void>((_, no) => (fail = no)), TTL).catch(() => {})
+    await vi.advanceTimersByTimeAsync(5000)
+    // Assert
+    expect(done).not.toHaveBeenCalled()
+    // Without that value there is no more to wait for either.
+    fail(new Error('offline'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).toHaveBeenCalledOnce()
   })
 })

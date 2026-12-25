@@ -1,4 +1,5 @@
 /** The big name behind the hills: where it goes, and a picture of it. */
+import { moreLetters } from '../lib/letters'
 
 /** Left, top, width and height in CSS pixels. */
 export type Frame = [left: number, top: number, width: number, height: number]
@@ -39,10 +40,15 @@ export function placeWord(word: string, ink: Ink, room: Room) {
   }
 }
 
-const font = (size: number) => `700 ${size}px "Wanted Sans Variable", system-ui, sans-serif`
+const font = (size: number) =>
+  `700 ${size}px "Wanted Sans Variable", "First letters", system-ui, sans-serif`
+
+/** One that is not in the first piece of the font. Every page has that at once (styles/base.css). */
+const OTHER = /[^ -ÿ\u2000-\u209f]/
 
 /** Korean comes in many small font files: this fetches the ones `word` needs. */
 export async function loadWordFont(word: string): Promise<void> {
+  if (OTHER.test(word)) await moreLetters()
   // Without them the name is drawn in the system font.
   await document.fonts.load(font(100), word).catch(() => {})
 }

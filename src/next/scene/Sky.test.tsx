@@ -8,6 +8,8 @@ import { usePicture, type PictureName } from './pictures'
 import Sky from './Sky'
 import type { Cut, Moment, Pane } from './skyState'
 
+vi.mock('../lib/letters', () => ({ moreLetters: async () => {} }))
+
 vi.mock('./even', () => ({ evenLight: vi.fn(() => 'an even light') }))
 
 let decode: () => Promise<void>

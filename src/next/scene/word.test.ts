@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { placeWord, type Ink, type Room } from './word'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { moreLetters } from '../lib/letters'
+import { loadWordFont, placeWord, type Ink, type Room } from './word'
+
+vi.mock('../lib/letters', () => ({ moreLetters: vi.fn() }))
 
 /** Measured from Wanted Sans Bold in Chrome. */
 const INK = {
@@ -56,4 +59,36 @@ describe('placeWord', () => {
     // No room to speak of: a smudge on the ridge is not a name.
     expect(placeWord('Seoul', INK.Seoul, { ...PHONE, top: PHONE.ridge - 10 }).size).toBe(0)
   })
+})
+
+describe('loadWordFont', () => {
+  const load = vi.fn(async () => [])
+  beforeEach(() => {
+    load.mockClear()
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
+  })
+  afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
+
+  it.each(['서울', 'Łódź'])(
+    'waits for the list of the letters for %s, without which the browser knows of none to load',
+    async (word) => {
+      let come = () => {}
+      vi.mocked(moreLetters).mockReturnValue(new Promise((goOn) => (come = goOn)))
+      const loaded = loadWordFont(word)
+      await Promise.resolve()
+      expect(load).not.toHaveBeenCalled()
+      come()
+      await loaded
+      expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"Wanted Sans Variable"'), word)
+    },
+  )
+
+  it.each(['Seoul 3 PM', 'Côte d’Ivoire', '2025', ''])(
+    'has the letters of %s from the first piece of the font, and waits for no list',
+    async (word) => {
+      vi.mocked(moreLetters).mockReturnValue(new Promise(() => {}))
+      await loadWordFont(word)
+      expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"First letters"'), word)
+    },
+  )
 })

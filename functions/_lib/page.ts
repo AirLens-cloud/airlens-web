@@ -8,9 +8,11 @@ import { fetchDispatchFeed } from '../../src/api/news'
 import { ldScriptJson } from '../../src/lib/seo/jsonld'
 import type { Lang } from '../../src/next/lib/lang'
 import {
+  listOf,
   lookUpArticle,
   lookUpStory,
   type ArticleLookup,
+  type StoryList,
   type StoryLookup,
 } from '../../src/next/lib/lookup'
 import { html } from '../../src/next/plain/html'
@@ -43,7 +45,7 @@ type Shown = Exclude<Place, { kind: 'moved' }>
 interface Texts extends Found {
   /** For the screen, so that it does not have to ask again. Not if there is none of that name:
       the feed that is kept here can be older than the text, and then the screen still finds it. */
-  given?: StoryLookup | ArticleLookup
+  given?: StoryList | StoryLookup | ArticleLookup
 }
 
 /** Fills in the texts that a page is about. One that cannot be read is left out. */
@@ -65,7 +67,9 @@ async function read({ screen, params: { slug } }: Shown & { kind: 'screen' }, te
   } else if (screen === 'stories') {
     await Promise.all([
       fetchBlogFeed().then((feed) => {
-        if (feed.status === 'ready') texts.stories = feed.posts
+        if (feed.status !== 'ready') return
+        texts.stories = feed.posts
+        texts.given = listOf(feed.posts)
       }),
       fetchDispatchFeed().then((feed) => {
         if (feed.status === 'ready') texts.articles = feed.articles
