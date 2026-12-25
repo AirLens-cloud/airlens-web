@@ -300,8 +300,10 @@ export function startScene(
       const letters = lettersOf(view)
       if (!words.has(letters)) {
         words.set(letters, false)
-        void loadWordFont(letters).then(() => {
+        void loadWordFont(letters, () => {
           words.set(letters, true)
+          // It may be up there already, in another font.
+          shown.word = ''
           loop.kick()
         })
       }

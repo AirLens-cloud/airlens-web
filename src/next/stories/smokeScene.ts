@@ -114,12 +114,13 @@ export function startSmoke(
       ...moving,
       write(next) {
         asked = next
-        void loadWordFont(next).then(() => {
+        void loadWordFont(next, () => {
           // The font of a word that came later may have been here first.
           if (next !== asked) return
+          // Another one starts from the beginning. The same one has other letters now.
+          if (next !== word) ink.value = 0
+          ink.target = 0
           word = next
-          // Another one starts from the beginning.
-          ink.value = ink.target = 0
           moving.kick()
         })
       },

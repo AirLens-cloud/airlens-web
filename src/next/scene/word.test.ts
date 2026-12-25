@@ -62,24 +62,31 @@ describe('placeWord', () => {
 })
 
 describe('loadWordFont', () => {
-  const load = vi.fn(async () => [])
+  const load = vi.fn(async (): Promise<never[]> => [])
+  const draw = vi.fn()
   beforeEach(() => {
+    vi.useFakeTimers()
     load.mockClear()
+    draw.mockClear()
     Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
   })
-  afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
+  afterEach(() => {
+    vi.useRealTimers()
+    Reflect.deleteProperty(document, 'fonts')
+  })
 
   it.each(['서울', 'Łódź'])(
     'waits for the list of the letters for %s, without which the browser knows of none to load',
     async (word) => {
       let come = () => {}
       vi.mocked(moreLetters).mockReturnValue(new Promise((goOn) => (come = goOn)))
-      const loaded = loadWordFont(word)
+      const loaded = loadWordFont(word, draw)
       await Promise.resolve()
       expect(load).not.toHaveBeenCalled()
       come()
       await loaded
       expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"Wanted Sans Variable"'), word)
+      expect(draw).toHaveBeenCalledOnce()
     },
   )
 
@@ -87,8 +94,35 @@ describe('loadWordFont', () => {
     'has the letters of %s from the first piece of the font, and waits for no list',
     async (word) => {
       vi.mocked(moreLetters).mockReturnValue(new Promise(() => {}))
-      await loadWordFont(word)
+      await loadWordFont(word, draw)
       expect(load).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"First letters"'), word)
     },
   )
+
+  it.each([
+    ['are in time', async (): Promise<never[]> => []],
+    ['cannot be read', () => Promise.reject(new Error('offline'))],
+  ])('has the name drawn once if the letters %s', async (_, answer) => {
+    load.mockImplementationOnce(answer)
+    await loadWordFont('Seoul', draw)
+    expect(draw).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(draw).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['the list', '서울', (late: Promise<void>) => vi.mocked(moreLetters).mockReturnValue(late)],
+    ['a file of letters', 'Seoul', (late: Promise<void>) => load.mockReturnValueOnce(late.then(() => []))],
+  ])('does not wait for ever for %s, and has the name drawn anew if it comes', async (_, word, hold) => {
+    let come = () => {}
+    hold(new Promise((goOn) => (come = goOn)))
+    const loaded = loadWordFont(word, draw)
+    await vi.advanceTimersByTimeAsync(14_999)
+    expect(draw).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(draw).toHaveBeenCalledOnce()
+    come()
+    await loaded
+    expect(draw).toHaveBeenCalledTimes(2)
+  })
 })

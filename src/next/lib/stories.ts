@@ -18,10 +18,19 @@ function without(feed: Feed | null): Both {
     : ['There are none in English yet.', '아직 올린 글이 없습니다.']
 }
 
-/** The newest first. Without any, `why` says why. */
+/** On the page of one story it is that story. */
+const readList = () => {
+  const given = readGiven<StoryList>()
+  return given?.posts ? given : null
+}
+
+/**
+ * The newest first. Without any, `why` says why. The list that comes with the page is not asked for
+ * again: the server reads the feed every five minutes, so a new story can be here that much later.
+ */
 export function useStories() {
   const lang = useLang((s) => s.lang)
-  const [given] = useState(readGiven<StoryList>)
+  const [given] = useState(readList)
   const feed = useCachedResource<Feed | null>(
     'stories',
     async () => given ?? fetchBlogFeed(),

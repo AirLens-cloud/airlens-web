@@ -195,6 +195,11 @@ describe('Stories', () => {
 })
 
 describe('the stories that the server has put into the page', () => {
+  const give = (it: unknown) => {
+    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
+    given.textContent = JSON.stringify(it)
+    document.head.append(given)
+  }
   afterEach(() => document.getElementById('given')!.remove())
 
   it('are there at once, and look the same as those of the feed, which is not asked for', async () => {
@@ -202,9 +207,7 @@ describe('the stories that the server has put into the page', () => {
     const [before, others] = [view.container.innerHTML, list]
     const feed = await fetchBlogFeed()
     if (feed.status !== 'ready') throw new Error(feed.status)
-    const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
-    given.textContent = JSON.stringify(listOf(feed.posts))
-    document.head.append(given)
+    give(listOf(feed.posts))
     cleanup()
     clearResourceCache()
     __resetBlogFeedCache()
@@ -218,6 +221,14 @@ describe('the stories that the server has put into the page', () => {
     act(() => useLang.setState({ lang: 'ko' }))
     expect(lead()!.textContent).toContain(`요약 ${SMOKY}`)
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('are asked for if it is one story that is in there', async () => {
+    give({ slug: 'dhaka', found: { status: 'not-found' }, others: [] })
+    await open()
+    expect(fetch).toHaveBeenCalled()
+    expect(lead()!.textContent).toContain(SMOKY)
+    expect(list).not.toHaveLength(0)
   })
 })
 
