@@ -13,7 +13,7 @@ import type { Both } from '../lib/lang'
 import { WORDS } from '../methods/glossary'
 import { KINDS, NOTES, WAYS } from '../methods/kinds'
 import { DOCUMENT_NAMES, type DocumentId } from '../routes'
-import { API, API_ABOUT, API_SPEC, PATHS } from '../trust/api'
+import { API, API_ABOUT, API_SPEC } from '../trust/api'
 
 export interface CorpusChunk {
   id: string
@@ -56,17 +56,21 @@ function documentChunks(doc: DocumentId): CorpusChunk[] {
   return [
     chunk('legal', doc, to, [name, nameKo], about, ...parts.map(([part]) => part)),
     // What it says is in English only so far.
-    ...parts
-      .flatMap(([part, text]) => text.split('\n\n').map((paragraph) => ({ part, paragraph })))
-      .map(({ part, paragraph }, at) => ({
-        id: `legal:${doc}:${at + 1}`,
-        text: `${name}: ${part[0]} (${nameKo}: ${part[1]})\n${unmarked(paragraph)}`,
-        source_title: `${name}: ${part[0]}`,
-        source_url: to,
-        category: 'legal',
-      })),
+    ...parts.map(([part, text], at) => ({
+      id: `legal:${doc}:${at + 1}`,
+      text: `${name}: ${part[0]} (${nameKo}: ${part[1]})\n${unmarked(text)}`,
+      source_title: `${name}: ${part[0]}`,
+      source_url: to,
+      category: 'legal',
+    })),
   ]
 }
+
+const ENTRIES = WORDS.flatMap(([, words]) => words)
+
+/** Readers know the score and the method by letters that only the glossary has. */
+const known = (note: string): Both[] =>
+  ENTRIES.filter(({ under }) => under === note).map(({ name, means }) => line(name, means))
 
 export const corpus = (): CorpusChunk[] => [
   chunk('methodology', 'nature-overview', '/methodology#nature-overview', ...WAYS, [
@@ -77,9 +81,9 @@ export const corpus = (): CorpusChunk[] => [
     chunk('methodology', id, `/methodology#${id}`, name, what, short),
   ),
   ...NOTES.map(({ id, name, text, short }) =>
-    chunk('methodology', id, `/methodology#${id}`, name, text, short),
+    chunk('methodology', id, `/methodology#${id}`, name, ...known(id), text, short),
   ),
-  ...WORDS.flatMap(([, words]) => words).map(({ id, under, name, means }) =>
+  ...ENTRIES.map(({ id, under, name, means }) =>
     id === undefined
       ? chunk('glossary', under, `/methodology#${under}`, name, means)
       : chunk('glossary', id, `/glossary#${id}`, name, means),
@@ -120,12 +124,6 @@ export const corpus = (): CorpusChunk[] => [
   ),
   chunk('about', 'cannot', '/about', HEADINGS.cannot, ...CANNOT.map(([name, why]) => line(name, why))),
   chunk('about', 'principles', '/about', ...FREE),
+  // Not its paths: with a bit of every subject, they came up for questions on all of them.
   chunk('about', 'api', '/trust#api', API, API_ABOUT, line(['The API spec', 'API 규격'], same(API_SPEC))),
-  chunk(
-    'about',
-    'api-paths',
-    '/trust#api',
-    API,
-    ...PATHS.map(([path, what]) => line(same(new URL(path, API_SPEC).href), what)),
-  ),
 ]

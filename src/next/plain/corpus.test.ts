@@ -38,9 +38,11 @@ describe('what the Worker takes', () => {
   })
 
   it('keeps the names that the test of the index asks for', () => {
-    const asked = [...worker('eval/retrieval.eval.test.ts').matchAll(/expectedId: '([^']+)'/g)]
-    expect(asked.length).toBeGreaterThan(4)
-    for (const [, id] of asked) expect(find(id).text).not.toBe('')
+    const cases = [...worker('eval/retrieval.eval.test.ts').matchAll(/answers: \[([^\]]+)\]/g)]
+    expect(cases.length).toBeGreaterThan(4)
+    for (const id of cases.flatMap(([, ids]) => ids.match(/[a-z][\w:-]+/g)!)) {
+      expect(find(id).text).not.toBe('')
+    }
   })
 })
 
@@ -78,18 +80,25 @@ describe('what it says', () => {
       text: expect.stringContaining('관측 지점의 점수(DQSS)'),
     })
     expect(find('glossary:sdid').text).toContain('(SDID)')
+    for (const [note, letters] of [['dqss', '(DQSS): '], ['sdid', '(SDID): ']]) {
+      const [en, ko] = find(`methodology:${note}`).text.split('\n\n')
+      expect(en).toContain(letters)
+      expect(ko).toContain(letters)
+    }
     expect(find('glossary:nature-policy').source_url).toBe('/methodology#nature-policy')
   })
 
-  it('has every paragraph of the documents', () => {
+  it('has every part of the documents', () => {
     for (const [doc, { parts }] of Object.entries(DOCS)) {
-      const paragraphs = parts.flatMap(([, text]) => text.split('\n\n'))
       const ours = ALL.filter(({ id }) => new RegExp(`^legal:${doc}:\\d+$`).test(id))
-      expect(ours, doc).toHaveLength(paragraphs.length)
+      expect(ours.map(({ source_title: title }) => title.split(': ')[1]), doc).toEqual(
+        parts.map(([[name]]) => name),
+      )
       expect(find(`legal:${doc}`).source_url).toBe(`/legal/${doc}`)
     }
     const kept = ALL.find(({ text }) => text.includes('destroyed after 90 days'))
     expect(kept?.source_title).toBe('Privacy: How personal details are masked')
+    expect(kept?.text).toContain('It does not look for names at all.')
   })
 
   it('has the model card, with where each value is seen', () => {
@@ -110,6 +119,5 @@ describe('what it says', () => {
     expect(find('about:roadmap').text).toMatch(/A range for every city: Only some .*\nGround readings/)
     expect(find('about:cannot').text).toContain('방 안의 공기: 이 사이트의 값은 모두 바깥 공기입니다.')
     expect(find('about:api').text).toContain('https://api.airlens.cloud/v1/openapi.json')
-    expect(find('about:api-paths').text).toContain('\nhttps://api.airlens.cloud/v1/stations: Our own')
   })
 })
