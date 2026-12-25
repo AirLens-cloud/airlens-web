@@ -179,7 +179,8 @@
   line-height: 1.5;
 }
 
-.nx-tales [data-covered] {
+/* But not the cover of the sky itself, which says so the same way. */
+.nx-tales p[data-covered] {
   visibility: hidden;
 }
 

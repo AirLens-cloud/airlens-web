@@ -36,9 +36,14 @@ const kinds = () => screen.getByRole('group', { name: 'Headlines' }).querySelect
 const pressed = () => [...document.querySelectorAll('[aria-pressed="true"]')].map((one) => one.textContent)
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
+const at = (search: string) => {
+  window.history.replaceState(null, '', `/next/dispatch${search}`)
+  vi.stubGlobal('location', { href: document.location.href, search, reload: vi.fn() })
+}
+
 beforeEach(() => {
   useLang.setState({ lang: 'en' })
-  vi.stubGlobal('location', { search: '', reload: vi.fn() })
+  at('')
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -59,7 +64,7 @@ afterEach(() => {
 it('asks for them only when the reader is near', () => {
   vi.mocked(useNews).mockClear().mockReturnValue({ status: 'loading', headlines: [] })
   render(<Elsewhere />)
-  expect(document.getElementById('elsewhere')!.querySelector('h2')!.textContent).toBe('Air in the news elsewhere')
+  expect(document.getElementById('elsewhere')!.querySelector('h2')!.textContent).toBe('News from elsewhere')
   expect(useNews).not.toHaveBeenCalled()
   act(() => near())
   expect(useNews).toHaveBeenCalled()
@@ -68,11 +73,12 @@ it('asks for them only when the reader is near', () => {
 it('shows those about air first, and says how they were picked', () => {
   open()
   expect(pressed()).toEqual(['About air 20'])
-  expect(said()).toBe('20 of the 40 headlines since December 8, picked by the words in them.')
+  expect(said()).toBe('20 of the 40 headlines since December 8, sorted by words in their titles and summaries.')
   expect(titles()).toEqual(Array.from({ length: 12 }, (_, i) => `Story ${2 * i}`))
   expect(links()[1].href).toBe('https://news.example/2')
   expect(links()[1].lang).toBe('en')
-  expect(rows()[1].lastElementChild!.textContent).toBe('Mongabay')
+  const newsroom = rows()[1].lastElementChild as HTMLElement
+  expect([newsroom.textContent, newsroom.lang]).toEqual(['Mongabay', 'en'])
 })
 
 it('has the others by what the feed takes them for', () => {
@@ -87,7 +93,7 @@ it('has the others by what the feed takes them for', () => {
   press('Research 13')
   expect(pressed()).toEqual(['Research 13'])
   expect(titles().slice(0, 3)).toEqual(['Story 1', 'Story 4', 'Story 7'])
-  expect(said()).toBe('13 of the 40 headlines since December 8, picked by the words in them.')
+  expect(said()).toMatch(/^13 of the 40 headlines since December 8, /)
   press('Other 13')
   expect(titles()[0]).toBe('Story 2')
   press('All 40')
@@ -124,24 +130,38 @@ it('writes the day once, but has it in every row for the ear', () => {
 })
 
 it('opens with the kind that the address of the former page asks for', () => {
-  vi.stubGlobal('location', { search: '?category=policy&lang=en' })
+  at('?category=policy&lang=en')
   open()
   expect(pressed()).toEqual(['Policy 14'])
   cleanup()
-  vi.stubGlobal('location', { search: '?category=toString' })
+  at('?category=toString')
   open()
   expect(pressed()).toEqual(['About air 20'])
+})
+
+it('keeps the kind in the address, with whatever else that says', () => {
+  at('?lang=en')
+  open()
+  press('Research 13')
+  expect(document.location.href).toMatch(/\/next\/dispatch\?lang=en&category=research$/)
+  press('All 40')
+  expect(document.location.href).toMatch(/\?lang=en&category=all$/)
+})
+
+it('counts those of a kind that the feed did not have before among the others', () => {
+  open([{ ...headline(0), kind: null }, { ...headline(1), kind: 'opinion' }, headline(3)])
+  expect(kinds()[3].textContent).toBe('Other 2')
 })
 
 it('says so in Korean, with the headlines as they are', () => {
   useLang.setState({ lang: 'ko' })
   open()
-  expect(said()).toBe('12월 8일부터 들어온 기사 40건 가운데 낱말로 고른 20건입니다.')
+  expect(said()).toBe('12월 8일부터 나온 기사 40건 가운데 20건입니다. 제목과 요약에 든 낱말로 나눴습니다.')
   expect(pressed()).toEqual(['공기 20'])
   expect(rows()[0].querySelector('time')!.textContent).toBe('12월 24일')
   expect(titles()[0]).toBe('Story 0')
   press('전체 40')
-  expect(said()).toBe('12월 8일부터 들어온 기사 40건입니다.')
+  expect(said()).toBe('12월 8일부터 나온 기사 40건입니다.')
 })
 
 it('keeps the footer out of sight while they are on their way', () => {

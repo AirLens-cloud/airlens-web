@@ -14,7 +14,7 @@ const KINDS: [key: string, name: Both, has: (one: Headline) => boolean][] = [
   ['air', ['About air', '공기'], ({ aboutAir }) => aboutAir],
   ['policy', ['Policy', '정책'], ({ kind }) => kind === 'policy'],
   ['research', ['Research', '연구'], ({ kind }) => kind === 'research'],
-  ['environment', ['Other', '그 밖'], ({ kind }) => kind === 'environment'],
+  ['environment', ['Other', '그 밖'], ({ kind }) => kind !== 'policy' && kind !== 'research'],
   ['all', ['All', '전체'], () => true],
 ]
 
@@ -29,7 +29,7 @@ export default function Elsewhere() {
   return (
     <section id="elsewhere" className="nx-wrap nx-section nx-elsewhere">
       <div className="nx-section-head">
-        <h2>{t('Air in the news elsewhere', '다른 매체가 전한 공기')}</h2>
+        <h2>{t('News from elsewhere', '다른 매체의 소식')}</h2>
         <p className="nx-lead">
           {t(
             'Headlines from newsrooms that write about the environment. Each opens the article on the site of its publisher.',
@@ -50,6 +50,14 @@ function Headlines() {
   const { status, headlines } = useNews()
   const [picked, setPicked] = useState(askedKind)
   const { list, whole, showAll } = useWhole<HTMLUListElement>(FIRST)
+
+  /** The address keeps it, for a reload and for the way back from an article. */
+  function pick(kind: string) {
+    const url = new URL(window.location.href)
+    url.searchParams.set('category', kind)
+    window.history.replaceState(null, '', url)
+    setPicked(kind)
+  }
 
   if (status === 'loading') return <div className="nx-wait" />
   if (headlines.length === 0) {
@@ -75,12 +83,13 @@ function Headlines() {
   const all = headlines.length
   const found = headlines.filter(KINDS.find(([key]) => key === picked)![2])
   const count = found.length
-  const writeDay = ({ publishedMs }: Headline, month: 'long' | 'short') =>
-    new Intl.DateTimeFormat(lang, { month, day: 'numeric', timeZone: 'UTC' }).format(publishedMs)
-  const since = writeDay(headlines[all - 1], 'long')
+  const days = (month: 'long' | 'short') =>
+    new Intl.DateTimeFormat(lang, { month, day: 'numeric', timeZone: 'UTC' })
+  const since = days('long').format(headlines[all - 1].publishedMs)
+  const short = days('short')
   const shown = (whole ? found : found.slice(0, FIRST)).map((one) => ({
     ...one,
-    day: writeDay(one, 'short'),
+    day: short.format(one.publishedMs),
   }))
 
   return (
@@ -93,15 +102,15 @@ function Headlines() {
             `${t(...name)} ${headlines.filter(has).length}`,
           ])}
           picked={picked}
-          onPick={setPicked}
+          onPick={pick}
         />
       </div>
       <p className="nx-found" role="status">
         {picked === 'all'
-          ? t(`${all} headlines since ${since}.`, `${since}부터 들어온 기사 ${all}건입니다.`)
+          ? t(`${all} headlines since ${since}.`, `${since}부터 나온 기사 ${all}건입니다.`)
           : t(
-              `${count} of the ${all} headlines since ${since}, picked by the words in them.`,
-              `${since}부터 들어온 기사 ${all}건 가운데 낱말로 고른 ${count}건입니다.`,
+              `${count} of the ${all} headlines since ${since}, sorted by words in their titles and summaries.`,
+              `${since}부터 나온 기사 ${all}건 가운데 ${count}건입니다. 제목과 요약에 든 낱말로 나눴습니다.`,
             )}
       </p>
       <ul ref={list} className="nx-rows">
@@ -116,7 +125,7 @@ function Headlines() {
             <a lang="en" href={url}>
               {title}
             </a>
-            <span>{newsroom}</span>
+            <span lang="en">{newsroom}</span>
           </li>
         ))}
       </ul>
