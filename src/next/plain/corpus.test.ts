@@ -115,7 +115,8 @@ describe('what it says', () => {
     expect(find('faq:wrong-number').text).toMatch(/the hour\.\njoy@airlens\.cloud\n\n틀린 숫자/)
   })
 
-  it('tells what is not finished, and where the API is', () => {
+  it('tells what works, what does not yet, and where the API is', () => {
+    expect(find('about:works').text).toMatch(/\n이 사이트에서 할 수 있는 일\n오늘: 한 도시의 공기를/)
     expect(find('about:roadmap').text).toMatch(/A range for every city: Only some .*\nGround readings/)
     expect(find('about:cannot').text).toContain('방 안의 공기: 이 사이트의 값은 모두 바깥 공기입니다.')
     expect(find('about:api').text).toContain('https://api.airlens.cloud/v1/openapi.json')

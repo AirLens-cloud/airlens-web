@@ -114,7 +114,15 @@ export const corpus = (): CorpusChunk[] => [
     ),
   ),
   ...(Object.keys(DOCS) as DocumentId[]).flatMap(documentChunks),
-  chunk('about', 'works', '/about', HEADINGS.works, ...WORKS.map(([, name, about]) => line(name, about))),
+  chunk(
+    'about',
+    'works',
+    '/about',
+    HEADINGS.works,
+    // Nobody asks what works: they ask what they can do here.
+    ['What you can do on this site', '이 사이트에서 할 수 있는 일'],
+    ...WORKS.map(([, name, about]) => line(name, about)),
+  ),
   chunk(
     'about',
     'roadmap',
