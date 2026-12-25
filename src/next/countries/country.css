@@ -86,7 +86,7 @@
     margin-left: -8px;
   }
 
-  .nx-standards .nx-slices-text {
+  .nx-standards .nx-slices-view .nx-slices-text {
     padding-inline: 12px;
     font-size: var(--nx-fs-small);
   }

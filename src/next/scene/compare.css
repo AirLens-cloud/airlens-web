@@ -33,7 +33,7 @@
   height: clamp(330px, 50svh, 560px);
 }
 
-.nx-compare .nx-sky {
+.nx-compare .nx-slices-view .nx-sky {
   --horizon: 63cqh;
 }
 
@@ -100,7 +100,7 @@
     height: clamp(300px, 40svh, 420px);
   }
 
-  .nx-compare .nx-sky {
+  .nx-compare .nx-slices-view .nx-sky {
     --horizon: 66cqh;
   }
 

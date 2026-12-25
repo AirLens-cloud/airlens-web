@@ -48,7 +48,7 @@
 
 /* The ring is wide enough for the dot, so that both can be seen where the two say the same.
    They are filled by their borders: backgrounds are gone where a system forces its own colours. */
-.nx-cities i[data-model] {
+.nx-cities .nx-table i[data-model] {
   width: 12px;
   height: 12px;
   border: 6px solid var(--nx-ink);
@@ -56,7 +56,7 @@
   background: var(--nx-paper);
 }
 
-.nx-cities i[data-model='forecast'] {
+.nx-cities .nx-table i[data-model='forecast'] {
   width: 24px;
   height: 24px;
   border-width: 3px;
