@@ -16,11 +16,14 @@ let drawn = 0
 let isDrawn = false
 let since = performance.now()
 
-const graphics = WebGL2RenderingContext.prototype
-const { drawArrays } = graphics
-graphics.drawArrays = function (...what) {
-  isDrawn = true
-  drawArrays.apply(this, what)
+// A browser without it draws no landscape either.
+const graphics = window.WebGL2RenderingContext?.prototype
+if (graphics) {
+  const { drawArrays } = graphics
+  graphics.drawArrays = function (...what) {
+    isDrawn = true
+    drawArrays.apply(this, what)
+  }
 }
 
 requestAnimationFrame(function count(now) {

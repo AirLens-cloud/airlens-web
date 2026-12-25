@@ -276,6 +276,15 @@ describe('a story that the server has put into the page', () => {
     expect(ask).not.toHaveBeenCalled()
   })
 
+  it('is not taken for the one at another address', async () => {
+    const rows = [row(NOWHERE), row('another')]
+    await give(NOWHERE, rows)
+    await open('another', rows)
+    expect(title().textContent).toBe('The title of another')
+    expect(linksOf(next()!)[0]).toEqual([`The title of ${NOWHERE}`, `/blog/${NOWHERE}`])
+    expect(ask).toHaveBeenCalledOnce()
+  })
+
   it('makes up no day for one without: 1970 is not one', async () => {
     await give(NOWHERE, [row(NOWHERE), row('another', { published_at: null })])
     render(<Story params={{ slug: NOWHERE }} />)

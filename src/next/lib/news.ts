@@ -18,7 +18,8 @@ export function useNews() {
 
 /** One of them, and three others about air. */
 export function useArticle(slug: string) {
-  const [given] = useState(readGiven<ArticleLookup>)
+  const [inPage] = useState(readGiven<ArticleLookup>)
+  const given = inPage?.slug === slug ? inPage : null
   const loaded = useCachedResource(
     `article:${slug}`,
     async () => given ?? lookUpArticle(slug),

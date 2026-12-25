@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  vi.resetModules()
+  document.body.replaceChildren()
 })
 
 it('says how many frames came in the last second, how many drew the landscape, and the fewest', async () => {
@@ -54,4 +56,16 @@ it('says how many frames came in the last second, how many drew the landscape, a
   expect(second(60, 30)).toBe('60 fps, lowest 1 · 30 of the landscape, lowest 0')
   // It is not for those who cannot see the picture either.
   expect(shown.getAttribute('aria-hidden')).toBe('true')
+})
+
+it('counts on where nothing can be drawn', async () => {
+  const frames: FrameRequestCallback[] = []
+  vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => frames.push(next))
+  vi.spyOn(performance, 'now').mockReturnValue(0)
+  vi.stubGlobal('WebGL2RenderingContext', undefined)
+  await import('./frames')
+  frames[0](1000)
+  expect(document.querySelector('.nx-frames')!.textContent).toBe(
+    '1 fps, lowest 1 · 0 of the landscape, lowest 0',
+  )
 })

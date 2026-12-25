@@ -94,7 +94,8 @@ describe('an article', () => {
   })
 
   it('is there at once if the server has put it into the page', async () => {
-    ask.mockImplementation(async () => Response.json({ articles: [row('smoke'), row('soot', { title: 'Soot' })] }))
+    const rows = [row('smoke'), row('soot', { title: 'Soot' })]
+    ask.mockImplementation(async () => Response.json({ articles: rows }))
     const given = Object.assign(document.createElement('script'), { type: 'application/json', id: 'given' })
     given.textContent = JSON.stringify(await lookUpArticle('smoke'))
     document.head.append(given)
@@ -104,8 +105,14 @@ describe('an article', () => {
     expect(title().textContent).toBe('Smoke over the hills')
     expect(more()[0]).toEqual(['Soot', 'https://news.example/soot'])
     await act(async () => {})
-    given.remove()
     expect(ask).not.toHaveBeenCalled()
+
+    // It is the one of this address, and of no other.
+    cleanup()
+    await open(rows, 'soot')
+    given.remove()
+    expect(title().textContent).toBe('Soot')
+    expect(ask).toHaveBeenCalledOnce()
   })
 
   it('is the one of the address, also after another', async () => {

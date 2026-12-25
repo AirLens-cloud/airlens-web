@@ -31,7 +31,8 @@ export function useStories() {
 /** One of them whole, and two others to go on with. */
 export function useStory(slug: string) {
   const lang = useLang((s) => s.lang)
-  const [given] = useState(readGiven<StoryLookup>)
+  const [inPage] = useState(readGiven<StoryLookup>)
+  const given = inPage?.slug === slug ? inPage : null
   const loaded = useCachedResource(
     `story:${slug}`,
     async () => given ?? lookUpStory(slug),

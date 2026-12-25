@@ -90,7 +90,11 @@ it.each([
 ])('says that the %s could not be read, and asks for them only once', async (_, lookUp) => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })))
-  expect(await lookUp('smoke')).toEqual({ found: { status: 'unavailable' }, others: [] })
+  expect(await lookUp('smoke')).toEqual({
+    slug: 'smoke',
+    found: { status: 'unavailable' },
+    others: [],
+  })
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
