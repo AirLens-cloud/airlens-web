@@ -20,7 +20,7 @@ import {
   handleStations,
   iso,
 } from './handlers';
-import { COVERAGE_SUMMARY, GRID_VARIABLES, isGridVariable } from './catalog';
+import { COVERAGE_SUMMARY, GRID_VARIABLES, isGridVariable, PREDICTION_ROW_SUMMARY } from './catalog';
 
 const PROTOCOL_VERSION = '2025-06-18';
 
@@ -37,19 +37,9 @@ export const TOOLS = [
   {
     name: 'get_city_predictions',
     description:
-      'AirLens ML PM2.5 predictions for all covered cities (p10/p50/p90 + confidence_grade). ' +
+      `AirLens ML PM2.5 predictions (p10/p50/p90 + confidence_grade). ${PREDICTION_ROW_SUMMARY} ` +
       `Includes a coverage disclosure: ${COVERAGE_SUMMARY}`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  },
-  {
-    name: 'get_city_prediction',
-    description: 'AirLens ML PM2.5 prediction for one city by name (case-insensitive).',
-    inputSchema: {
-      type: 'object',
-      properties: { name: { type: 'string', description: 'City name' } },
-      required: ['name'],
-      additionalProperties: false,
-    },
   },
   {
     name: 'get_pollutant_at',

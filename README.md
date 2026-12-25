@@ -13,14 +13,15 @@ The air-quality grids, forecasts and PM2.5 estimates in the app are open to anyo
 **REST API** at `https://api.airlens.cloud/v1` ([OpenAPI 3.1 spec](https://api.airlens.cloud/v1/openapi.json)):
 
 ```bash
-# City-level PM2.5 estimates from the AirLens model, each with a p10–p90 interval
+# PM2.5 estimates from the AirLens model, each with a p10–p90 interval.
+# One row per monitoring station: `name` is a station ID, the position is `lat`/`lon`
 curl -s https://api.airlens.cloud/v1/predictions/cities \
   | jq '.cities[0] | {name, lat, lon, as_of, pm25, confidence_grade}'
 ```
 
 The other endpoints are `/v1/grid/latest?variable=pm25` (the NOAA GEFS-Aerosols forecast grid; also `pm10`, `o3`, `no2` and `co`), `/v1/stations` (ground stations with their DQSS data-quality scores) and `/v1/ontology/summary` (the data catalog). Each dataset response states its provenance (observed, model forecast or inferred) and its source. The limit is about 120 requests per minute per IP address.
 
-**MCP server** at `https://api.airlens.cloud/mcp` (streamable HTTP), with the tools `get_city_predictions`, `get_city_prediction`, `get_pollutant_at`, `get_stations` and `get_catalog`. To add it to Claude Code:
+**MCP server** at `https://api.airlens.cloud/mcp` (streamable HTTP), with the tools `get_city_predictions` (one row per monitoring station), `get_pollutant_at`, `get_stations` and `get_catalog`. To add it to Claude Code:
 
 ```bash
 claude mcp add --transport http airlens https://api.airlens.cloud/mcp

@@ -166,6 +166,9 @@ export async function handlePredictions(env: Env): Promise<HandlerResult> {
   };
 }
 
+// The by-name address and the get_city_prediction tool answer callers but are not
+// listed (front list, OpenAPI, tools/list, READMEs): the snapshot names its rows by
+// station ID, so no city name matches. List them again once the data has city names.
 export async function handleCityPrediction(env: Env, name: string): Promise<HandlerResult> {
   const snap = await fetchSnapshot<PredictionSnapshot>(
     env,

@@ -3,7 +3,14 @@
  * the served endpoints share one source of truth (catalog.ts).
  */
 
-import { API_DESCRIPTION, API_TITLE, API_VERSION, COVERAGE_SUMMARY, GRID_VARIABLES } from './catalog';
+import {
+  API_DESCRIPTION,
+  API_TITLE,
+  API_VERSION,
+  COVERAGE_SUMMARY,
+  GRID_VARIABLES,
+  PREDICTION_ROW_SUMMARY,
+} from './catalog';
 
 export function buildOpenApi(publicBaseUrl: string): Record<string, unknown> {
   const gridEnum = GRID_VARIABLES.map((g) => g.variable);
@@ -49,29 +56,10 @@ export function buildOpenApi(publicBaseUrl: string): Record<string, unknown> {
       },
       '/predictions/cities': {
         get: {
-          summary: 'AirLens ML city PM2.5 predictions (p10/p50/p90 + confidence)',
-          description: `${COVERAGE_SUMMARY} See \`coverage\`.`,
+          summary: 'AirLens ML PM2.5 predictions by station (p10/p50/p90 + confidence)',
+          description: `${PREDICTION_ROW_SUMMARY} ${COVERAGE_SUMMARY} See \`coverage\`.`,
           operationId: 'getCityPredictions',
-          responses: { '200': { description: 'All cities with coverage disclosure.' } },
-        },
-      },
-      '/predictions/cities/{name}': {
-        get: {
-          summary: 'One city prediction by name',
-          operationId: 'getCityPrediction',
-          parameters: [
-            {
-              name: 'name',
-              in: 'path',
-              required: true,
-              schema: { type: 'string' },
-              description: 'City name (case-insensitive).',
-            },
-          ],
-          responses: {
-            '200': { description: 'City prediction with coverage disclosure.' },
-            '404': { description: 'No prediction for that city.' },
-          },
+          responses: { '200': { description: 'Station rows in `cities`, with coverage disclosure.' } },
         },
       },
       '/stations': {

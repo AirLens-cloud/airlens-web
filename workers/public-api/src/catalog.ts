@@ -123,6 +123,11 @@ export const COVERAGE_SUMMARY =
   'trust (n=9–67) — the band is narrow around the observation it is fed and under-covers sharply ' +
   'above 75 µg/m³ in earlier cross-validation; do not rely on it at hazardous concentrations.';
 
+/** What one row of the prediction list is, shared by the catalog, the spec and the
+ *  MCP tool. The address, tool and field names say "city"; the rows are stations. */
+export const PREDICTION_ROW_SUMMARY =
+  'One row per monitoring station: `name` is a station ID, not a city name, and the position is `lat`/`lon`.';
+
 export interface GridVariableMeta {
   variable: GridVariable;
   /** Key in the snapshot filename: current-<file>-grid.json */
@@ -179,12 +184,13 @@ export const DATASETS: readonly DatasetEntry[] = [
   },
   {
     id: 'city-predictions',
-    title: 'AirLens city PM2.5 predictions',
+    title: 'AirLens PM2.5 predictions by station',
     endpoint: '/v1/predictions/cities',
     snapshot: '/aq-data/predictions/grid_latest.json',
     provenance: 'inferred',
     source:
-      'AirLens ML (AOD→PM2.5, xgb/lgb/GTWR ensemble). Each city carries p10/p50/p90 quantiles and a confidence_grade.',
+      `AirLens ML (AOD→PM2.5, xgb/lgb/GTWR ensemble). ${PREDICTION_ROW_SUMMARY} ` +
+      'Each row carries p10/p50/p90 quantiles and a confidence_grade.',
     cadence: 'Refreshed when the prediction snapshot is republished (generated_at is authoritative).',
     uncertainty:
       `p10–p90 nominal ${PREDICTION_COVERAGE.nominalPct}% interval; measured empirical coverage is ` +
