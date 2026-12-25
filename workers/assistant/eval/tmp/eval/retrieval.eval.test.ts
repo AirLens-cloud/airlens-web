@@ -1,31 +1,27 @@
-// TEMPORARY, taken out before this is merged. Which way of cutting the texts lets a question find
-// the one that answers it? Everything is embedded as the Worker would do it, and searched here.
+// TEMPORARY, taken out before this is merged. It measures what the index would find, and what the
+// model would write, if scripts/build-corpus.mjs were run with the texts of this commit.
 import { describe, expect, it } from 'vitest';
-import { DOCS } from '../../../../../src/next/about/texts';
-import { WORDS } from '../../../../../src/next/methods/glossary';
 import { corpus, type CorpusChunk } from '../../../../../src/next/plain/corpus';
-import { DOCUMENT_NAMES, type DocumentId } from '../../../../../src/next/routes';
+import { toExcerpt, type RetrievedMatch } from '../../../src/rag';
+import type { CorpusVectorMetadata } from '../../../src/types';
+import { generateAnswer, wranglerVars } from '../../generate';
 
 declare const process: { env: Record<string, string | undefined> };
 const { CLOUDFLARE_ACCOUNT_ID: ACCOUNT, CLOUDFLARE_WORKERS_AI_TOKEN: TOKEN } = process.env;
-
-const post = async (path: string, body: unknown) => {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}${path}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  expect(res.ok, `HTTP ${res.status}`).toBe(true);
-  return (await res.json()) as { result: Record<string, unknown> };
-};
 
 const known = new Map<string, number[]>();
 async function embed(texts: string[]): Promise<number[][]> {
   const wanted = [...new Set(texts)].filter((text) => !known.has(text));
   for (let at = 0; at < wanted.length; at += 60) {
     const some = wanted.slice(at, at + 60);
-    const { result } = await post('/ai/run/@cf/baai/bge-m3', { text: some });
-    (result.data as number[][]).forEach((vector, i) => known.set(some[i], vector));
+    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/run/@cf/baai/bge-m3`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: some }),
+    });
+    expect(res.ok, `HTTP ${res.status}`).toBe(true);
+    const { result } = (await res.json()) as { result: { data: number[][] } };
+    result.data.forEach((vector, i) => known.set(some[i], vector));
   }
   return texts.map((text) => known.get(text)!);
 }
@@ -86,127 +82,121 @@ const QUESTIONS: [q: string, answers: RegExp][] = [
   ['Why is the view covered?', /withheld|no value|value-not-showing/],
   ['Are the levels official?', /aqi/],
 ];
-/** Those of retrieval.eval.test.ts, which want one very text among the first three. */
-const STRICT: [q: string, id: string][] = [
-  ['AQI 등급은 어떻게 계산하나요?', 'methodology:aqi-conversion'],
-  ['예측 불확실성 구간(p10-p90)은 무엇을 의미하나요?', 'methodology:uncertainty'],
-  ['위성 데이터로 대기질을 어떻게 추정하나요?', 'methodology:nature-satellite-derived'],
-  ['DQSS 점수가 뭔가요?', 'methodology:dqss'],
-  ['지금 이 값이 왜 안 보이는 거예요?', 'faq:value-not-showing'],
-  ['내일 공기 예보는 누가 계산한 거예요?', 'faq:forecast-source'],
-  ['How old is the forecast?', 'faq:forecast-source'],
-  ['Where does your data come from?', 'faq:data-origin'],
-  ['What is SDID?', 'glossary:sdid'],
-  ['What is not finished yet?', 'about:roadmap'],
+/** Those of retrieval.eval.test.ts. */
+const GATE: [q: string, answers: string[]][] = [
+  ['AQI 등급은 어떻게 계산하나요?', ['methodology:aqi-conversion', 'faq:aqi-scale']],
+  ['예측 불확실성 구간(p10-p90)은 무엇을 의미하나요?', ['methodology:uncertainty', 'glossary:p10-p90']],
+  ['위성 데이터로 대기질을 어떻게 추정하나요?', ['methodology:nature-satellite-derived', 'glossary:satellite-derived']],
+  ['DQSS 점수가 뭔가요?', ['methodology:dqss', 'glossary:dqss']],
+  ['지금 이 값이 왜 안 보이는 거예요?', ['faq:value-not-showing']],
+  ['내일 공기 예보는 누가 계산한 거예요?', ['faq:forecast-source', 'faq:data-origin']],
+];
+const VISITORS = [
+  '이 사이트로 뭘 할 수 있어요?',
+  '여기서 뭐 볼 수 있어요?',
+  'What can I do here?',
+  'What does this site show?',
+  'What can AirLens do?',
+];
+const ASKED: [q: string, times: number][] = [
+  ['겨울에는 왜 공기가 나쁜 날이 더 많나요?', 3],
+  ['AQI 등급은 어떻게 계산하나요?', 3],
+  ['DQSS 점수가 뭔가요?', 1],
+  ['데이터를 내려받을 수 있나요?', 1],
+  ['이 사이트로 뭘 할 수 있어요?', 1],
+  ['내 위치를 저장하나요?', 1],
+  ['What is SDID?', 1],
 ];
 
-interface Text {
-  id: string;
-  title: string;
-  /** Each becomes a vector of its own. */
-  texts: string[];
-}
-
-const plain = (chunks: CorpusChunk[]): Text[] =>
-  chunks.map(({ id, source_title: title, text }) => ({ id, title, texts: [text] }));
-
-const unmarked = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('**', '');
-
-/** The documents by their parts instead of by paragraphs. */
-function byPart(texts: Text[]): Text[] {
-  const parts = (Object.keys(DOCS) as DocumentId[]).flatMap((doc) =>
-    DOCS[doc].parts.map(([part, text], at) => ({
-      id: `legal:${doc}:${at + 1}`,
-      title: `${DOCUMENT_NAMES[doc][0]}: ${part[0]}`,
-      texts: [
-        `${DOCUMENT_NAMES[doc][0]}: ${part[0]} (${DOCUMENT_NAMES[doc][1]}: ${part[1]})\n${unmarked(text)}`,
-      ],
-    })),
-  );
-  return [...texts.filter(({ id }) => !/^legal:(?!model:)[a-z-]+:\d+$/.test(id)), ...parts];
-}
-
-/** A note gets the line of the glossary that names it by its letters. */
-function withLetters(texts: Text[]): Text[] {
-  const words = WORDS.flatMap(([, list]) => list).filter(({ under }) => under);
-  return texts.map((one) => {
-    const word = words.find(({ under }) => one.id === `methodology:${under}`);
-    if (!word) return one;
-    const [en, ko] = one.texts[0].split('\n\n');
-    const put = (text: string, lang: 0 | 1) => {
-      const [name, ...rest] = text.split('\n');
-      return [name, `${word.name[lang]}: ${word.means[lang]}`, ...rest].join('\n');
-    };
-    return { ...one, texts: [`${put(en, 0)}\n\n${put(ko, 1)}`] };
-  });
-}
-
-const without = (texts: Text[], out: RegExp) => texts.filter(({ id }) => !out.test(id));
-
-/** Each language apart, and the better of the two counts. */
-const apart = (texts: Text[]): Text[] =>
+/** The list of what works, with other words over it. */
+const works = (texts: CorpusChunk[], change: (en: string[], ko: string[]) => string): CorpusChunk[] =>
   texts.map((one) => {
-    const both = one.texts[0].split('\n\n');
-    return both.length === 2 && /[가-힣]/.test(both[1]) ? { ...one, texts: both } : one;
+    if (one.id !== 'about:works') return one;
+    const [en, ko] = one.text.split('\n\n').map((text) => text.split('\n'));
+    return { ...one, text: change(en, ko) };
   });
+const SITE = ['What you can do on this site', '이 사이트에서 할 수 있는 일'];
+const names = (list: string[]) => list.slice(1).map((text) => text.split(': ')[0]).join(', ');
 
-const download = (texts: Text[]): Text[] =>
-  texts.map((one) =>
-    one.id !== 'about:api'
-      ? one
-      : {
-          ...one,
-          texts: [
-            one.texts[0]
-              .replace('It is read-only', 'With it, a program can download our values. It is read-only')
-              .replace('읽기만 할 수 있고', '프로그램으로 저희 값을 내려받는 길입니다. 읽기만 할 수 있고'),
-          ],
-        },
-  );
+async function search(texts: CorpusChunk[], question: string) {
+  const [vector] = await embed([question]);
+  const vectors = await embed(texts.map(({ text }) => text));
+  return texts.map((one, i) => ({ one, score: cosine(vector, vectors[i]) })).sort((a, b) => b.score - a.score);
+}
+async function rankOf(texts: CorpusChunk[], question: string, right: (one: CorpusChunk) => boolean) {
+  return (await search(texts, question)).findIndex(({ one }) => right(one)) + 1;
+}
 
-describe.skipIf(!TOKEN)('TEMPORARY: ways to cut the texts', () => {
-  it('compares them', async () => {
-    const now = plain(corpus());
-    const parts = byPart(now);
-    const letters = withLetters(parts);
-    const ways: [name: string, texts: Text[]][] = [
-      ['as it is', now],
-      ['by part', parts],
-      ['by part, letters', letters],
-      ['by part, letters, download', download(letters)],
-      ['by part, letters, download, no api-paths', without(download(letters), /api-paths/)],
-      ['by part, letters, no whole documents', without(letters, /^legal:[a-z-]+$/)],
-      ['by part, letters, languages apart', apart(letters)],
-      ['by part, letters, download, no api-paths, languages apart', apart(without(download(letters), /api-paths/))],
+describe.skipIf(!TOKEN)('TEMPORARY: the texts of this commit', () => {
+  it('finds them, and the model finishes its answers', async () => {
+    const now = corpus();
+    const ways: [name: string, texts: CorpusChunk[]][] = [
+      ['as committed', now],
+      [
+        'works, a line more',
+        works(now, (en, ko) =>
+          [en[0], SITE[0], ...en.slice(1), '', ko[0], SITE[1], ...ko.slice(1)].join('\n'),
+        ),
+      ],
+      [
+        'works, another heading',
+        works(now, (en, ko) => [SITE[0], ...en.slice(1), '', SITE[1], ...ko.slice(1)].join('\n')),
+      ],
+      [
+        'works, the names alone',
+        works(now, (en, ko) => `${SITE[0]}: ${names(en)}\n\n${SITE[1]}: ${names(ko)}`),
+      ],
     ];
-    const asked = await embed(QUESTIONS.map(([q]) => q));
-    const strictly = await embed(STRICT.map(([q]) => q));
+    await embed([...QUESTIONS, ...GATE, ...ASKED].map(([q]) => q as string).concat(VISITORS));
     for (const [name, texts] of ways) {
-      const flat = texts.flatMap((one) => one.texts.map((text) => ({ one, text })));
-      const vectors = await embed(flat.map(({ text }) => text));
-      const search = (vector: number[]) => {
-        const best = new Map<string, { one: Text; score: number }>();
-        flat.forEach(({ one }, i) => {
-          const score = cosine(vector, vectors[i]);
-          if (score > (best.get(one.id)?.score ?? -1)) best.set(one.id, { one, score });
-        });
-        return [...best.values()].sort((a, b) => b.score - a.score);
-      };
       let [first, three, five, reciprocal] = [0, 0, 0, 0];
       let misses = '';
-      for (const [i, [q, answers]] of QUESTIONS.entries()) {
-        const found = search(asked[i]);
-        const rank = found.findIndex(({ one }) => answers.test(`${one.id} ${one.title}`)) + 1;
+      for (const [q, answers] of QUESTIONS) {
+        const found = await search(texts, q);
+        const rank = found.findIndex(({ one }) => answers.test(`${one.id} ${one.source_title}`)) + 1;
         reciprocal += 1 / rank;
         if (rank === 1) first += 1;
         if (rank <= 3) three += 1;
         if (rank <= 5) five += 1;
-        else misses += `\n    ${rank} ${q} | ${found.slice(0, 5).map(({ one }) => one.id).join(', ')}`;
+        const list = found.slice(0, 5).map(({ one, score }) => `${one.id} ${score.toFixed(2)}`).join(', ');
+        if (rank > 5) misses += `\n    ${rank} ${q} | ${list}`;
+        if (texts === now) console.log(`[found] ${rank} | ${q} | ${list}`);
       }
-      const strict = STRICT.map(([q, id], i) => `${search(strictly[i]).findIndex(({ one }) => one.id === id) + 1}`);
+      let gate = '';
+      for (const [q, answers] of GATE) gate += ` ${await rankOf(texts, q, ({ id }) => answers.includes(id))}`;
+      let visitors = '';
+      for (const q of VISITORS) visitors += ` ${await rankOf(texts, q, ({ id }) => id === 'about:works')}`;
       console.log(
-        `[way] ${name}: ${texts.length} texts, ${flat.length} vectors | first ${first}, within three ${three}, within five ${five} of ${QUESTIONS.length} | ${(reciprocal / QUESTIONS.length).toFixed(3)} | strict ${strict.join(' ')}${misses}`,
+        `[way] ${name}: ${texts.length} texts | first ${first}, within three ${three}, within five ${five} of ${QUESTIONS.length} | ${(reciprocal / QUESTIONS.length).toFixed(3)} | gate${gate} | works${visitors}${misses}`,
       );
     }
-  }, 300_000);
+
+    const { chatModel } = wranglerVars();
+    await Promise.all(
+      ASKED.flatMap(([question, times]) =>
+        Array.from({ length: times }, async (_, turn) => {
+          let usage: unknown;
+          const spy: typeof fetch = async (...args) => {
+            const res = await fetch(...args);
+            usage = ((await res.clone().json()) as { result?: { usage?: unknown } }).result?.usage;
+            return res;
+          };
+          const matches: RetrievedMatch[] = (await search(now, question)).slice(0, 5).map(({ one, score }) => ({
+            id: one.id,
+            score,
+            metadata: { ...one, excerpt: toExcerpt(one.text) } as unknown as CorpusVectorMetadata,
+          }));
+          const given = matches.map(({ id }) => id).join(', ');
+          try {
+            const { text, finishReason } = await generateAnswer({ model: chatModel, question, matches }, spy);
+            console.log(
+              `[answer] ${question} #${turn + 1} | ${finishReason} | ${JSON.stringify(usage)} | ${text.length} chars | ${given}\n${text}\n[end]`,
+            );
+          } catch (error) {
+            console.log(`[answer] ${question} #${turn + 1} | FAILED ${String(error)} | ${JSON.stringify(usage)} | ${given}`);
+          }
+        }),
+      ),
+    );
+  }, 480_000);
 });
