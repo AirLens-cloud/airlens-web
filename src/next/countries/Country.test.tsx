@@ -88,13 +88,13 @@ afterEach(() => {
 
 it('says how the air of the country went', () => {
   open('jp')
-  expect(document.title).toBe('Japan · AirLens')
+  expect(document.title).toBe('PM2.5 in Japan, year by year since 2021 · AirLens')
   expect(title()).toBe('Japan since 2021')
   expect(intro()).toBe(
     'In 2023 the estimated yearly average was 13 µg/m³, down from 15.3 in 2021. The highest was 15.3, in 2021.',
   )
   korean()
-  expect(document.title).toBe('일본 · AirLens')
+  expect(document.title).toBe('일본 초미세먼지 연평균, 2021년부터 · AirLens')
   expect(title()).toBe('일본의 3년')
   expect(intro()).toBe(
     '추정한 연평균은 2021년 15.3에서 2023년 13 µg/m³까지 내렸습니다. 가장 높은 값은 2021년의 15.3입니다.',

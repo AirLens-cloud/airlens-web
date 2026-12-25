@@ -26,14 +26,15 @@ describe('start page of the redesign', () => {
     expect(next.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://airlens.cloud/next')
   })
 
-  it('has every tag the search and share texts are written into', () => {
-    // functions/_lib/render.ts changes tags that exist and adds none.
-    const selectors = [...read('functions/_lib/render.ts').matchAll(/\.on\('([^']+)'/g)].map((m) => m[1])
+  it.each([
+    ['index.html', 'render.ts'],
+    ['next.html', 'page.ts'],
+  ])('%s has every tag that functions/_lib/%s writes into', (file, writer) => {
+    // It changes tags that exist and adds none.
+    const written = read(`functions/_lib/${writer}`).matchAll(/'((?:meta|link)\[[^']+|title|html|head|#root)'/g)
+    const selectors = [...written].map((match) => match[1])
     expect(selectors.length).toBeGreaterThan(10)
-    for (const file of ['index.html', 'next.html']) {
-      const missing = selectors.filter((selector) => !page(file).querySelector(selector))
-      expect(missing, file).toEqual([])
-    }
+    expect(selectors.filter((selector) => !page(file).querySelector(selector))).toEqual([])
   })
 
   it('starts the two downloads that the code picks up', async () => {

@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
+import { withSite } from '../titles'
 
-/** What the browser's tab says. With `null` it is left to a screen further down. */
-export function useTitle(name: string | null): void {
+/** What the browser's tab says. Without a title it is left to a screen further down. */
+export function useTitle(title: string | undefined): void {
   useEffect(() => {
-    if (name) document.title = name === 'AirLens' ? name : `${name} · AirLens`
-  }, [name])
+    if (title) document.title = withSite(title)
+  }, [title])
 }

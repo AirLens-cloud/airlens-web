@@ -1,6 +1,7 @@
 import { useRef } from 'react'
+import { langOf, NO_VERSION } from '../lib/feeds'
 import { isWeb } from '../lib/isWeb'
-import { langOf, useLang, useT } from '../lib/lang'
+import { useLang, useT } from '../lib/lang'
 import { useStory } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { href } from '../routes'
@@ -9,6 +10,7 @@ import Marked, { type LinkProps } from '../shell/Marked'
 import { PLACES, SMOKY } from '../stories/places'
 import SkyOver from '../stories/SkyOver'
 import { useHere, useOwn, type Here } from '../stories/useHere'
+import { HEADS } from '../titles'
 import Outside, { Sill, WindowNote } from './Outside'
 import Room from './Room'
 import SmokyRoom from './SmokyRoom'
@@ -43,7 +45,8 @@ function Reading({ slug, here }: ReadingProps) {
   const story = post && readingOf(post, asked)
   // It has one view for each of its parts. Rewritten in more or fewer, it has the ordinary window.
   const smoky = slug === SMOKY && (!story || story.parts.length === STAGES.length)
-  useTitle(story?.title ?? t('Story', '글'))
+  // Until it is here, the tab keeps the title that the server wrote.
+  useTitle(story?.title ?? (status === 'not-found' ? t(...HEADS.noStory) : undefined))
 
   const from = story?.sources.length ?? 0
   const drawn = (
@@ -83,8 +86,7 @@ function Reading({ slug, here }: ReadingProps) {
                       `Written by AI from the ${from > 1 ? 'sources' : 'source'} below. `,
                       '아래 출처를 바탕으로 AI가 썼습니다. ',
                     ))}
-              {story.lang !== asked &&
-                t('There is no English version of it.', '한국어로 옮긴 글은 없습니다.')}
+              {story.lang !== asked && t(...NO_VERSION)}
             </p>
             {drawn}
             {story.parts.map(({ heading, text }, at) => (
@@ -112,7 +114,7 @@ function Reading({ slug, here }: ReadingProps) {
           </p>
         ) : status === 'not-found' ? (
           <>
-            <h1>{t('There is no story at this address', '이 주소에는 글이 없습니다')}</h1>
+            <h1>{t(...HEADS.noStory)}</h1>
             {drawn}
           </>
         ) : (

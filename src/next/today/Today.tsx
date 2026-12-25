@@ -22,6 +22,7 @@ import Place from '../place/Place'
 import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Slices, { type Slice } from '../scene/Slices'
+import { writeDayHead, writeDayTitle } from '../titles'
 import Advice from './Advice'
 import Scale from './Scale'
 import Weather from './Weather'
@@ -72,12 +73,10 @@ export default function Today() {
   /** The hour the reader looks at. It stays theirs in another city. */
   const [picked, pick] = useState<number>()
 
-  const title = !location
-    ? t('The air today', '오늘의 공기')
-    : city
-      ? t(`${city[0]} today`, `오늘의 ${city[1]}`)
-      : t('The air here today', '오늘 이곳의 공기')
-  useTitle(title)
+  const title =
+    location && !city ? t('The air here today', '오늘 이곳의 공기') : t(...writeDayHead(city ?? undefined))
+  // The tab names only a city that was picked, and none that we guessed or fell back on.
+  useTitle(t(...writeDayTitle(location?.source === 'search' ? city : null)))
 
   // The view is cut by the city forecast. Without one it stays whole, and shows the
   // one value there is.

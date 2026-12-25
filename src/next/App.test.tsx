@@ -67,16 +67,16 @@ afterEach(() => {
 describe('App', () => {
   it('says in the tab which screen it is, in the language of the page', () => {
     open('home')
-    expect(document.title).toBe('AirLens')
+    expect(document.title).toBe('AirLens: PM2.5 where you are')
     cleanup()
     open('map')
-    expect(document.title).toBe('Map · AirLens')
+    expect(document.title).toBe('PM2.5 map of the world · AirLens')
   })
 
   it('says so where there is none', async () => {
     useLang.setState({ lang: 'ko' })
     render(<App place={{ kind: 'missing' }} />)
-    expect(document.title).toBe('없는 페이지 · AirLens')
+    expect(document.title).toBe('이 주소에는 페이지가 없습니다 · AirLens')
     expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeDefined()
   })
 

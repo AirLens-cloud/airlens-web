@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { daysIn } from '../lib/feeds'
 import { useLang, useT } from '../lib/lang'
-import { daysIn } from '../lib/stories'
 import { useTitle } from '../lib/useTitle'
 import { DOCUMENT_NAMES, href, resolve, SCREEN_NAMES, type DocumentId } from '../routes'
 import Marked, { type LinkProps } from '../shell/Marked'
-import { DOCS } from './texts'
+import { DOCS, writeState } from './texts'
 import { MODELS } from './models'
 
 /** Which of them an address names. */
@@ -102,17 +102,7 @@ export default function Documents({ asked }: { asked?: DocumentId }) {
             {t(...DOCUMENT_NAMES[open])}
           </h2>
           <p className="nx-lead">{t(...about)}</p>
-          <p>
-            {t(
-              `Draft 0.1, not checked by a lawyer yet. Last changed on ${day}. `,
-              `초안 0.1이고 아직 변호사 검토를 받지 않았습니다. 마지막으로 고친 날은 ${day}입니다. `,
-            )}
-            {parts.length > 0 &&
-              t(
-                'It has not been written in Korean yet.',
-                '한국어판이 아직 없어 영어 원문을 그대로 싣습니다.',
-              )}
-          </p>
+          <p>{t(...writeState(day, parts.length > 0))}</p>
           {parts.map(([name, text]) => (
             <section key={name[0]}>
               <h3>{t(...name)}</h3>

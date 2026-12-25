@@ -1,6 +1,6 @@
 import { MODEL_NAMES } from '../lib/air'
+import type { Story } from '../lib/feeds'
 import { useT } from '../lib/lang'
-import type { Story } from '../lib/stories'
 import Told from '../place/Told'
 import { href } from '../routes'
 import AirNote from './AirNote'

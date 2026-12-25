@@ -9,6 +9,7 @@ import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Sky from '../scene/Sky'
 import { shownOf, useOwn } from '../stories/useHere'
+import { HEADS } from '../titles'
 import { guess, MENU, PAGES, PLACES, readable, type Way } from './guess'
 import { Steam } from './steam'
 import './missing.css'
@@ -152,7 +153,7 @@ export default function NoPage() {
       />
       <div ref={text} className="nx-wrap nx-ask">
         <div>
-          <h1>{t('There is no page here', '이 주소에는 페이지가 없습니다')}</h1>
+          <h1>{t(...HEADS.missing)}</h1>
           <code>{window.location.host + readable(window.location.pathname)}</code>
           <Meant />
         </div>

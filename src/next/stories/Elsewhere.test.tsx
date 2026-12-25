@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Headline } from '../lib/feeds'
 import { useLang } from '../lib/lang'
-import { useNews, type Headline } from '../lib/news'
+import { useNews } from '../lib/news'
 import Elsewhere from './Elsewhere'
 
 vi.mock(import('../lib/news'), async (load) => ({ ...(await load()), useNews: vi.fn() }))

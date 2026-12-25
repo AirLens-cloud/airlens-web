@@ -13,6 +13,15 @@ export function cityName(english: string): Both {
   return [english, CITY_ALIASES[english]?.[0] ?? english]
 }
 
+/** "São Paulo" as it stands in an address: sao-paulo. */
+export const slugOf = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .match(/[a-z0-9]+/g)
+    ?.join('-')
+
 /** The city a location stands for; `null` for a spot known only by coordinates. */
 export function cityOf({ label, source }: ResolvedLocation): Both | null {
   if (source === 'geolocation' || label === UNNAMED_AREA) return null

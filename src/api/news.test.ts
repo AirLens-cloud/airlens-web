@@ -157,6 +157,14 @@ describe('fetchDispatchFeed — cache TTL (code review finding, Wave 1 SSR port)
 })
 
 describe('fetchArticleBySlug', () => {
+  it('takes a feed without anything for one that cannot be read, not for one that lacks this', async () => {
+    for (const body of [{ error: 'busy' }, { articles: [] }, []]) {
+      __resetNewsFeedCache()
+      mockFetch({ ok: true, body })
+      expect((await fetchArticleBySlug('a')).status).toBe('unavailable')
+    }
+  })
+
   it('returns unavailable when the feed cannot be read', async () => {
     mockFetch({ ok: false, throws: true })
     const result = await fetchArticleBySlug('a')

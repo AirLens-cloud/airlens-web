@@ -234,7 +234,8 @@ export async function fetchBlogFeed(): Promise<BlogFeedResult> {
 export async function fetchBlogPostBySlug(slug: string): Promise<BlogPostLookupResult> {
   if (!slug) return { status: 'not-found' }
   const posts = await loadBlogFeed()
-  if (!posts) return { status: 'unavailable' }
+  // One without a single story is broken. It does not say that this one is gone.
+  if (!posts?.length) return { status: 'unavailable' }
   const post = posts.find((p) => p.slug === slug)
   return post ? { status: 'found', post } : { status: 'not-found' }
 }

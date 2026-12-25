@@ -46,6 +46,17 @@ export function marksOf(standard: AnnualPm25Standard | null): Mark[] {
   return [who, { of, pm25: standard.pm25, solid: true }]
 }
 
+/** "Over today’s EU standard of 25". It is that of today: an earlier year may have had another
+    one, or none. */
+export function writeWithin(pm25: number, standard: AnnualPm25Standard | null): Both | undefined {
+  if (!standard?.pm25) return undefined
+  const over = pm25 > standard.pm25
+  return [
+    `${over ? 'Over' : 'Within'} today’s ${standard.eu ? 'EU' : 'national'} standard of ${standard.pm25}`,
+    `지금의 ${standard.eu ? '유럽연합' : '자국'} 기준(${standard.pm25})${over ? '을 넘음' : ' 안'}`,
+  ]
+}
+
 /** How an average is written. */
 export type Write = (pm25: number) => string
 

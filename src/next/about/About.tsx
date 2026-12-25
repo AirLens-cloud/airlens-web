@@ -4,16 +4,17 @@ import { useNow } from '../../hooks/useNow'
 import { BP, maxWidthQuery } from '../../lib/breakpoints'
 import { known, leading, MODEL_NAMES, OLD, writeValue } from '../lib/air'
 import { useAnalysis } from '../lib/analysis'
+import { daysIn } from '../lib/feeds'
 import { useForecast } from '../lib/forecast'
 import { useLang, useT, type Both } from '../lib/lang'
 import { rangesAhead, useRanges } from '../lib/ranges'
-import { daysIn } from '../lib/stories'
 import { href, type DocumentId } from '../routes'
 import Credit from '../scene/Credit'
 import { usePicture } from '../scene/pictures'
 import Sky from '../scene/Sky'
 import type { ScreenProps } from '../screens'
 import { shownOf, useOwn } from '../stories/useHere'
+import { HEADS } from '../titles'
 import Documents from './Documents'
 import Questions from './Questions'
 import { useSplit } from './split'
@@ -176,12 +177,7 @@ export default function About({ params }: ScreenProps) {
           />
           <div className="nx-halves">
             <div ref={text} className="nx-about-can">
-              <h1>
-                {t(
-                  'We show you the air, and say when we can’t',
-                  '공기를 보여 드리고, 모르면 모른다고 합니다',
-                )}
-              </h1>
+              <h1>{t(...HEADS.about)}</h1>
               {shown && model ? (
                 <>
                   <p>

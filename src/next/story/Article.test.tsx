@@ -190,10 +190,11 @@ describe('an article', () => {
 describe('without the article', () => {
   it('waits for it, and keeps the footer away', () => {
     ask.mockReturnValue(new Promise(() => {}))
+    document.title = 'As the server wrote it'
     render(<Article params={{ slug: 'smoke' }} />)
     expect(screen.getByRole('status').textContent).toBe('Loading…')
     expect(document.querySelector('.nx-wait')).not.toBeNull()
-    expect(document.title).toBe('Article · AirLens')
+    expect(document.title).toBe('As the server wrote it')
     expect(document.querySelector('.nx-story-next')).toBeNull()
     expect(document.querySelector('.nx-story-by')).toBeNull()
     expect(sheet()).toBeNull()
@@ -202,6 +203,7 @@ describe('without the article', () => {
   it('says that it has made room for others, and names them', async () => {
     await open([row('haze', { title: 'Haze again' })])
     expect(title().textContent).toBe('This article is not on our list')
+    expect(document.title).toBe('This article is not on our list · AirLens')
     expect(article().textContent).toContain('We keep only the newest ones.')
     expect(more()).toEqual([
       ['Haze again', 'https://news.example/haze'],

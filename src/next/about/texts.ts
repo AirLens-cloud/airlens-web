@@ -13,6 +13,16 @@ export interface Doc {
   parts: [name: Both, text: string][]
 }
 
+/** What stands above each of them. */
+export const writeState = (day: string, isEnglish: boolean): Both => [
+  `Draft 0.1, not checked by a lawyer yet. Last changed on ${day}.${
+    isEnglish ? ' It has not been written in Korean yet.' : ''
+  }`,
+  `초안 0.1이고 아직 변호사 검토를 받지 않았습니다. 마지막으로 고친 날은 ${day}입니다.${
+    isEnglish ? ' 한국어판이 아직 없어 영어 원문을 그대로 싣습니다.' : ''
+  }`,
+]
+
 /** The assistant may keep what is asked only while the privacy text says that it does, for how
     long, and that nobody can have one conversation deleted (workers/assistant/wrangler.toml). */
 const PRIVACY: Doc['parts'] = [
