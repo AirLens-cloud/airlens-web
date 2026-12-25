@@ -395,7 +395,7 @@ const PAGES: Record<
       return [
         html`<ul>${ours.map(
           ({ slug, heading, about }) => html`
-<li>${a(`/blog/${slug}`, heading)}: ${about}</li>`,
+<li>${a(`/blog/${slug}`, heading)}${about && `: ${about}`}</li>`,
         )}</ul>
 <h2>${t('From other newsrooms', '다른 매체의 소식')}</h2>
 <ul>${others.slice(0, 30).map(

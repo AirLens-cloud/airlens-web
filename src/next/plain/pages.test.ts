@@ -339,7 +339,7 @@ describe('an article of another newsroom', () => {
 
 it('lists our stories of the language, and the news about air', () => {
   const found = {
-    stories: [post(), post({ slug: 'only-korean', titleEn: null })],
+    stories: [post(), post({ titleEn: 'A bare one', dekEn: null }), post({ titleEn: null })],
     articles: [piece(), piece({ title: 'A new bridge', summary: null }), piece({ articleUrl: null })],
   }
   const items = (address: string) =>
@@ -347,10 +347,10 @@ it('lists our stories of the language, and the news about air', () => {
       [...list.querySelectorAll('li')].map((item) => item.textContent),
     )
   expect(items('/blog')).toEqual([
-    ['A story of smoke: What smoke is.'],
+    ['A story of smoke: What smoke is.', 'A bare one'],
     ['Haze over India, The Guardian, December 24, 2026'],
   ])
-  expect(items('/blog?lang=ko')[0]).toHaveLength(2)
+  expect(items('/blog?lang=ko')[0]).toHaveLength(3)
   // The page is for the stories. Of the news it has the first.
   found.articles = Array.from({ length: 40 }, () => piece())
   expect(items('/blog')[1]).toHaveLength(30)
