@@ -27,6 +27,28 @@ import { checkRateLimit, getClientIp } from './ratelimit';
 
 /** Max JSON-RPC messages in one /mcp batch (fan-out / rate-limit-evasion cap). */
 const MAX_MCP_BATCH = 20;
+/** Max /mcp request body. A full batch of tool calls is a few kilobytes. */
+const MAX_MCP_BODY_BYTES = 65_536;
+
+/** The body as text, or null once it is over `max` bytes; the rest is not read. */
+async function readCappedText(req: Request, max: number): Promise<string | null> {
+  if (Number(req.headers.get('Content-Length')) > max) return null;
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > max) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
 
 function corsHeaders(env: Env, origin: string): Record<string, string> {
   const allow = (env.ALLOWED_ORIGINS || '*').trim();
@@ -104,10 +126,18 @@ export default {
         if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, rlHeaders);
         let msg: unknown;
         try {
-          msg = await req.json();
+          const text = await readCappedText(req, MAX_MCP_BODY_BYTES);
+          if (text === null) {
+            const message = `request body too large (max ${MAX_MCP_BODY_BYTES} bytes)`;
+            return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message } }, 413, rlHeaders);
+          }
+          msg = JSON.parse(text);
         } catch {
           return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }, 400, rlHeaders);
         }
+        // One read per snapshot file for this request only: a Worker cannot
+        // wait on work that another request started.
+        const mcpEnv: Env = { ...env, snapshots: new Map() };
         if (Array.isArray(msg)) {
           // One HTTP request = one rate-limit token, so an unbounded batch
           // would both evade the per-IP limiter and fan out expensive
@@ -119,10 +149,10 @@ export default {
               rlHeaders,
             );
           }
-          const out = (await Promise.all(msg.map((m) => handleMcpMessage(env, m)))).filter(Boolean);
+          const out = (await Promise.all(msg.map((m) => handleMcpMessage(mcpEnv, m)))).filter(Boolean);
           return json(out, 200, rlHeaders);
         }
-        const reply = await handleMcpMessage(env, msg as Record<string, unknown>);
+        const reply = await handleMcpMessage(mcpEnv, msg as Record<string, unknown>);
         if (reply === null) return new Response(null, { status: 202, headers: rlHeaders });
         return json(reply, 200, rlHeaders);
       }

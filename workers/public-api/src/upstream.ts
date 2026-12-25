@@ -13,6 +13,9 @@ import type { Env } from './types';
 
 const DEFAULT_ORIGIN = 'https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main';
 
+/** One read of the data host, headers and body together. */
+const READ_TIMEOUT_MS = 8_000;
+
 export class UpstreamError extends Error {
   constructor(
     message: string,
@@ -24,7 +27,8 @@ export class UpstreamError extends Error {
 }
 
 /**
- * Fetch and parse a JSON snapshot under DATA_ORIGIN.
+ * Fetch and parse a JSON snapshot under DATA_ORIGIN. With `env.snapshots`, callers
+ * of the same request share one read, so they must not change the result.
  *
  * @param path  Absolute path beginning with "/aq-data/…".
  * @param cacheTtlSeconds  How long the Cloudflare edge may cache the upstream body.
@@ -44,11 +48,21 @@ export async function fetchSnapshot<T = unknown>(
   }
   const url = `${origin}${path}`;
 
+  let read = env.snapshots?.get(url);
+  if (!read) {
+    read = readJson(url, cacheTtlSeconds);
+    env.snapshots?.set(url, read);
+  }
+  return (await read) as T;
+}
+
+async function readJson(url: string, cacheTtlSeconds: number): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(url, {
       cf: { cacheTtl: cacheTtlSeconds, cacheEverything: true },
       headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(READ_TIMEOUT_MS),
     });
   } catch {
     throw new UpstreamError('snapshot origin unreachable', 502);
@@ -61,7 +75,7 @@ export async function fetchSnapshot<T = unknown>(
   if (!res.ok) throw new UpstreamError(`snapshot origin returned ${res.status}`, 502);
 
   try {
-    return (await res.json()) as T;
+    return await res.json();
   } catch {
     throw new UpstreamError('snapshot is not valid JSON', 502);
   }
