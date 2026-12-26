@@ -19,7 +19,7 @@ curl -s https://api.airlens.cloud/v1/predictions/cities \
   | jq '.cities[0] | {name, lat, lon, as_of, pm25, confidence_grade}'
 ```
 
-The other endpoints are `/v1/grid/latest?variable=pm25` (the NOAA GEFS-Aerosols forecast grid; also `pm10`, `o3`, `no2` and `co`), `/v1/stations` (ground stations with their DQSS data-quality scores) and `/v1/ontology/summary` (the data catalog). Each dataset response states its provenance (observed, model forecast or inferred) and its source. The limit is about 120 requests per minute per IP address.
+The other endpoints are `/v1/grid/latest?variable=pm25` (the whole world: `pm25` and `pm10` in cells of 1° from NOAA GEFS-Aerosols, and `o3`, `no2` and `co` in cells of 5° from Copernicus CAMS through Open-Meteo), `/v1/stations` (ground stations with their DQSS data-quality scores) and `/v1/ontology/summary` (the data catalog). Each dataset response states its provenance (observed, model forecast or inferred) and its source. The limit is about 120 requests per minute per IP address.
 
 **MCP server** at `https://api.airlens.cloud/mcp` (streamable HTTP), with the tools `get_city_predictions` (one row per monitoring station), `get_pollutant_at`, `get_stations` and `get_catalog`. To add it to Claude Code:
 
@@ -50,9 +50,9 @@ As of 2026-12-15:
 
 | Path | What it is | Deploys to |
 |---|---|---|
-| `src/` | React 19 + Vite 8 + TypeScript single-page app, including the Three.js globe | Cloudflare Pages project `airlens` |
-| `src/next/` | The redesigned screens, being built next to the current ones. They have their own start page (`next.html`) and are served at `airlens.cloud/next` | Same Pages project |
-| `functions/` | Pages Functions: `today`, `insights`, `dispatch`, `blog/`, `news/`, `country/`, `data/`, dynamic sitemap, edge middleware | Same Pages project |
+| `src/next/` | The screens of [airlens.cloud](https://airlens.cloud): React 19 + Vite 8 + TypeScript, with one start page (`index.html`) for all of them | Cloudflare Pages project `airlens` |
+| `src/` | What the screens read and share (`api/`, `lib/`, `hooks/`, `content/`), and the former screens with their Three.js globe (`App.tsx`, `pages/`, `components/`). Those are still built, from `old.html`, but no link leads to them any more | Same Pages project |
+| `functions/` | Pages Functions: `[[path]].ts` gives every page its title, text and links and answers 404 for what is not there. Also the sitemap, `data/`, the visitor's rough location, and edge middleware | Same Pages project |
 | `workers/assistant/` | The air-quality interpretation assistant (`airlens-assistant`): Workers AI with Vectorize retrieval, guardrails, KV quota, rate limiting, chat logs to R2. See [`workers/assistant/README.md`](workers/assistant/README.md) | Cloudflare Worker (manual, see [Deploy](#deploy)) |
 | `workers/api/` | The application API (Worker `airlens-api`, D1 and KV), served at `airlens.cloud/api/*`. See [`workers/api/README.md`](workers/api/README.md) | Cloudflare Worker (CI on push to `main`, see [Deploy](#deploy)) |
 | `workers/public-api/` | The keyless, read-only public data API and MCP server (Worker `airlens-public-api`), served at `api.airlens.cloud/v1/*`. See [`workers/public-api/README.md`](workers/public-api/README.md) | Cloudflare Worker (CI on push to `main`, see [Deploy](#deploy)) |
@@ -99,7 +99,7 @@ Organization-wide architecture (repos, data flow, free-tier budget) lives in the
 
 ## Scholarly evidence
 
-The private ML pipeline produces the versioned scholarly-claim contract. This app checks in its public-safe output at `public/data/evidence/scholarly_claims.v1.json` and renders the same records on Methodology, Research, Trust, and model-card surfaces. The browser never calls Scite: only stable identifiers, AirLens review decisions, review dates, limitations, and links to AirLens evaluation artifacts cross the public boundary. Keep this static copy byte-identical to the producer artifact when a reviewed evidence PR is accepted.
+The private ML pipeline produces the versioned scholarly-claim contract. This app checks in its public-safe output at `public/data/evidence/scholarly_claims.v1.json`. Only the former screens showed those records: the papers on the Methods page come from `src/content/literature.ts`. The browser never calls Scite: only stable identifiers, AirLens review decisions, review dates, limitations, and links to AirLens evaluation artifacts cross the public boundary. Keep this static copy byte-identical to the producer artifact when a reviewed evidence PR is accepted.
 
 ## Docs
 

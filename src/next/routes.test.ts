@@ -1,4 +1,4 @@
-// The redesigned screens answer every address the current site answers: links
+// The redesigned screens answer every address the former site answered: links
 // from search results, posts and old bookmarks must not end on "no such page".
 import { describe, expect, it } from 'vitest'
 import { routes as currentRoutes } from '../App'
@@ -22,7 +22,7 @@ function addressesOf(path: string): string[] {
 }
 
 describe('resolve', () => {
-  it('leads every address of the current site to a screen', () => {
+  it('leads every address of the former site to a screen', () => {
     const addresses = currentRoutes.flatMap((route) => addressesOf(route.path))
     expect(addresses.length).toBeGreaterThan(currentRoutes.length)
     for (const address of addresses) {
@@ -32,7 +32,7 @@ describe('resolve', () => {
     }
   })
 
-  it('knows every address the current site already forwards', () => {
+  it('knows every address the former site already forwarded', () => {
     for (const { from, to } of LEGACY_REDIRECTS) {
       expect(at(from), from).toEqual({ kind: 'moved', to })
     }
@@ -62,7 +62,7 @@ describe('resolve', () => {
       part: 'docs',
     })
     expect(at('/about')).toEqual({ kind: 'screen', screen: 'about', params: {} })
-    // The current site shows the first of them for a name that it does not know.
+    // The former site showed the first of them for a name that it does not know.
     expect(at('/legal/nothing')).toEqual({ kind: 'missing' })
     expect(Object.keys(DOCUMENT_NAMES)).toEqual(LEGAL_DOCS.map((doc) => doc.id))
   })
@@ -75,6 +75,10 @@ describe('resolve', () => {
   it('keeps the query and the # when it forwards', () => {
     expect(at('/insights?country=KR&lang=ko#cities')).toEqual({ kind: 'moved', to: '/country/KR?lang=ko#cities' })
     expect(at('/weather?lang=ko')).toEqual({ kind: 'moved', to: '/today?tab=conditions&lang=ko' })
+    // The server does this as well, and a very long query must not keep it busy.
+    const begun = performance.now()
+    at(`/weather?${'a&'.repeat(20_000)}`)
+    expect(performance.now() - begun).toBeLessThan(1_000)
     // The part of the page the address moved to beats a # from the old page.
     expect(at('/data-sources#openaq')).toEqual({ kind: 'moved', to: '/trust#sources' })
   })
@@ -116,7 +120,7 @@ describe('links', () => {
     expect(href('/today', '/globe')).toBe('/today')
   })
 
-  it('open the same page on the current site', () => {
+  it('open the same page on the former site', () => {
     expect(currentSiteHref(new URL('https://airlens.cloud/next/country/KR?lang=ko'))).toBe('/country/KR?lang=ko')
     expect(currentSiteHref(new URL('https://airlens.cloud/next'))).toBe('/')
   })

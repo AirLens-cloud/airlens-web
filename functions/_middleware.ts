@@ -11,6 +11,9 @@
 // (<hash>.airlens.pages.dev) are left reachable for QA. All other hosts (incl. the
 // canonical, and this repo's own airlens-web.pages.dev while it still exists) fall
 // through to the normal route/asset handling via next().
+//
+// It also makes one slash of several in a row. Pages asks none of the other functions for such an
+// address, and would answer with the start page as it is: a 200 without the words of any page.
 
 interface Ctx {
   request: Request
@@ -27,6 +30,10 @@ export const onRequest = async (ctx: Ctx): Promise<Response> => {
     url.protocol = 'https:'
     url.port = ''
     return Response.redirect(url.toString(), 301)
+  }
+  if (url.pathname.includes('//')) {
+    url.pathname = url.pathname.replace(/\/+/g, '/')
+    return Response.redirect(url.href, 301)
   }
   return ctx.next()
 }

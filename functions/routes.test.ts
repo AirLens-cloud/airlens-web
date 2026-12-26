@@ -8,6 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
+import { SCREEN_PATHS } from '../src/next/routes'
 
 const ROOT = path.resolve(__dirname, '..')
 
@@ -22,7 +23,8 @@ function filesUnder(dir: string): string[] {
     .map((f) => `/${f.split(path.sep).join('/')}`)
 }
 
-/** The addresses functions/ answers. A dynamic one ends where its parameter starts. */
+/** The addresses functions/ answers. A dynamic one ends where its parameter starts. That of
+    functions/[[path]].ts is every address: see below. */
 const functionRoutes = filesUnder('functions')
   .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !f.startsWith('/_'))
   .map((f) => {
@@ -31,6 +33,7 @@ const functionRoutes = filesUnder('functions')
     if (parameter >= 0) return { at: route.slice(0, parameter), dynamic: true }
     return { at: route.replace(/\/index$/, '') || '/', dynamic: false }
   })
+  .filter(({ at }) => at !== '/')
 
 /** `*` stands for any number of characters, slashes included. */
 function matches(rule: string, address: string): boolean {
@@ -63,6 +66,13 @@ describe('public/_routes.json', () => {
     for (const route of functionRoutes) {
       const rules = routes.exclude.filter((rule) => skips(rule, route))
       expect(rules, `${route.at}${route.dynamic ? '…' : ''} is answered by functions/`).toEqual([])
+    }
+  })
+
+  it('skips no page, nor an address that is led on or not there', () => {
+    const pages = ['/', ...Object.values(SCREEN_PATHS), '/country/KR', '/blog/a', '/news/a', '/legal/privacy']
+    for (const address of [...pages, '/glossary', '/faq', '/nowhere', '/next', '/next/today', '/ko/today']) {
+      expect(routes.exclude.filter((rule) => matches(rule, address)), address).toEqual([])
     }
   })
 
