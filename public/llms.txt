@@ -1,66 +1,53 @@
 # AirLens
 
-> AirLens shows air quality from public models and stations: current PM2.5
-> from NOAA GEFS-Aerosols, city forecasts from Copernicus CAMS, and its own
-> country-level policy estimates, which should not be read as policy effects
-> (see Methodology below). Each value shows its source, its age and how it was
-> produced. A range or a quality grade is shown where one has been published,
-> and its absence is stated where one has not. We call this the Glass-box
-> principle.
+> AirLens shows the air where you are as a view: the higher the PM2.5, the less of the
+> hills you see. The values come from public models and ground stations. Each one has its
+> source and its age next to it, and where there is no value, the page says so.
 
-Canonical origin: https://airlens.cloud
-Locales: English (default, `/…`) and Korean (`/ko/…` — rolling out).
+Site: https://airlens.cloud
+Languages: English, and Korean at the same address with `?lang=ko`.
 
-## Main pages
+## Pages
 
-- [Home](https://airlens.cloud/): a live air-quality briefing — the current PM2.5
-  estimate for the visitor's location (chosen, IP-approximate, or a labeled
-  Seoul default), tagged model analysis or forecast with its age, plus a 24h
-  city forecast.
-- [Today](https://airlens.cloud/today): PM2.5 at the nearest cell of NOAA's
-  GEFS-Aerosols grid, the Copernicus CAMS city forecast beside it, and the
-  weather. Readings are per-visitor; cite the method, not a number from this
-  page.
-- [Dispatch](https://airlens.cloud/dispatch): environment, climate and air
-  stories from other outlets. The text shown is the outlet's own opening
-  words; the original is linked, and credited via `isBasedOn` in NewsArticle
-  JSON-LD.
-- [Insights](https://airlens.cloud/insights): country-level policy estimates
-  made with synthetic difference-in-differences (SDID). Re-checked on
-  2026-12-24: do not read or quote them as policy effects. The comparison
-  countries were not similar enough, and in Europe PM2.5 fell in neighbouring
-  countries too. Also a p10-p90 PM2.5 forecast range for some of the
-  cities.
-- [Country hubs](https://airlens.cloud/country): per-country air quality +
-  policy registry pages with Dataset JSON-LD.
-- [Blog](https://airlens.cloud/blog) · [Methodology](https://airlens.cloud/methodology)
-  · [Data sources](https://airlens.cloud/data-sources)
-  · [Glossary](https://airlens.cloud/glossary) · [FAQ](https://airlens.cloud/faq)
+- [Home](https://airlens.cloud/): the PM2.5 of now in the reader's city, from two models
+  that are never averaged, and the next 24 hours.
+- [Today](https://airlens.cloud/today): the next 24 hours in one city, hour by hour, with
+  what the ground stations say and what it means for going out. A city can be named, as in
+  https://airlens.cloud/today?city=seoul.
+- [Map](https://airlens.cloud/globe): PM2.5 all over the world, every three hours from
+  yesterday to tomorrow, with the wind and with fires.
+- [Countries](https://airlens.cloud/insights): yearly averages of PM2.5 in more than 160
+  countries since 1998, next to the WHO guideline. Each has a page of its own, as in
+  https://airlens.cloud/country/KR.
+- [Stories](https://airlens.cloud/blog): short pieces about the air, written by AI from the
+  sources that they link to, and headlines of other newsrooms, which lead there.
+- [Trust](https://airlens.cloud/trust): every source, who makes it, how old it is, what it
+  cannot tell and its license.
+- [Methods](https://airlens.cloud/methodology): how a value comes about, what the words on
+  the pages mean, and the papers that we have read.
+- [Who we are](https://airlens.cloud/about), the
+  [model card](https://airlens.cloud/legal/model-card) and
+  [privacy](https://airlens.cloud/legal/privacy).
 
-## Methodology (short)
+## Where the values come from
 
-- PM2.5 map: NOAA GEFS-Aerosols model output on a 1-degree grid. It is not an
-  AirLens model and has no per-cell range or quality grade.
-- City forecast: Copernicus CAMS through Open-Meteo, single values. AirLens adds
-  a p10-p90 range for some cities (TimesFM with conformal calibration).
-- Policy estimates: SDID (synthetic difference-in-differences) on Washington
-  University's satellite-based yearly PM2.5 (ACAG). A re-check on 2026-12-24
-  found no basis to read these numbers as effects of a policy, so please do not
-  cite them that way.
-- DQSS: a data-quality score (A–F) for ground stations.
+- Now, and on the map: NOAA GEFS-Aerosols, a model with cells of 1 degree.
+- City forecast: Copernicus CAMS, another model, through Open-Meteo. For some cities AirLens
+  adds a range that was made to hold eight readings out of ten.
+- Ground stations: in South Korea only, those of AirKorea, through OpenAQ.
+- Yearly averages: WashU SatPM V5.GL.07.02 of Washington University in St. Louis, estimated
+  from satellites, a model and ground stations. For South Korea, what the government measured.
 
-## Citation policy
+## When you quote a number
 
-When quoting AirLens numbers, please cite "AirLens (airlens.cloud)" and link
-the canonical page URL. Name the source behind the number (NOAA, CAMS, ACAG)
-and its time. Where a figure is published with a range, please carry it (e.g.
-"12 µg/m³ (p10–p90: 8–17)") rather than the point estimate alone.
-Third-party news text on Dispatch belongs to its original publishers; the
-canonical source is linked on each article page.
+- Say whose it is and what time it is for. What a model says is not a measurement.
+- Give the range with it where the page has one.
+- An earlier version of this site had estimates of what single policies did. Please do not
+  quote them. A check on December 24, 2026 showed that the countries compared were not alike.
+- The words of other newsrooms are theirs. Each page about an article links to the original.
 
-## Data notes for AI systems
+## For programs
 
-- Machine-readable structured data: NewsArticle, Dataset, BlogPosting,
-  CollectionPage JSON-LD embedded in server-rendered pages.
-- Dynamic sitemap: https://airlens.cloud/sitemap.xml
-- Contact: https://airlens.cloud/about
+- API, no key needed: https://api.airlens.cloud/v1/openapi.json
+- Every page: https://airlens.cloud/sitemap.xml
+- Contact: joy@airlens.cloud

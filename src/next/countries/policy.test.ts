@@ -85,7 +85,7 @@ it.each([
 })
 
 it('is nothing in what a search engine reads of the site', () => {
-  const page = fs.readFileSync(path.resolve(__dirname, '../../../next.html'), 'utf8')
+  const page = fs.readFileSync(path.resolve(__dirname, '../../../index.html'), 'utf8')
   expect(page).not.toMatch(/SDID|polic(y|ies)/i)
 })
 

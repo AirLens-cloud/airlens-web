@@ -1,77 +1,53 @@
-// /sitemap-dynamic.xml — live sitemap for collected content. Every source is
-// the HF live dataset (see functions/_lib/data.ts). Only indexable entries are
-// listed (shouldIndexArticle = has a real summary + differentiation anchor,
-// shouldIndexBlogPost = has a real body), matching the per-page honesty gate.
-//
-// Ported from AirLens-platform apps/web `functions/sitemap-dynamic.xml.ts`
-// (Wave 1, plan airlens-airlens-web-2-curious-chipmunk). The source emitted
-// both an en and a /ko loc per URL with a 3-way hreflang alternate set; this
-// repo has no /ko tree, so each URL gets one <url> entry and no hreflang
-// block at all (an alternate set with only one real language is not a
-// meaningful hreflang annotation).
-
-import {
-  fetchAllArticlesForSitemap,
-  fetchAllBlogPostsForSitemap,
-  fetchCountryCodesForSitemap,
-  type Env,
-} from './_lib/data'
-import { CANONICAL_ORIGIN, escapeHtml } from '../src/lib/seo/jsonld'
-import { shouldIndexArticle, shouldIndexBlogPost } from '../src/lib/seo/pageSeo'
+/**
+ * Every page that search engines may list, in each language that it is written in. Each address
+ * names the others, as the page itself does (src/next/plain/pages.ts).
+ */
+import { fetchBlogFeed, fetchBlogPostBySlug } from '../src/api/blog'
+import { html } from '../src/next/plain/html'
+import { allPages, listingOf } from '../src/next/plain/pages'
+import { inTime } from './_lib/inTime'
 
 interface Ctx {
   request: Request
-  env: Env
   next: () => Promise<Response>
 }
 
-// Ported from the source's `NEWS_LIMIT` — a defensive cap against the
-// sitemap protocol's 50,000-URL-per-file ceiling, dropped in the initial
-// port (code review finding, Wave 1 SSR port). Applied to news + blog only,
-// matching the source: country hubs are a closed, small set (ISO country
-// codes) with no realistic path to that ceiling.
-const NEWS_LIMIT = 5000
+/** How long this waits for the stories. A search engine has more time than a reader. */
+export const PATIENCE_MS = 10_000
 
-function urlEntry(loc: string, lastmod?: string | null): string {
-  const mod = lastmod ? `\n    <lastmod>${escapeHtml(lastmod)}</lastmod>` : ''
-  return `  <url>\n    <loc>${escapeHtml(loc)}</loc>${mod}\n  </url>`
+/** Nothing if the feed cannot be read. */
+async function stories() {
+  const feed = await fetchBlogFeed()
+  if (feed.status !== 'ready') return undefined
+  // One file has them all, with their texts: this asks for nothing more.
+  const found = await Promise.all(feed.posts.map(({ slug }) => fetchBlogPostBySlug(slug)))
+  return found.flatMap((one) => (one.status === 'found' ? one.post : []))
 }
 
-async function newsUrls(): Promise<string[]> {
-  const articles = await fetchAllArticlesForSitemap()
-  return articles
-    .slice(0, NEWS_LIMIT)
-    .filter((a) => a.slug && shouldIndexArticle(a))
-    .map((a) => urlEntry(`${CANONICAL_ORIGIN}/news/${a.slug}`, a.published_at))
-}
-
-async function blogUrls(): Promise<string[]> {
-  const posts = await fetchAllBlogPostsForSitemap()
-  return posts
-    .slice(0, NEWS_LIMIT)
-    .filter((p) => shouldIndexBlogPost(p))
-    .map((p) => urlEntry(`${CANONICAL_ORIGIN}/blog/${p.slug}`, p.published_at))
-}
-
-async function countryUrls(): Promise<string[]> {
-  const countries = await fetchCountryCodesForSitemap()
-  return countries.map((c) => urlEntry(`${CANONICAL_ORIGIN}/country/${c.countryCode}`, c.lastUpdated))
-}
-
-export const onRequest = async (ctx: Ctx): Promise<Response> => {
-  const { request, next } = ctx
+export async function onRequest({ request, next }: Ctx): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return next()
 
-  const [news, blog, countries] = await Promise.all([newsUrls(), blogUrls(), countryUrls()])
-  const urls = [...news, ...blog, ...countries]
-  const xml =
-    `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
-
-  return new Response(xml, {
+  // The pages that are always there do not wait for them any longer.
+  const posts = await inTime(stories(), PATIENCE_MS)
+  const urls = allPages(posts ?? []).flatMap(({ path, langs, changed }) => {
+    const { urls, others } = listingOf(path, langs)
+    return urls.map(
+      (url) => html`
+<url><loc>${url}</loc>${changed && html`<lastmod>${changed}</lastmod>`}${others.map(
+        ([lang, to]) => html`<xhtml:link rel="alternate" hreflang="${lang}" href="${to}"/>`,
+      )}</url>`,
+    )
+  })
+  const map = html`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}
+</urlset>
+`
+  // With a single character in it that XML does not know, none of it could be read.
+  const text = map.text.replace(/[^\t\n\r -\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n${text}`, {
     headers: {
       'content-type': 'application/xml; charset=utf-8',
-      'cache-control': 'public, max-age=3600, stale-while-revalidate=600',
+      // Nobody should keep a map that lacks the stories.
+      'cache-control': posts ? 'public, max-age=3600, stale-while-revalidate=600' : 'no-store',
     },
   })
 }

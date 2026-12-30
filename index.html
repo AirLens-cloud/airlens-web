@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+  <!-- The start page of every address. The screens are in src/next. -->
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -7,58 +8,30 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#0c1015" />
+    <meta name="theme-color" content="#f5f8f8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Theme FOUC guard (design audit P2 §7 row 4). Plain, synchronous JS —
-         runs before any stylesheet paints and before the module script below
-         is even fetched — so an explicit light/dark pick from a prior visit
-         applies before first paint instead of flashing the OS-default theme
-         first. Duplicates just the read+apply half of
-         src/store/themeStore.ts's contract (same 'airlens-theme' key, same
-         fallback-to-'system' rule) because a plain <script> here can't
-         import that module; keep the two in sync if either changes. -->
-    <script>
-      (function () {
-        try {
-          var stored = window.localStorage.getItem('airlens-theme');
-          if (stored === 'light' || stored === 'dark') {
-            document.documentElement.setAttribute('data-theme', stored);
-          }
-        } catch (e) {
-          // Storage denied/unavailable — falls through to tokens.css's
-          // prefers-color-scheme default, same as themeStore.ts's own
-          // try/catch fallback.
-        }
-      })();
-    </script>
-    <title>AirLens — The Story of Our Atmosphere</title>
-    <meta name="description" content="AirLens — Glass-box air quality intelligence with PM2.5 and AOD across global cities." />
-    <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://airlens.cloud/" />
+    <title>AirLens</title>
+    <meta name="description" content="AirLens shows the air where you are, and tells you where the value came from." />
 
-    <!-- Open Graph / Twitter defaults. The SSR shell (functions/_lib/render.ts)
-         rewrites these per-route on /blog, /blog/:slug, /news/:slug,
-         /country/:code, /dispatch, /today, /insights — HTMLRewriter only
-         rewrites elements that already exist, so these placeholders must stay
-         even though the default SPA route (/) never overwrites them itself. -->
+    <!-- functions/_lib/page.ts writes the title, the description and these for the
+         page that was asked for. HTMLRewriter only changes tags that already exist,
+         so none of them may be dropped. -->
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://airlens.cloud/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AirLens" />
-    <meta property="og:title" content="AirLens — The Story of Our Atmosphere" />
-    <meta property="og:description" content="AirLens — Glass-box air quality intelligence with PM2.5 and AOD across global cities." />
+    <meta property="og:title" content="AirLens" />
+    <meta property="og:description" content="AirLens shows the air where you are, and tells you where the value came from." />
     <meta property="og:url" content="https://airlens.cloud/" />
     <meta property="og:image" content="https://airlens.cloud/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="AirLens — The Story of Our Atmosphere" />
-    <meta name="twitter:description" content="AirLens — Glass-box air quality intelligence with PM2.5 and AOD across global cities." />
+    <meta name="twitter:title" content="AirLens" />
+    <meta name="twitter:description" content="AirLens shows the air where you are, and tells you where the value came from." />
     <meta name="twitter:image" content="https://airlens.cloud/og-image.png" />
 
-    <!-- Site-wide structured data (Organization + WebSite), ported verbatim from
-         AirLens-platform apps/web/index.html. Static so crawlers see it on the
-         homepage (no SSR for /); the SSR shell (functions/_lib/render.ts) appends
-         page-specific JSON-LD on the routes listed above without removing it. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -69,7 +42,7 @@
             "name": "AirLens",
             "url": "https://airlens.cloud",
             "logo": "https://airlens.cloud/icon-512.png",
-            "description": "Air quality you can check — current PM2.5 from NOAA and Copernicus models and city forecasts, each with its source."
+            "description": "Air quality you can check — current PM2.5 from NOAA and Copernicus models, city forecasts, and the yearly averages of more than 160 countries, each with its source."
           },
           {
             "@type": "WebSite",
@@ -82,19 +55,19 @@
       }
     </script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The newest PM2.5 analysis, and the city forecasts, where the map has its
+         cities from as well. They are most of what the values wait for, so they do
+         not wait for the scripts as well. For the screens that open with a text,
+         functions/_lib/page.ts leaves these two lines out: there it comes first. -->
+    <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/timeline/pm25-latest.v1.ndjson" crossorigin />
+    <link rel="preload" as="fetch" href="https://huggingface.co/datasets/Robeedau/airlens-live/resolve/main/aq-data/forecast.json" crossorigin />
 
-    <!-- Fonts ported from AirLens-platform apps/web/index.html, minus Crimson Pro
-         (that one is self-hosted instead — see src/styles/typography.css
-         @font-face, Wave 4 Block 2, resolving porting-brief decision #2).
-         Inter's ital axis stays loaded for non-Crimson italic usages elsewhere
-         (content/static/insights pending-summary copy). -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+    <!-- Piece 90 holds the Latin letters, digits and units every page needs.
+         The others come after the text and the values (src/next/lib/letters.ts). -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/wanted-sans/woff2/WantedSansVariable.split.90.woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/next/main.ts"></script>
   </body>
 </html>

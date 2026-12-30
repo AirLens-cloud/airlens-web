@@ -1,6 +1,6 @@
 /* Values of the redesigned screens (DESIGN.md §9). Add one here when a screen
    first needs it. The nx prefix is there because these screens do not load the
-   current site's CSS: a name borrowed from it would resolve to nothing and
+   former site's CSS: a name borrowed from it would resolve to nothing and
    still pass the design check, which looks for definitions in the whole tree. */
 :root {
   color-scheme: light;

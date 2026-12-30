@@ -76,9 +76,16 @@ function originals({ heroImage, bodyKo, bodyEn, sourceRefs }: BlogPost) {
   return (slug: string) => known.find((to) => isAt(to, slug)) ?? FOUND[slug]
 }
 
+/** The language that a story is read in: the one that is asked for, if it was written in that. */
+const langIn = ({ bodyKo, bodyEn }: BlogPost, asked: Lang): Lang =>
+  (asked === 'ko' ? bodyKo : !bodyEn) ? 'ko' : 'en'
+
+export const langsOf = (post: BlogPost): Lang[] =>
+  (['en', 'ko'] as const).filter((lang) => langIn(post, lang) === lang)
+
 export function readingOf(post: BlogPost, asked: Lang): Reading {
   const { title, titleEn, dekKo, dekEn, bodyKo, bodyEn, sourceRefs } = post
-  const lang = (asked === 'ko' ? bodyKo : !bodyEn) ? 'ko' : 'en'
+  const lang = langIn(post, asked)
   const heading = lang === 'ko' ? title : (titleEn ?? title)
   const original = originals(post)
   const body = ((lang === 'ko' ? bodyKo : bodyEn) ?? '').replace(LINK, (link, name, to) => {
