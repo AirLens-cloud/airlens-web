@@ -83,4 +83,31 @@ describe('createOutputGate', () => {
     // Assert
     expect(emitted).not.toContain('rrf_score');
   });
+
+  it.each([
+    'uncertainty_normalized',
+    'confidence_grade',
+    'relevance_score',
+    'predicted_p10',
+    'predicted_p50',
+    'predicted_p90',
+    'content_text',
+    'generated_at',
+    'entity_type',
+    'rrf_score',
+    'obs_age_h',
+  ])('hides %s when it arrives a few characters at a time', (name) => {
+    // Arrange — what a real stream looks like: no token is as long as a name.
+    const text = `${'Seoul air today. '.repeat(6)}Its ${name} is 12, ${name}/${name}. ${'More follows. '.repeat(8)}`;
+    for (let size = 1; size <= 9; size += 1) {
+      const gate = createOutputGate();
+      let emitted = '';
+      // Act
+      for (let at = 0; at < text.length; at += size) emitted += gate.push(text.slice(at, at + size));
+      emitted += gate.flush();
+      // Assert — nothing lost and nothing twice, only the names are reworded.
+      expect(emitted).not.toContain(name);
+      expect(emitted).toBe(scrubFieldNames(text));
+    }
+  });
 });

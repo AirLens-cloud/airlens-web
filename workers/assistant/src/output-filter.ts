@@ -79,6 +79,9 @@ const INTERNAL_FIELD_MAP: ReadonlyArray<readonly [RegExp, string]> = [
   [/obs_age_h/g, 'observation age (hours)'],
 ];
 
+/** Any one of those names, to see where one starts and ends. */
+const ANY_FIELD_NAME = new RegExp(INTERNAL_FIELD_MAP.map(([name]) => name.source).join('|'), 'g');
+
 export function scrubFieldNames(text: string): string {
   let out = text;
   for (const [pattern, humanName] of INTERNAL_FIELD_MAP) out = out.replace(pattern, humanName);
@@ -105,7 +108,15 @@ export function createOutputGate(): OutputGate {
   let tripped = false;
 
   function release(holdback: number): string {
-    const releasable = accumulated.length - holdback;
+    let releasable = accumulated.length - holdback;
+    // A token is shorter than a name, so a cut inside one would send it out in
+    // pieces that scrubFieldNames cannot recognise. A name that starts before
+    // the cut is already here whole (each is shorter than HOLDBACK_CHARS), so
+    // it can be seen, and it waits until all of it can go out reworded.
+    for (const { 0: name, index } of accumulated.slice(emittedUpTo).matchAll(ANY_FIELD_NAME)) {
+      const start = emittedUpTo + index;
+      if (start < releasable && releasable < start + name.length) releasable = start;
+    }
     if (releasable <= emittedUpTo) return '';
     const chunk = accumulated.slice(emittedUpTo, releasable);
     emittedUpTo = releasable;
